@@ -34,11 +34,6 @@ export interface ChatStatistics {
 }
 /**
  * Canonical subsystem keys, mirroring the backend SubSystemEnum.
- *
- * `audio` is a logical subsystem backed by the shared Video ledger. The
- * backend `cmd_get_statistics_by_subsystem` dispatches on the argument:
- *   - `"video"` => records with `nle_edit_mode == "video"` (+ legacy untagged)
- *   - `"audio"` => records with `nle_edit_mode == "audio"`
  */
 export type SubsystemKey =
     | "general"
@@ -48,7 +43,13 @@ export type SubsystemKey =
     | "video"
     | "audio"
     | "sandbox3d"
-    | "block_chain";
+    | "block_chain"
+    | "image_editor"
+    | "pixel_editor"
+    | "database_client"
+    | "docker_client"
+    | "api_client"
+    | "story_canvas";
 /** Map of subsystem key -> that subsystem's chat statistics ledger. */
 export type SubsystemStatisticsMap = Partial<Record<SubsystemKey, ChatStatistics>>;
 /** One completed image generation task as recorded in statistics.json. */
@@ -143,6 +144,12 @@ const SUBSYSTEM_KEYS: SubsystemKey[] = [
     "audio",
     "sandbox3d",
     "block_chain",
+    "image_editor",
+    "pixel_editor",
+    "database_client",
+    "docker_client",
+    "api_client",
+    "story_canvas",
 ];
 export const statisticsCommands = {
     /**

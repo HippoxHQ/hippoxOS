@@ -5,7 +5,7 @@ use crate::commands::{get_blockchain_dialog_history_dir, get_finance_dialog_hist
 use crate::commons::{get_logs_dir, get_sessions_dir, FileUtils};
 use crate::subsystem::{
     get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_imageeditor_dialog_history_dir,
-    get_pixeleditor_dialog_history_dir,
+    get_pixeleditor_dialog_history_dir, get_storycanvas_dialog_history_dir,
 };
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -89,6 +89,7 @@ fn get_all_dialog_history_dirs() -> Vec<(PathBuf, &'static str)> {
         (get_dockerclient_dialog_history_dir(), "dockerclient"),
         (get_apiclient_dialog_history_dir(), "apiclient"),
         (get_blockchain_dialog_history_dir(), "blockchain"),
+        (get_storycanvas_dialog_history_dir(), "storycanvas"),
     ]
 }
 /// Safely truncate text to a maximum length without breaking UTF-8 characters
@@ -257,6 +258,27 @@ fn read_session_config(session_dir: &PathBuf) -> Result<serde_json::Value, Strin
     let config: serde_json::Value = serde_json::from_str(&content).map_err(|e| format!("Failed to parse config: {}", e))?;
     Ok(config)
 }
+/// Read nle_edit_mode from session metadata.json
+fn read_session_nle_edit_mode(session_dir: &PathBuf) -> Option<String> {
+    let metadata_path = session_dir.join("workspace").join("metadata.json");
+    if !FileUtils::path_exists(&metadata_path) {
+        return None;
+    }
+    let content = FileUtils::read_file_to_string(&metadata_path).ok()?;
+    let metadata: serde_json::Value = serde_json::from_str(&content).ok()?;
+    metadata.get("nle_edit_mode")?.as_str().map(|s| s.to_string())
+}
+/// Resolve the actual subsystem name based on nle_edit_mode for video editing sessions.
+fn resolve_actual_subsystem(subsystem_name: &str, session_dir: &PathBuf) -> String {
+    if subsystem_name == "videoediting" {
+        match read_session_nle_edit_mode(session_dir) {
+            Some(mode) if mode == "audio" => "audio".to_string(),
+            _ => "video".to_string(),
+        }
+    } else {
+        subsystem_name.to_string()
+    }
+}
 /// Read session chat messages from a session directory
 fn read_session_chat(session_dir: &PathBuf) -> Result<Vec<serde_json::Value>, String> {
     let chat_path = session_dir.join("chat.json");
@@ -290,6 +312,7 @@ fn search_messages_in_subsystem(
             continue;
         }
         let session_id = FileUtils::get_file_name(&session_dir).unwrap_or_else(|_| "unknown".to_string());
+        let actual_subsystem = resolve_actual_subsystem(subsystem_name, &session_dir);
         // Read session config to get title
         let config = match read_session_config(&session_dir) {
             Ok(c) => c,
@@ -321,7 +344,7 @@ fn search_messages_in_subsystem(
                     message_role,
                     timestamp,
                     highlight,
-                    subsystem: subsystem_name.to_string(),
+                    subsystem: actual_subsystem.clone(),
                 });
                 if results.len() >= limit {
                     return results;
@@ -353,6 +376,7 @@ fn search_sessions_in_subsystem(
             continue;
         }
         let session_id = FileUtils::get_file_name(&session_dir).unwrap_or_else(|_| "unknown".to_string());
+        let actual_subsystem = resolve_actual_subsystem(subsystem_name, &session_dir);
         let config = match read_session_config(&session_dir) {
             Ok(c) => c,
             Err(_) => continue,
@@ -391,13 +415,13 @@ fn search_sessions_in_subsystem(
         if matched {
             results.push(SearchResult {
                 category: "session".to_string(),
-                id: format!("session_{}_{}", subsystem_name, session_id),
+                id: format!("session_{}_{}", actual_subsystem, session_id),
                 title,
-                description: if description.is_empty() { format!("{} session - {}", subsystem_name, session_id) } else { description },
+                description: if description.is_empty() { format!("{} session - {}", actual_subsystem, session_id) } else { description },
                 path: session_dir.to_string_lossy().to_string(),
                 timestamp: updated_at,
                 highlight,
-                subsystem: Some(subsystem_name.to_string()),
+                subsystem: Some(actual_subsystem),
             });
             if results.len() >= limit {
                 return results;
@@ -421,6 +445,7 @@ fn collect_recent_sessions_in_subsystem(subsystem_dir: &PathBuf, subsystem_name:
             continue;
         }
         let session_id = FileUtils::get_file_name(&session_dir).unwrap_or_else(|_| "unknown".to_string());
+        let actual_subsystem = resolve_actual_subsystem(subsystem_name, &session_dir);
         let config = match read_session_config(&session_dir) {
             Ok(c) => c,
             Err(_) => continue,
@@ -437,7 +462,7 @@ fn collect_recent_sessions_in_subsystem(subsystem_dir: &PathBuf, subsystem_name:
             description,
             path: session_dir.to_string_lossy().to_string(),
             timestamp: updated_at,
-            subsystem: subsystem_name.to_string(),
+            subsystem: actual_subsystem,
         });
     }
 }

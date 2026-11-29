@@ -1347,9 +1347,9 @@ const OfficeChatPanel: React.FC<OfficeChatPanelProps> = ({ onSendMessage, onFile
           </div>
           <div className="action-buttons-row">
             <div className="left-actions">
-              <div className="icon-btn" ref={attachmentBtnRef} onClick={() => setShowAttachmentMenu(!showAttachmentMenu)} title={t("chat.attachment")}>
+              {/* <div className="icon-btn" ref={attachmentBtnRef} onClick={() => setShowAttachmentMenu(!showAttachmentMenu)} title={t("chat.attachment")}>
                 <AttachmentIcon size={14} />
-              </div>
+              </div> */}
               {/* workspace */}
               {/* <div
                 className="icon-btn folder-btn"
@@ -1367,7 +1367,7 @@ const OfficeChatPanel: React.FC<OfficeChatPanelProps> = ({ onSendMessage, onFile
                 </span>
                 <ChevronRightIcon size={10} className="chevron" />
               </div> */}
-              <div className="icon-btn folder-btn" ref={workflowBtnRef} onClick={() => setShowWorkflowMenu(!showWorkflowMenu)} title={t("chat.selectWorkflowMode") || "Workflow Mode"} style={{ minWidth: 0 }}>
+              {/* <div className="icon-btn folder-btn" ref={workflowBtnRef} onClick={() => setShowWorkflowMenu(!showWorkflowMenu)} title={t("chat.selectWorkflowMode") || "Workflow Mode"} style={{ minWidth: 0 }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M4 7h16M4 12h16M4 17h10" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -1413,7 +1413,7 @@ const OfficeChatPanel: React.FC<OfficeChatPanelProps> = ({ onSendMessage, onFile
                     </div>
                   ))}
                 </div>
-              )}
+              )} */}
             </div>
             <button className={`send-icon-btn ${inputValue.trim() || uploadedFiles.length > 0 ? "active" : ""}`} onClick={handleSend} disabled={!inputValue.trim() && uploadedFiles.length === 0} title={t("chat.send")}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

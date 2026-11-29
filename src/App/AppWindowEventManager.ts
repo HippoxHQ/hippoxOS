@@ -17,6 +17,7 @@ export const APP_WINDOW_EVENTS = {
     MAP_SWITCH_SESSION: "APP_WINDOW_EVENT_MAP_SWITCH_SESSION",
     CODEEDITOR_SWITCH_SESSION: "APP_WINDOW_EVENT_CODEEDITOR_SWITCH_SESSION",
     VIDEO_SWITCH_SESSION: "APP_WINDOW_EVENT_VIDEO_SWITCH_SESSION",
+    AUDIO_SWITCH_SESSION: "APP_WINDOW_EVENT_AUDIO_SWITCH_SESSION",
     SANDBOX3D_SWITCH_SESSION: "APP_WINDOW_EVENT_SANDBOX3D_SWITCH_SESSION",
     BLOCKCHAIN_SWITCH_SESSION: "APP_WINDOW_EVENT_BLOCKCHAIN_SWITCH_SESSION",
     // New subsystem session switch events
@@ -165,7 +166,8 @@ export const SUBSYSTEM_EVENT_MAP: Record<
     map: { event: APP_WINDOW_EVENTS.MAP_SWITCH_SESSION, panel: "mapChat" },
     codeeditor: { event: APP_WINDOW_EVENTS.CODEEDITOR_SWITCH_SESSION, panel: "codeEditorChat" },
     video: { event: APP_WINDOW_EVENTS.VIDEO_SWITCH_SESSION, panel: "videoEditor" },
-    audioEditor: { event: APP_WINDOW_EVENTS.VIDEO_SWITCH_SESSION, panel: "audioEditor" },
+    audio: { event: APP_WINDOW_EVENTS.AUDIO_SWITCH_SESSION, panel: "audioEditor" },
+    audioEditor: { event: APP_WINDOW_EVENTS.AUDIO_SWITCH_SESSION, panel: "audioEditor" },
     sandbox3d: { event: APP_WINDOW_EVENTS.SANDBOX3D_SWITCH_SESSION, panel: "sandbox3d" },
     blockchain: { event: APP_WINDOW_EVENTS.BLOCKCHAIN_SWITCH_SESSION, panel: "blockchain" },
     imageEditor: { event: APP_WINDOW_EVENTS.IMAGE_EDITOR_SWITCH_SESSION, panel: "imageEditor" },
@@ -175,13 +177,13 @@ export const SUBSYSTEM_EVENT_MAP: Record<
     apiClient: { event: APP_WINDOW_EVENTS.API_CLIENT_SWITCH_SESSION, panel: "apiClient" },
     finance: { event: APP_WINDOW_EVENTS.CHART_SWITCH_SESSION, panel: "chartChat" },
     videoediting: { event: APP_WINDOW_EVENTS.VIDEO_SWITCH_SESSION, panel: "videoEditor" },
-    audioediting: { event: APP_WINDOW_EVENTS.VIDEO_SWITCH_SESSION, panel: "audioEditor" },
+    audioediting: { event: APP_WINDOW_EVENTS.AUDIO_SWITCH_SESSION, panel: "audioEditor" },
     imageeditor: { event: APP_WINDOW_EVENTS.IMAGE_EDITOR_SWITCH_SESSION, panel: "imageEditor" },
     pixeleditor: { event: APP_WINDOW_EVENTS.PIXEL_EDITOR_SWITCH_SESSION, panel: "pixelEditor" },
     databaseclient: { event: APP_WINDOW_EVENTS.DATABASE_CLIENT_SWITCH_SESSION, panel: "databaseClient" },
     dockerclient: { event: APP_WINDOW_EVENTS.DOCKER_CLIENT_SWITCH_SESSION, panel: "dockerClient" },
     apiclient: { event: APP_WINDOW_EVENTS.API_CLIENT_SWITCH_SESSION, panel: "apiClient" },
-    storyCanvas: { event: APP_WINDOW_EVENTS.SESSION_SELECTED, panel: "storyCanvas" },
+    storycanvas: { event: APP_WINDOW_EVENTS.SESSION_SELECTED, panel: "storyCanvas" },
     office: { event: APP_WINDOW_EVENTS.SESSION_SELECTED, panel: "office" },
 };
 /**

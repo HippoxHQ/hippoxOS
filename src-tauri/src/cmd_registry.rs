@@ -1010,6 +1010,7 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_list_image_overlays_by_category,
         subsystem::cmd_list_text_overlays_by_category,
         subsystem::cmd_update_overlay_block_position,
+        subsystem::cmd_update_overlay_radius,
         subsystem::cmd_update_overlay_block_size,
         subsystem::cmd_update_overlay_block_rotation,
         subsystem::cmd_update_overlay_block_opacity,
@@ -1238,6 +1239,9 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_infinitecanvas_get_session_thumbnails,
         subsystem::cmd_infinitecanvas_get_session_statistics,
         subsystem::cmd_infinitecanvas_get_episode_statistics,
+        subsystem::cmd_storycanvas_get_shot_video_task_history,
+        subsystem::cmd_storycanvas_get_shot_image_task_history,
+        subsystem::cmd_storycanvas_get_asset_waveform_path,
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]

@@ -573,7 +573,7 @@ export function AppContent({
       if (!subsystem) return;
       // Audio editor keeps its own panel id so the page can select the audio
       // editing mode.
-      const normalizedSubsystem = subsystem === "audioEditor" ? "audioEditor" : subsystem;
+      const normalizedSubsystem = subsystem === "audio" ? "audioEditor" : subsystem;
       const target = getSubsystemEventInfo(normalizedSubsystem);
       if (!target) {
         // Unknown subsystem: fall back to general chat panel.
@@ -1048,7 +1048,7 @@ export function AppContent({
     } else if (isAudioEditor) {
       contentElement = renderSubsystemPage(
         PAGE_TYPES.AUDIO_EDITOR,
-        <NLESystem t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("audioEditor", "audioediting")} initFilePath={getPendingFilePath("audioEditor", "audioediting")} nleEditMode="audio" />,
+        <NLESystem t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("audioEditor", "audioediting", "audio")} initFilePath={getPendingFilePath("audioEditor", "audioediting", "audio")} nleEditMode="audio" />,
       );
     } else if (isSandbox3d) {
       contentElement = renderSubsystemPage(PAGE_TYPES.SANDBOX_3D, <SandBox3DPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("sandbox3d")} />);

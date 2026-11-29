@@ -38,12 +38,12 @@ type SubsystemKey =
   | "pixel_editor"
   | "database_client"
   | "docker_client"
-  | "api_client";
+  | "api_client"
+  | "story_canvas";
 /** Map of subsystem key -> that subsystem's chat statistics ledger. */
 type SubsystemStatisticsMap = Partial<Record<SubsystemKey, ChatStatistics>>;
 /**
  * Whether a given subsystem is currently enabled via its feature switch.
- * Disabled subsystems are skipped when loading / aggregating statistics.
  */
 const isSubsystemEnabled = (key: SubsystemKey): boolean => {
   switch (key) {
@@ -74,6 +74,8 @@ const isSubsystemEnabled = (key: SubsystemKey): boolean => {
       return SubSytemSwitch.dockerClient;
     case "api_client":
       return SubSytemSwitch.apiClient;
+    case "story_canvas":
+      return true;
     default:
       return false;
   }
@@ -112,26 +114,24 @@ interface MediaStatistics {
   records: MediaTaskRecord[];
 }
 /** Metadata for each chat subsystem card: key, fallback label, accent color. */
-const SUBSYSTEM_META: { key: SubsystemKey; label: string; color: string }[] = [
-  { key: "general", label: "General", color: "#818cf8" },
-  { key: "finance", label: "Finance", color: "#10b981" },
-  { key: "map", label: "Map", color: "#f59e0b" },
-  { key: "code_editor", label: "CodeEditor", color: "#8b5cf6" },
-  { key: "video", label: "Video", color: "#ec4899" },
-  { key: "audio", label: "Audio", color: "#14b8a6" },
-  { key: "sandbox3d", label: "SandBox3D", color: "#06b6d4" },
-  { key: "block_chain", label: "BlockChain", color: "#f43f5e" },
-  // New subsystems
-  { key: "image_editor", label: "ImageEditor", color: "#22c55e" },
-  { key: "pixel_editor", label: "PixelEditor", color: "#eab308" },
-  { key: "database_client", label: "DataBaseClient", color: "#0ea5e9" },
-  { key: "docker_client", label: "DockerClient", color: "#3b82f6" },
-  { key: "api_client", label: "ApiClient", color: "#a855f7" },
+const getSubsystemMeta = (isZh: boolean): { key: SubsystemKey; label: string; color: string }[] => [
+  { key: "general", label: isZh ? "通用" : "General", color: "#818cf8" },
+  { key: "finance", label: isZh ? "金融" : "Finance", color: "#10b981" },
+  { key: "map", label: isZh ? "地图" : "Map", color: "#f59e0b" },
+  { key: "code_editor", label: isZh ? "代码编辑器" : "CodeEditor", color: "#8b5cf6" },
+  { key: "video", label: isZh ? "视频" : "Video", color: "#ec4899" },
+  { key: "audio", label: isZh ? "音频" : "Audio", color: "#14b8a6" },
+  { key: "sandbox3d", label: isZh ? "3D沙盒" : "SandBox3D", color: "#06b6d4" },
+  { key: "block_chain", label: isZh ? "区块链" : "BlockChain", color: "#f43f5e" },
+  { key: "image_editor", label: isZh ? "图像编辑器" : "ImageEditor", color: "#22c55e" },
+  { key: "pixel_editor", label: isZh ? "像素编辑器" : "PixelEditor", color: "#eab308" },
+  { key: "database_client", label: isZh ? "数据库客户端" : "DataBaseClient", color: "#0ea5e9" },
+  { key: "docker_client", label: isZh ? "Docker客户端" : "DockerClient", color: "#3b82f6" },
+  { key: "api_client", label: isZh ? "API客户端" : "ApiClient", color: "#a855f7" },
+  { key: "story_canvas", label: isZh ? "无限画布" : "InfiniteCanvas", color: "#f97316" },
 ];
 /**
  * Canonical subsystem keys, mirroring the backend SubSystemEnum.
- * Includes "audio" which shares the Video ledger file on disk but is
- * distinguished by the `nle_edit_mode` field on each record.
  */
 const SUBSYSTEM_KEYS: SubsystemKey[] = (
   [
@@ -149,6 +149,7 @@ const SUBSYSTEM_KEYS: SubsystemKey[] = (
     "database_client",
     "docker_client",
     "api_client",
+    "story_canvas",
   ] as SubsystemKey[]
 ).filter(isSubsystemEnabled);
 /** Max height (px) of a per-model breakdown panel before it scrolls. */
@@ -461,7 +462,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ t, onClose, currentSessionId 
    * ledger; the backend splits them on `nle_edit_mode`, so each row is
    * already the correct subset.
    */
-  const subsystemList = SUBSYSTEM_META.filter((meta) => isSubsystemEnabled(meta.key)).map((meta) => {
+  const subsystemList = getSubsystemMeta(isZh).filter((meta) => isSubsystemEnabled(meta.key)).map((meta) => {
     const s = subsystemStats[meta.key];
     const input = s?.total_input_tokens || 0;
     const output = s?.total_output_tokens || 0;
@@ -570,6 +571,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ t, onClose, currentSessionId 
     database_client: buildModelBreakdown(subsystemStats.database_client?.records || []),
     docker_client: buildModelBreakdown(subsystemStats.docker_client?.records || []),
     api_client: buildModelBreakdown(subsystemStats.api_client?.records || []),
+    story_canvas: buildModelBreakdown(subsystemStats.story_canvas?.records || []),
   };
   /**
    * One row per media modality.
@@ -1724,8 +1726,8 @@ const UserProfile: React.FC<UserProfileProps> = ({ t, onClose, currentSessionId 
             <AreaChart data={subsystemChartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="subsystemChartGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor={SUBSYSTEM_META.find((m) => m.key === chartSubsystem)?.color || "#818cf8"} stopOpacity={0.3} />
-                  <stop offset="100%" stopColor={SUBSYSTEM_META.find((m) => m.key === chartSubsystem)?.color || "#818cf8"} stopOpacity={0.02} />
+                  <stop offset="0%" stopColor={getSubsystemMeta(isZh).find((m) => m.key === chartSubsystem)?.color || "#818cf8"} stopOpacity={0.3} />
+                  <stop offset="100%" stopColor={getSubsystemMeta(isZh).find((m) => m.key === chartSubsystem)?.color || "#818cf8"} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" opacity={0.3} vertical={false} />
@@ -1739,7 +1741,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ t, onClose, currentSessionId 
                   fontSize: "10px",
                 }}
               />
-              <Area type="monotone" dataKey="total" stroke={SUBSYSTEM_META.find((m) => m.key === chartSubsystem)?.color || "#818cf8"} strokeWidth={1.5} fill="url(#subsystemChartGradient)" />
+              <Area type="monotone" dataKey="total" stroke={getSubsystemMeta(isZh).find((m) => m.key === chartSubsystem)?.color || "#818cf8"} strokeWidth={1.5} fill="url(#subsystemChartGradient)" />
             </AreaChart>
           </ResponsiveContainer>
           {expandedSubsystem !== null && (
@@ -1749,7 +1751,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ t, onClose, currentSessionId 
                 background: "var(--bg-tertiary)",
                 borderRadius: "6px",
                 padding: "8px",
-                borderLeft: `3px solid ${SUBSYSTEM_META.find((m) => m.key === expandedSubsystem)?.color || "var(--border-color)"}`,
+                borderLeft: `3px solid ${getSubsystemMeta(isZh).find((m) => m.key === expandedSubsystem)?.color || "var(--border-color)"}`,
               }}
             >
               <div
@@ -1760,7 +1762,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ t, onClose, currentSessionId 
                   marginBottom: "6px",
                 }}
               >
-                {isZh ? "按模型细分" : "Per-model breakdown"} · {SUBSYSTEM_META.find((m) => m.key === expandedSubsystem)?.label}
+                {isZh ? "按模型细分" : "Per-model breakdown"} · {getSubsystemMeta(isZh).find((m) => m.key === expandedSubsystem)?.label}
               </div>
               {(subsystemModelBreakdown[expandedSubsystem] || []).length === 0 ? (
                 <div style={{ fontSize: "9px", color: "var(--text-muted)" }}>{isZh ? "暂无数据" : "No data"}</div>

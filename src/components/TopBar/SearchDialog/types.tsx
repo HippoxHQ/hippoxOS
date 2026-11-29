@@ -1,9 +1,9 @@
 import { ChatMessage } from "../../../types/types";
-import { Search, MessageSquare, FileText, MessagesSquare, PieChart, Map, Code, Box, Video, MessageCircle, Image, Palette, Database, Container, Globe, Blocks, Film } from "lucide-react";
+import { Search, MessageSquare, FileText, MessagesSquare, PieChart, Map, Code, Box, Video, MessageCircle, Image, Palette, Database, Container, Globe, Blocks, Film, Music, Layers } from "lucide-react";
 /**
  * Subsystem identifier used across search results.
  */
-export type SubsystemId = "general" | "finance" | "chart" | "map" | "codeeditor" | "sandbox3d" | "videoediting" | "video" | "imageeditor" | "pixeleditor" | "databaseclient" | "dockerclient" | "apiclient" | "blockchain" | "financial_analysis";
+export type SubsystemId = "general" | "finance" | "chart" | "map" | "codeeditor" | "sandbox3d" | "videoediting" | "video" | "audio" | "imageeditor" | "pixeleditor" | "databaseclient" | "dockerclient" | "apiclient" | "blockchain" | "financial_analysis" | "storycanvas";
 export interface SearchResult {
   category: "skill" | "session" | "log" | "message";
   subsystem?: SubsystemId;
@@ -51,10 +51,12 @@ export const SUBSYSTEM_CONFIG: Record<string, { zh: string; en: string; icon: Re
   sandbox3d: { zh: "3D 沙盒", en: "Sandbox 3D", icon: <Box size={14} /> },
   videoediting: { zh: "视频编辑", en: "Video Editor", icon: <Film size={14} /> },
   video: { zh: "视频编辑", en: "Video Editor", icon: <Video size={14} /> },
+  audio: { zh: "音频编辑", en: "Audio Editor", icon: <Music size={14} /> },
   imageeditor: { zh: "图像编辑", en: "Image Editor", icon: <Image size={14} /> },
   pixeleditor: { zh: "像素编辑", en: "Pixel Editor", icon: <Palette size={14} /> },
   databaseclient: { zh: "数据库", en: "Database", icon: <Database size={14} /> },
   dockerclient: { zh: "Docker", en: "Docker", icon: <Container size={14} /> },
   apiclient: { zh: "API 客户端", en: "API Client", icon: <Globe size={14} /> },
   blockchain: { zh: "区块链", en: "Blockchain", icon: <Blocks size={14} /> },
+  storycanvas: { zh: "无限画布", en: "Infinite Canvas", icon: <Layers size={14} /> },
 };

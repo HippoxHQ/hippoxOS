@@ -1429,7 +1429,7 @@ const DockerClientChatPanel: React.FC<DockerClientChatPanelProps> = ({
           </div>
           <div className="action-buttons-row">
             <div className="left-actions">
-              <div className="icon-btn" ref={attachmentBtnRef} onClick={() => setShowAttachmentMenu(!showAttachmentMenu)} title={t("chat.attachment")}>
+              {/* <div className="icon-btn" ref={attachmentBtnRef} onClick={() => setShowAttachmentMenu(!showAttachmentMenu)} title={t("chat.attachment")}>
                 <AttachmentIcon size={14} />
               </div>
               <div className="icon-btn folder-btn" ref={workflowBtnRef} onClick={() => setShowWorkflowMenu(!showWorkflowMenu)} title={t("chat.selectWorkflowMode") || "Workflow Mode"} style={{ minWidth: 0 }}>
@@ -1478,7 +1478,7 @@ const DockerClientChatPanel: React.FC<DockerClientChatPanelProps> = ({
                     </div>
                   ))}
                 </div>
-              )}
+              )} */}
             </div>
             <button className={`send-icon-btn ${inputValue.trim() || uploadedFiles.length > 0 ? "active" : ""}`} onClick={handleSend} disabled={!inputValue.trim() && uploadedFiles.length === 0} title={t("chat.send")}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
