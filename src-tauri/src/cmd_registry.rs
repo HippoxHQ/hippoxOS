@@ -1228,6 +1228,7 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_storycanvas_get_shot_video_last_frame_path,
         subsystem::cmd_storycanvas_get_last_episode_number,
         subsystem::cmd_storycanvas_export_session,
+        subsystem::cmd_storycanvas_export_session_episodes,
         subsystem::cmd_storycanvas_import_session,
         // deleted items & restore
         subsystem::cmd_storycanvas_get_deleted_items,
@@ -1242,6 +1243,9 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_storycanvas_get_shot_video_task_history,
         subsystem::cmd_storycanvas_get_shot_image_task_history,
         subsystem::cmd_storycanvas_get_asset_waveform_path,
+        subsystem::cmd_get_infinitecanvas_image_statistics,
+        subsystem::cmd_get_infinitecanvas_audio_statistics,
+        subsystem::cmd_get_infinitecanvas_video_statistics,
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]

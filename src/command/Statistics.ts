@@ -188,6 +188,24 @@ export const statisticsCommands = {
         return await invoke<GenerateVideoStatistics>("cmd_get_generate_video_statistics");
     },
     /**
+     * Read the Infinite Canvas image task statistics ledger.
+     */
+    getInfiniteCanvasImageStatistics: async (): Promise<GenerateImageStatistics> => {
+        return await invoke<GenerateImageStatistics>("cmd_get_infinitecanvas_image_statistics");
+    },
+    /**
+     * Read the Infinite Canvas audio task statistics ledger.
+     */
+    getInfiniteCanvasAudioStatistics: async (): Promise<GenerateAudioStatistics> => {
+        return await invoke<GenerateAudioStatistics>("cmd_get_infinitecanvas_audio_statistics");
+    },
+    /**
+     * Read the Infinite Canvas video task statistics ledger.
+     */
+    getInfiniteCanvasVideoStatistics: async (): Promise<GenerateVideoStatistics> => {
+        return await invoke<GenerateVideoStatistics>("cmd_get_infinitecanvas_video_statistics");
+    },
+    /**
      * Fetch every subsystem's statistics ledger in parallel.
      */
     getSubsystemStatistics: async (): Promise<SubsystemStatisticsMap> => {
@@ -212,9 +230,10 @@ export const statisticsCommands = {
     },
     /**
      * Fetch the image / audio / video generation statistics ledgers in parallel.
+     * Includes both the Generate module and the Infinite Canvas module.
      */
     getMediaGenerationStatistics: async (): Promise<MediaGenerationStatistics> => {
-        const [image, audio, video] = await Promise.all([
+        const [image, audio, video, canvasImage, canvasAudio, canvasVideo] = await Promise.all([
             statisticsCommands.getImageStatistics().catch((e) => {
                 console.warn("Failed to load image statistics:", e);
                 return null;
@@ -227,7 +246,47 @@ export const statisticsCommands = {
                 console.warn("Failed to load video statistics:", e);
                 return null;
             }),
+            statisticsCommands.getInfiniteCanvasImageStatistics().catch((e) => {
+                console.warn("Failed to load Infinite Canvas image statistics:", e);
+                return null;
+            }),
+            statisticsCommands.getInfiniteCanvasAudioStatistics().catch((e) => {
+                console.warn("Failed to load Infinite Canvas audio statistics:", e);
+                return null;
+            }),
+            statisticsCommands.getInfiniteCanvasVideoStatistics().catch((e) => {
+                console.warn("Failed to load Infinite Canvas video statistics:", e);
+                return null;
+            }),
         ]);
-        return { image, audio, video };
+        // Merge Generate module and Infinite Canvas records.
+        const mergedImage: GenerateImageStatistics | null = image || canvasImage
+            ? {
+                version: 1,
+                modality: "image",
+                total_output_tokens: (image?.total_output_tokens ?? 0) + (canvasImage?.total_output_tokens ?? 0),
+                total_task_count: (image?.total_task_count ?? 0) + (canvasImage?.total_task_count ?? 0),
+                records: [...(image?.records ?? []), ...(canvasImage?.records ?? [])],
+            }
+            : null;
+        const mergedAudio: GenerateAudioStatistics | null = audio || canvasAudio
+            ? {
+                version: 1,
+                modality: "audio",
+                total_output_tokens: (audio?.total_output_tokens ?? 0) + (canvasAudio?.total_output_tokens ?? 0),
+                total_task_count: (audio?.total_task_count ?? 0) + (canvasAudio?.total_task_count ?? 0),
+                records: [...(audio?.records ?? []), ...(canvasAudio?.records ?? [])],
+            }
+            : null;
+        const mergedVideo: GenerateVideoStatistics | null = video || canvasVideo
+            ? {
+                version: 1,
+                modality: "video",
+                total_output_tokens: (video?.total_output_tokens ?? 0) + (canvasVideo?.total_output_tokens ?? 0),
+                total_task_count: (video?.total_task_count ?? 0) + (canvasVideo?.total_task_count ?? 0),
+                records: [...(video?.records ?? []), ...(canvasVideo?.records ?? [])],
+            }
+            : null;
+        return { image: mergedImage, audio: mergedAudio, video: mergedVideo };
     },
 };

@@ -37,7 +37,8 @@ use crate::commons::FileUtils;
 use crate::subsystem::nle::NLEEditMode;
 use crate::subsystem::{
     get_apiclient_history_statistics, get_databaseclient_history_statistics, get_dockerclient_history_statistics, get_imageeditor_history_statistics,
-    get_office_history_statistics, get_pixeleditor_history_statistics, get_storycanvas_history_statistics, SubSystemEnum,
+    get_office_history_statistics, get_pixeleditor_history_statistics, get_storycanvas_history_statistics, InfiniteCanvasAudioTaskStatistics,
+    InfiniteCanvasImageTaskStatistics, InfiniteCanvasVideoTaskStatistics, SubSystemEnum,
 };
 use once_cell::sync::OnceCell;
 use parking_lot::RwLock;
@@ -330,18 +331,6 @@ pub struct InfiniteCanvasImageTaskRecord {
     pub created_at: u64,
     pub completed_at: u64,
 }
-/// Infinite Canvas image task statistics root.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct InfiniteCanvasImageTaskStatistics {
-    #[serde(default = "default_version")]
-    pub version: u32,
-    #[serde(default)]
-    pub total_output_tokens: u64,
-    #[serde(default)]
-    pub total_task_count: u64,
-    #[serde(default)]
-    pub records: Vec<InfiniteCanvasImageTaskRecord>,
-}
 /// Infinite Canvas audio task statistics record.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InfiniteCanvasAudioTaskRecord {
@@ -362,18 +351,6 @@ pub struct InfiniteCanvasAudioTaskRecord {
     pub format: Option<String>,
     pub created_at: u64,
     pub completed_at: u64,
-}
-/// Infinite Canvas audio task statistics root.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct InfiniteCanvasAudioTaskStatistics {
-    #[serde(default = "default_version")]
-    pub version: u32,
-    #[serde(default)]
-    pub total_output_tokens: u64,
-    #[serde(default)]
-    pub total_task_count: u64,
-    #[serde(default)]
-    pub records: Vec<InfiniteCanvasAudioTaskRecord>,
 }
 /// Infinite Canvas video task statistics record.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -398,64 +375,100 @@ pub struct InfiniteCanvasVideoTaskRecord {
     pub created_at: u64,
     pub completed_at: u64,
 }
-/// Infinite Canvas video task statistics root.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct InfiniteCanvasVideoTaskStatistics {
-    #[serde(default = "default_version")]
-    pub version: u32,
-    #[serde(default)]
-    pub total_output_tokens: u64,
-    #[serde(default)]
-    pub total_task_count: u64,
-    #[serde(default)]
-    pub records: Vec<InfiniteCanvasVideoTaskRecord>,
-}
 /// Load Infinite Canvas image task statistics from disk.
-fn load_infinitecanvas_image_statistics() -> InfiniteCanvasImageTaskStatistics {
+pub fn load_infinitecanvas_image_statistics() -> InfiniteCanvasImageTaskStatistics {
     let path = crate::subsystem::get_infinitecanvas_image_task_statistics_path();
     if !path.exists() {
-        return InfiniteCanvasImageTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() };
+        return InfiniteCanvasImageTaskStatistics {
+            version: default_version(),
+            modality: "image".to_string(),
+            total_output_tokens: 0,
+            total_task_count: 0,
+            records: Vec::new(),
+        };
     }
     match FileUtils::read_file_to_string(&path) {
         Ok(content) => match serde_json::from_str::<InfiniteCanvasImageTaskStatistics>(&content) {
             Ok(stats) => stats,
-            Err(_) => {
-                InfiniteCanvasImageTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() }
-            }
+            Err(_) => InfiniteCanvasImageTaskStatistics {
+                version: default_version(),
+                modality: "image".to_string(),
+                total_output_tokens: 0,
+                total_task_count: 0,
+                records: Vec::new(),
+            },
         },
-        Err(_) => InfiniteCanvasImageTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
+        Err(_) => InfiniteCanvasImageTaskStatistics {
+            version: default_version(),
+            modality: "image".to_string(),
+            total_output_tokens: 0,
+            total_task_count: 0,
+            records: Vec::new(),
+        },
     }
 }
 /// Load Infinite Canvas audio task statistics from disk.
-fn load_infinitecanvas_audio_statistics() -> InfiniteCanvasAudioTaskStatistics {
+pub fn load_infinitecanvas_audio_statistics() -> InfiniteCanvasAudioTaskStatistics {
     let path = crate::subsystem::get_infinitecanvas_audio_task_statistics_path();
     if !path.exists() {
-        return InfiniteCanvasAudioTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() };
+        return InfiniteCanvasAudioTaskStatistics {
+            version: default_version(),
+            modality: "audio".to_string(),
+            total_output_tokens: 0,
+            total_task_count: 0,
+            records: Vec::new(),
+        };
     }
     match FileUtils::read_file_to_string(&path) {
         Ok(content) => match serde_json::from_str::<InfiniteCanvasAudioTaskStatistics>(&content) {
             Ok(stats) => stats,
-            Err(_) => {
-                InfiniteCanvasAudioTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() }
-            }
+            Err(_) => InfiniteCanvasAudioTaskStatistics {
+                version: default_version(),
+                modality: "audio".to_string(),
+                total_output_tokens: 0,
+                total_task_count: 0,
+                records: Vec::new(),
+            },
         },
-        Err(_) => InfiniteCanvasAudioTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
+        Err(_) => InfiniteCanvasAudioTaskStatistics {
+            version: default_version(),
+            modality: "audio".to_string(),
+            total_output_tokens: 0,
+            total_task_count: 0,
+            records: Vec::new(),
+        },
     }
 }
 /// Load Infinite Canvas video task statistics from disk.
-fn load_infinitecanvas_video_statistics() -> InfiniteCanvasVideoTaskStatistics {
+pub fn load_infinitecanvas_video_statistics() -> InfiniteCanvasVideoTaskStatistics {
     let path = crate::subsystem::get_infinitecanvas_video_task_statistics_path();
     if !path.exists() {
-        return InfiniteCanvasVideoTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() };
+        return InfiniteCanvasVideoTaskStatistics {
+            version: default_version(),
+            modality: "video".to_string(),
+            total_output_tokens: 0,
+            total_task_count: 0,
+            records: Vec::new(),
+        };
     }
     match FileUtils::read_file_to_string(&path) {
         Ok(content) => match serde_json::from_str::<InfiniteCanvasVideoTaskStatistics>(&content) {
             Ok(stats) => stats,
-            Err(_) => {
-                InfiniteCanvasVideoTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() }
-            }
+            Err(_) => InfiniteCanvasVideoTaskStatistics {
+                version: default_version(),
+                modality: "video".to_string(),
+                total_output_tokens: 0,
+                total_task_count: 0,
+                records: Vec::new(),
+            },
         },
-        Err(_) => InfiniteCanvasVideoTaskStatistics { version: default_version(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
+        Err(_) => InfiniteCanvasVideoTaskStatistics {
+            version: default_version(),
+            modality: "video".to_string(),
+            total_output_tokens: 0,
+            total_task_count: 0,
+            records: Vec::new(),
+        },
     }
 }
 /// Merge Infinite Canvas image statistics into a ChatStatistics as records.
