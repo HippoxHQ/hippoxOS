@@ -1,6 +1,6 @@
 [package]
 name = "HippoxOS"
-version = "0.6.5"
+version = "0.6.8"
 description = "A native LLM operating system."
 authors = ["happyboy"]
 license = "AGPL-3.0"
