@@ -11,7 +11,7 @@ import { EmptyState } from "./components/EmptyState";
 import { filesCommands } from "../../../command/files";
 import { UploadFile } from "../../../core/types";
 import { searchService, RecentSessionItem } from "../../../command/search";
-import { dispatchOpenSubsystem } from "../../../App/AppWindowEventManager";
+import { dispatchSearchResult } from "../../../App/AppWindowEventManager";
 export interface SearchDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -104,14 +104,7 @@ const SearchDialog: React.FC<SearchDialogProps> = ({ isOpen, onClose, currentLan
           const sessionId = result.sessionId || result.path;
           if (sessionId) {
             const subsystem = result.subsystem || "general";
-            console.log("[SearchDialog] message click", {
-              rawSubsystem: result.subsystem,
-              resolvedSubsystem: subsystem,
-              sessionId,
-              resultId: result.id,
-              path: result.path,
-            });
-            dispatchOpenSubsystem(subsystem, sessionId);
+            dispatchSearchResult(subsystem, sessionId);
             setTimeout(() => {
               onClose();
             }, 100);
@@ -132,14 +125,7 @@ const SearchDialog: React.FC<SearchDialogProps> = ({ isOpen, onClose, currentLan
         case "session": {
           const rawId = result.sessionId || result.id.replace("session_", "");
           const subsystem = result.subsystem || "general";
-          console.log("[SearchDialog] session click", {
-            rawSubsystem: result.subsystem,
-            resolvedSubsystem: subsystem,
-            rawId,
-            resultId: result.id,
-            path: result.path,
-          });
-          dispatchOpenSubsystem(subsystem, rawId);
+          dispatchSearchResult(subsystem, rawId);
           setTimeout(() => {
             onClose();
           }, 100);

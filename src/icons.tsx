@@ -345,6 +345,6 @@ export const iconMap: Record<string, React.FC<IconProps>> = {
   apiClient: ApiClientIcon,
   home: HomeIcon,
   audioEditor: MusicNoteIcon,
-  storyCanvas: Clapperboard,
+  infiniteCanvas: Clapperboard,
   office: Briefcase,
 };

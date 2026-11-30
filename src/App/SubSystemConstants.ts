@@ -1,7 +1,7 @@
 /**
  * Subsystem types supported by the application
  */
-export type SubsystemType = "general" | "chart" | "map" | "codeeditor" | "video" | "audioEditor" | "sandbox3d" | "blockchain" | "imageEditor" | "pixelEditor" | "databaseClient" | "dockerClient" | "apiClient" | "storyCanvas" | "office";
+export type SubsystemType = "general" | "chart" | "map" | "codeeditor" | "video" | "audioEditor" | "sandbox3d" | "blockchain" | "imageEditor" | "pixelEditor" | "databaseClient" | "dockerClient" | "apiClient" | "infiniteCanvas" | "office";
 /**
  * Subsystem ID constants
  */
@@ -19,7 +19,7 @@ export const SUBSYSTEM = {
     DATABASE_CLIENT: "databaseClient",
     DOCKER_CLIENT: "dockerClient",
     API_CLIENT: "apiClient",
-    STORY_CANVAS: "storyCanvas",
+    STORY_CANVAS: "infiniteCanvas",
     OFFICE: "office",
 } as const;
 // Helper type to extract value type from SUBSYSTEM
@@ -41,7 +41,7 @@ export const SUBSYSTEM_TO_SIDEBAR_ID: Record<SubsystemValue, string> = {
     [SUBSYSTEM.DATABASE_CLIENT]: "databaseClient",
     [SUBSYSTEM.DOCKER_CLIENT]: "dockerClient",
     [SUBSYSTEM.API_CLIENT]: "apiClient",
-    [SUBSYSTEM.STORY_CANVAS]: "storyCanvas",
+    [SUBSYSTEM.STORY_CANVAS]: "infiniteCanvas",
     [SUBSYSTEM.OFFICE]: "office",
 };
 /**
@@ -61,6 +61,6 @@ export const SUBSYSTEM_TO_PANEL: Record<SubsystemValue, string> = {
     [SUBSYSTEM.DATABASE_CLIENT]: "databaseClient",
     [SUBSYSTEM.DOCKER_CLIENT]: "dockerClient",
     [SUBSYSTEM.API_CLIENT]: "apiClient",
-    [SUBSYSTEM.STORY_CANVAS]: "storyCanvas",
+    [SUBSYSTEM.STORY_CANVAS]: "infiniteCanvas",
     [SUBSYSTEM.OFFICE]: "office",
 };

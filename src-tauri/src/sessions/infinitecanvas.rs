@@ -1,12 +1,12 @@
 use crate::commands::add_session_to_profile;
 use crate::commands::get_settings_dir;
 use crate::commons::FileUtils;
-use crate::subsystem::get_storycanvas_dialog_history_dir;
-use crate::subsystem::get_storycanvas_session_metadata_path;
+use crate::subsystem::get_infinitecanvas_dialog_history_dir;
+use crate::subsystem::get_infinitecanvas_session_metadata_path;
 use crate::subsystem::StoryCanvasSessionMetadata;
 use chrono::Local;
 fn get_config_path() -> std::path::PathBuf {
-    get_settings_dir().join("storycanvas_session.json")
+    get_settings_dir().join("infinitecanvas_session.json")
 }
 fn get_pinned_sessions_from_config() -> Result<Vec<String>, String> {
     let config_path = get_config_path();
@@ -32,7 +32,7 @@ fn save_pinned_sessions_to_config(pinned_sessions: &[String]) -> Result<(), Stri
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_create_storycanvas_dialog_session(
+pub fn cmd_create_infinitecanvas_dialog_session(
     session_id: &str,
     title: &str,
     description: &str,
@@ -40,7 +40,7 @@ pub fn cmd_create_storycanvas_dialog_session(
     initial_terminal_content: &str,
     workflow_mode: Option<String>,
 ) -> Result<String, String> {
-    let dir = get_storycanvas_dialog_history_dir();
+    let dir = get_infinitecanvas_dialog_history_dir();
     if !FileUtils::path_exists(&dir) {
         FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create storycanvas dialog history directory: {}", e))?;
     }
@@ -48,7 +48,7 @@ pub fn cmd_create_storycanvas_dialog_session(
     if !FileUtils::path_exists(&session_dir) {
         FileUtils::ensure_dir(&session_dir).map_err(|e| format!("Failed to create storycanvas session directory: {}", e))?;
     }
-    let metadata_path = get_storycanvas_session_metadata_path(session_id);
+    let metadata_path = get_infinitecanvas_session_metadata_path(session_id);
     if let Some(parent) = metadata_path.parent() {
         if !FileUtils::path_exists(parent) {
             FileUtils::ensure_dir(parent).map_err(|e| format!("Failed to create storycanvas session workspace directory: {}", e))?;
@@ -76,8 +76,8 @@ pub fn cmd_create_storycanvas_dialog_session(
     Ok(FileUtils::to_string_lossy(&session_dir))
 }
 #[tauri::command]
-pub fn cmd_list_storycanvas_dialog_sessions() -> Result<Vec<serde_json::Value>, String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_list_infinitecanvas_dialog_sessions() -> Result<Vec<serde_json::Value>, String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     if !FileUtils::path_exists(&dir) {
         return Ok(vec![]);
     }
@@ -113,8 +113,8 @@ pub fn cmd_list_storycanvas_dialog_sessions() -> Result<Vec<serde_json::Value>, 
     Ok(sessions)
 }
 #[tauri::command]
-pub fn cmd_load_storycanvas_session_config(session_id: &str) -> Result<Option<serde_json::Value>, String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_load_infinitecanvas_session_config(session_id: &str) -> Result<Option<serde_json::Value>, String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let config_path = dir.join(session_id).join("config.json");
     if FileUtils::path_exists(&config_path) {
         let content = FileUtils::read_file_to_string(&config_path).map_err(|e| format!("Failed to read config: {}", e))?;
@@ -125,8 +125,8 @@ pub fn cmd_load_storycanvas_session_config(session_id: &str) -> Result<Option<se
     }
 }
 #[tauri::command]
-pub fn cmd_update_storycanvas_session_config(session_id: &str, updates: String) -> Result<(), String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_update_infinitecanvas_session_config(session_id: &str, updates: String) -> Result<(), String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let session_dir = dir.join(session_id);
     let config_path = session_dir.join("config.json");
     if !FileUtils::path_exists(&config_path) {
@@ -146,21 +146,21 @@ pub fn cmd_update_storycanvas_session_config(session_id: &str, updates: String) 
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_delete_storycanvas_dialog_session(session_id: &str) -> Result<(), String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_delete_infinitecanvas_dialog_session(session_id: &str) -> Result<(), String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let session_dir = dir.join(session_id);
     if FileUtils::path_exists(&session_dir) {
         FileUtils::remove_dir_all_force(&session_dir).map_err(|e| format!("Failed to delete storycanvas session: {:?}", e))?;
     }
     let pinned = get_pinned_sessions_from_config()?;
     if pinned.contains(&session_id.to_string()) {
-        let _ = cmd_update_pinned_storycanvas_sessions(session_id.to_string(), false);
+        let _ = cmd_update_pinned_infinitecanvas_sessions(session_id.to_string(), false);
     }
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_save_storycanvas_chat_content(session_id: &str, content: &str) -> Result<(), String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_save_infinitecanvas_chat_content(session_id: &str, content: &str) -> Result<(), String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let session_dir = dir.join(session_id);
     let chat_path = session_dir.join("chat.json");
     if !FileUtils::path_exists(&session_dir) {
@@ -178,8 +178,8 @@ pub fn cmd_save_storycanvas_chat_content(session_id: &str, content: &str) -> Res
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_save_storycanvas_terminal_content(session_id: &str, content: &str) -> Result<(), String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_save_infinitecanvas_terminal_content(session_id: &str, content: &str) -> Result<(), String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let session_dir = dir.join(session_id);
     let terminal_path = session_dir.join("terminal.json");
     if !FileUtils::path_exists(&session_dir) {
@@ -189,8 +189,8 @@ pub fn cmd_save_storycanvas_terminal_content(session_id: &str, content: &str) ->
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_load_storycanvas_chat_content(session_id: &str) -> Result<Option<String>, String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_load_infinitecanvas_chat_content(session_id: &str) -> Result<Option<String>, String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let chat_path = dir.join(session_id).join("chat.json");
     if FileUtils::path_exists(&chat_path) {
         let content = FileUtils::read_file_to_string(&chat_path).map_err(|e| format!("Failed to read storycanvas chat content: {}", e))?;
@@ -200,8 +200,8 @@ pub fn cmd_load_storycanvas_chat_content(session_id: &str) -> Result<Option<Stri
     }
 }
 #[tauri::command]
-pub fn cmd_load_storycanvas_terminal_content(session_id: &str) -> Result<Option<String>, String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_load_infinitecanvas_terminal_content(session_id: &str) -> Result<Option<String>, String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let terminal_path = dir.join(session_id).join("terminal.json");
     if FileUtils::path_exists(&terminal_path) {
         let content = FileUtils::read_file_to_string(&terminal_path).map_err(|e| format!("Failed to read storycanvas terminal content: {}", e))?;
@@ -211,8 +211,8 @@ pub fn cmd_load_storycanvas_terminal_content(session_id: &str) -> Result<Option<
     }
 }
 #[tauri::command]
-pub fn cmd_save_storycanvas_task_content(session_id: &str, content: &str) -> Result<(), String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_save_infinitecanvas_task_content(session_id: &str, content: &str) -> Result<(), String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let session_dir = dir.join(session_id);
     let task_path = session_dir.join("task.json");
     if !FileUtils::path_exists(&session_dir) {
@@ -222,8 +222,8 @@ pub fn cmd_save_storycanvas_task_content(session_id: &str, content: &str) -> Res
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_load_storycanvas_task_content(session_id: &str) -> Result<Option<String>, String> {
-    let dir = get_storycanvas_dialog_history_dir();
+pub fn cmd_load_infinitecanvas_task_content(session_id: &str) -> Result<Option<String>, String> {
+    let dir = get_infinitecanvas_dialog_history_dir();
     let task_path = dir.join(session_id).join("task.json");
     if FileUtils::path_exists(&task_path) {
         let content = FileUtils::read_file_to_string(&task_path).map_err(|e| format!("Failed to read storycanvas task content: {}", e))?;
@@ -233,7 +233,7 @@ pub fn cmd_load_storycanvas_task_content(session_id: &str) -> Result<Option<Stri
     }
 }
 #[tauri::command]
-pub fn cmd_update_pinned_storycanvas_sessions(session_id: String, pinned: bool) -> Result<Vec<String>, String> {
+pub fn cmd_update_pinned_infinitecanvas_sessions(session_id: String, pinned: bool) -> Result<Vec<String>, String> {
     let mut pinned_sessions = get_pinned_sessions_from_config()?;
     if pinned {
         if !pinned_sessions.contains(&session_id) {
@@ -246,6 +246,6 @@ pub fn cmd_update_pinned_storycanvas_sessions(session_id: String, pinned: bool) 
     Ok(pinned_sessions)
 }
 #[tauri::command]
-pub fn cmd_get_pinned_storycanvas_sessions() -> Result<Vec<String>, String> {
+pub fn cmd_get_pinned_infinitecanvas_sessions() -> Result<Vec<String>, String> {
     get_pinned_sessions_from_config()
 }

@@ -48,7 +48,7 @@ src/command/PixelEditor/
 src/subsystem/PixelEditor/
 src-tauri/src/subsystem/pixeleditor/
 
-# Story Canvas module
-src/command/StoryCanvas/
-src/subsystem/StoryCanvas/
-src-tauri/src/subsystem/storycanvas/
+# Infinite Canvas module
+src/command/InfiniteCanvas/
+src/subsystem/InfiniteCanvas/
+src-tauri/src/subsystem/infinitecanvas/

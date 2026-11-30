@@ -5,12 +5,12 @@ import { taskManager } from "../../../core/TaskManager";
 import { TaskInfo, UploadFile, TaskStatusEnum, SessionDomain } from "../../../core/types";
 import { Language, ChatMessage, RoleEnum, MessageStatus } from "../../../types/types";
 import { workspaceCommands } from "../../../command/workspace";
-import { storyCanvasSessionCommands } from "../../../command/session/storycanvas";
+import { infiniteCanvasSessionCommands } from "../../../command/session/infinitecanvas";
 import { basename } from "@tauri-apps/api/path";
 import { showToast, ToastType } from "../../../components/Toast";
-import { getStoryCanvasSystemPrompt } from "../../../subsystem/StoryCanvas/llm/prompts";
+import { getInfiniteCanvasSystemPrompt } from "../../../subsystem/InfiniteCanvas/llm/prompts";
 import { v4 } from "uuid";
-import { storyCanvasStateManager } from "../../../subsystem/StoryCanvas/global";
+import { infiniteCanvasStateManager } from "../../../subsystem/InfiniteCanvas/global";
 /**
  * Detect the broad category of a file based on its extension.
  */
@@ -25,6 +25,7 @@ const getFileType = (filePath: string): "image" | "text" | null => {
 export function useStoryCanvasChatSession(
     language: Language,
     isConfigLoaded: boolean,
+    initSessionId?: string | null,
 ) {
     const [currentSessionId, setCurrentSessionId] = useState<string>("");
     const [currentWorkflowMode, setCurrentWorkflowMode] = useState<string>("ReAct");
@@ -51,16 +52,16 @@ export function useStoryCanvasChatSession(
             !currentSessionId.startsWith("pending_")
         ) {
             const currentDomain = taskManager.getCurrentDomain();
-            if (currentDomain !== SessionDomain.StoryCanvas) {
+            if (currentDomain !== SessionDomain.InfiniteCanvas) {
                 console.debug(
-                    `[useStoryCanvasChatSession] Skipping save - current domain is "${currentDomain}", not "StoryCanvas"`
+                    `[useInfiniteCanvasChatSession] Skipping save - current domain is "${currentDomain}", not "InfiniteCanvas"`
                 );
                 return;
             }
             const saveTimer = setTimeout(() => {
-                const tasksMap = taskManager.getTasksBySession(currentSessionId, SessionDomain.StoryCanvas);
-                const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.StoryCanvas);
-                const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.StoryCanvas);
+                const tasksMap = taskManager.getTasksBySession(currentSessionId, SessionDomain.InfiniteCanvas);
+                const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.InfiniteCanvas);
+                const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.InfiniteCanvas);
                 const tasksArray: TaskInfo[] = tasksMap ? Array.from(tasksMap.values()) : [];
                 if (userMessages.length === 0 && assistantMessages.length === 0) {
                     return;
@@ -68,56 +69,40 @@ export function useStoryCanvasChatSession(
                 const allMessages = [...userMessages, ...assistantMessages].sort(
                     (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
                 );
-                storyCanvasSessionCommands.saveChatContent(currentSessionId, allMessages).catch(console.error);
-                storyCanvasSessionCommands.saveTerminalContent(currentSessionId, tasksArray).catch(console.error);
+                infiniteCanvasSessionCommands.saveChatContent(currentSessionId, allMessages).catch(console.error);
+                infiniteCanvasSessionCommands.saveTerminalContent(currentSessionId, tasksArray).catch(console.error);
             }, 500);
             return () => clearTimeout(saveTimer);
         }
     }, [currentSessionId, isLoading, taskManagerVersion]);
     useEffect(() => {
         if (isConfigLoaded) {
-            storyCanvasSessionCommands.listStoryCanvasSessions()
-                .then(list => {
-                    if (list.length > 0) {
-                        const sorted = list.sort((a, b) => {
-                            const aTs = parseInt(a.session_id.replace("storycanvas_session_", "")) || 0;
-                            const bTs = parseInt(b.session_id.replace("storycanvas_session_", "")) || 0;
-                            return bTs - aTs;
-                        });
-                        const sessionId = sorted[0].session_id;
-                        setCurrentSessionId(sessionId);
-                        Promise.all([
-                            storyCanvasSessionCommands.loadChatContent(sessionId),
-                            storyCanvasSessionCommands.loadTerminalContent(sessionId)
-                        ]).then(([chatContent, terminalContent]) => {
-                            const userMessages = (chatContent || []).filter(msg => msg.role === RoleEnum.User);
-                            const assistantMessages = (chatContent || []).filter(msg => msg.role === RoleEnum.LLM);
-                            taskManager.loadSessionData(sessionId, terminalContent || [], userMessages, assistantMessages, SessionDomain.StoryCanvas);
-                            setIsLoading(false);
-                        }).catch(() => {
-                            setIsLoading(false);
-                        });
-                    } else {
-                        const pendingId = `pending_${Date.now()}`;
-                        taskManager.loadSessionData(pendingId, [], [], [], SessionDomain.StoryCanvas);
-                        setCurrentSessionId(pendingId);
-                        setPendingNewSession(true);
-                        setIsLoading(false);
-                    }
-                })
-                .catch(() => {
-                    const pendingId = `pending_${Date.now()}`;
-                    taskManager.loadSessionData(pendingId, [], [], [], SessionDomain.StoryCanvas);
-                    setCurrentSessionId(pendingId);
-                    setPendingNewSession(true);
+            if (initSessionId) {
+                setCurrentSessionId(initSessionId);
+                Promise.all([
+                    infiniteCanvasSessionCommands.loadChatContent(initSessionId),
+                    infiniteCanvasSessionCommands.loadTerminalContent(initSessionId)
+                ]).then(([chatContent, terminalContent]) => {
+                    const userMessages = (chatContent || []).filter(msg => msg.role === RoleEnum.User);
+                    const assistantMessages = (chatContent || []).filter(msg => msg.role === RoleEnum.LLM);
+                    taskManager.loadSessionData(initSessionId, terminalContent || [], userMessages, assistantMessages, SessionDomain.InfiniteCanvas);
+                    setIsLoading(false);
+                }).catch(() => {
                     setIsLoading(false);
                 });
+            } else {
+                const pendingId = `pending_${Date.now()}`;
+                taskManager.loadSessionData(pendingId, [], [], [], SessionDomain.InfiniteCanvas);
+                setCurrentSessionId(pendingId);
+                setPendingNewSession(true);
+                setIsLoading(false);
+            }
         }
-    }, [isConfigLoaded]);
+    }, [isConfigLoaded, initSessionId]);
     /**
-     * Create a Story Canvas session on disk.
+     * Create a Infinite Canvas session on disk.
      */
-    const createStoryCanvasSessionWithPath = useCallback(async (
+    const createInfiniteCanvasSessionWithPath = useCallback(async (
         sessionId: string,
         title: string,
         description: string,
@@ -126,7 +111,7 @@ export function useStoryCanvasChatSession(
         workflowMode?: string,
     ) => {
         // create the bare session.
-        const created = await storyCanvasSessionCommands.createStoryCanvasSession(
+        const created = await infiniteCanvasSessionCommands.createInfiniteCanvasSession(
             sessionId,
             title,
             description,
@@ -139,10 +124,10 @@ export function useStoryCanvasChatSession(
             if (imageSourcePath) updates.image_file = imageSourcePath;
             if (textSourcePaths && textSourcePaths.length > 0) updates.text_files = textSourcePaths;
             if (Object.keys(updates).length > 0) {
-                await storyCanvasSessionCommands.updateStoryCanvasSessionConfig(sessionId, updates);
+                await infiniteCanvasSessionCommands.updateInfiniteCanvasSessionConfig(sessionId, updates);
             }
         } catch (err) {
-            console.warn("[useStoryCanvasChatSession] Failed to persist source paths:", err);
+            console.warn("[useInfiniteCanvasChatSession] Failed to persist source paths:", err);
         }
         return created;
     }, [currentWorkflowMode]);
@@ -158,7 +143,7 @@ export function useStoryCanvasChatSession(
             if (filePath && (fileType === "file" || fileType === "download")) {
                 setIsCreatingSession(true);
                 try {
-                    const newSessionId = `storycanvas_session_${v4()}_${Date.now()}`;
+                    const newSessionId = `infinitecanvas_session_${v4()}_${Date.now()}`;
                     const fileName = await basename(filePath);
                     const title = fileName || "Story Canvas Project";
                     // Detect file type and assign to the appropriate source array.
@@ -173,7 +158,7 @@ export function useStoryCanvasChatSession(
                         // Unknown type, treat as image
                         imageSourcePath = filePath;
                     }
-                    await createStoryCanvasSessionWithPath(
+                    await createInfiniteCanvasSessionWithPath(
                         newSessionId,
                         title,
                         `File: ${fileName}`,
@@ -181,7 +166,7 @@ export function useStoryCanvasChatSession(
                         textSourcePaths,
                         currentWorkflowMode,
                     );
-                    taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.StoryCanvas);
+                    taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.InfiniteCanvas);
                     setCurrentSessionId(newSessionId);
                     setPendingNewSession(false);
                     setPendingImagePath("");
@@ -205,9 +190,9 @@ export function useStoryCanvasChatSession(
                 // Create an empty project
                 setIsCreatingSession(true);
                 try {
-                    const newSessionId = `storycanvas_session_${v4()}_${Date.now()}`;
+                    const newSessionId = `infinitecanvas_session_${v4()}_${Date.now()}`;
                     const title = new Date().toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-                    await createStoryCanvasSessionWithPath(
+                    await createInfiniteCanvasSessionWithPath(
                         newSessionId,
                         title,
                         "Empty story canvas project",
@@ -215,7 +200,7 @@ export function useStoryCanvasChatSession(
                         undefined,
                         currentWorkflowMode,
                     );
-                    taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.StoryCanvas);
+                    taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.InfiniteCanvas);
                     setCurrentSessionId(newSessionId);
                     setPendingNewSession(false);
                     setPendingImagePath("");
@@ -232,7 +217,7 @@ export function useStoryCanvasChatSession(
                 }
             }
         },
-        [currentWorkflowMode, createStoryCanvasSessionWithPath, language]
+        [currentWorkflowMode, createInfiniteCanvasSessionWithPath, language]
     );
     const handleSendMessage = useCallback(async (
         userMessage: string,
@@ -243,20 +228,20 @@ export function useStoryCanvasChatSession(
         const now = new Date();
         let finalSessionId = sessionId || currentSessionId;
         if (finalSessionId && !finalSessionId.startsWith("pending_") &&
-            !finalSessionId.startsWith("storycanvas_session_") && !finalSessionId.startsWith("temp_")) {
+            !finalSessionId.startsWith("infinitecanvas_session_") && !finalSessionId.startsWith("temp_")) {
             console.error(
-                `[useStoryCanvasChatSession] Invalid session ID "${finalSessionId}" - does not belong to StoryCanvas domain`
+                `[useInfiniteCanvasChatSession] Invalid session ID "${finalSessionId}" - does not belong to InfiniteCanvas domain`
             );
             return;
         }
         if (finalSessionId && finalSessionId.startsWith("pending_")) {
-            const newSessionId = `storycanvas_session_${v4()}_${Date.now()}`;
+            const newSessionId = `infinitecanvas_session_${v4()}_${Date.now()}`;
             const sessionTitle = userMessage.length > 30
                 ? userMessage.slice(0, 30) + "..."
                 : userMessage;
-            const tempUserMessages = taskManager.getUserMessagesBySession(finalSessionId, SessionDomain.StoryCanvas);
-            const tempAssistantMessages = taskManager.getAssistantMessagesBySessionAsArray(finalSessionId, SessionDomain.StoryCanvas);
-            const tempTasksMap = taskManager.getTasksBySession(finalSessionId, SessionDomain.StoryCanvas);
+            const tempUserMessages = taskManager.getUserMessagesBySession(finalSessionId, SessionDomain.InfiniteCanvas);
+            const tempAssistantMessages = taskManager.getAssistantMessagesBySessionAsArray(finalSessionId, SessionDomain.InfiniteCanvas);
+            const tempTasksMap = taskManager.getTasksBySession(finalSessionId, SessionDomain.InfiniteCanvas);
             const tempTasks = tempTasksMap ? Array.from(tempTasksMap.values()) : [];
             // If a pending image is recorded, attach it to the new session.
             const fileTypeStr = pendingImagePath ? getFileType(pendingImagePath) : null;
@@ -269,7 +254,7 @@ export function useStoryCanvasChatSession(
             } else if (pendingImagePath) {
                 imageSourcePath = pendingImagePath;
             }
-            await createStoryCanvasSessionWithPath(
+            await createInfiniteCanvasSessionWithPath(
                 newSessionId,
                 sessionTitle,
                 t("app.newSessionDesc"),
@@ -277,8 +262,8 @@ export function useStoryCanvasChatSession(
                 textSourcePaths,
                 workflowMode || currentWorkflowMode,
             );
-            taskManager.loadSessionData(newSessionId, tempTasks, tempUserMessages, tempAssistantMessages, SessionDomain.StoryCanvas);
-            taskManager.deleteSession(finalSessionId, SessionDomain.StoryCanvas);
+            taskManager.loadSessionData(newSessionId, tempTasks, tempUserMessages, tempAssistantMessages, SessionDomain.InfiniteCanvas);
+            taskManager.deleteSession(finalSessionId, SessionDomain.InfiniteCanvas);
             finalSessionId = newSessionId;
             setCurrentSessionId(newSessionId);
             window.dispatchEvent(new CustomEvent("storycanvas-session-created"));
@@ -291,7 +276,7 @@ export function useStoryCanvasChatSession(
                 }));
             }
         } else if (!finalSessionId) {
-            const newSessionId = `storycanvas_session_${v4()}_${Date.now()}`;
+            const newSessionId = `infinitecanvas_session_${v4()}_${Date.now()}`;
             const sessionTitle = userMessage.length > 30
                 ? userMessage.slice(0, 30) + "..."
                 : userMessage;
@@ -305,7 +290,7 @@ export function useStoryCanvasChatSession(
             } else if (pendingImagePath) {
                 imageSourcePath = pendingImagePath;
             }
-            await createStoryCanvasSessionWithPath(
+            await createInfiniteCanvasSessionWithPath(
                 newSessionId,
                 sessionTitle,
                 t("app.newSessionDesc"),
@@ -313,7 +298,7 @@ export function useStoryCanvasChatSession(
                 textSourcePaths,
                 workflowMode || currentWorkflowMode,
             );
-            taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.StoryCanvas);
+            taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.InfiniteCanvas);
             finalSessionId = newSessionId;
             setCurrentSessionId(newSessionId);
             window.dispatchEvent(new CustomEvent("storycanvas-session-created"));
@@ -332,17 +317,17 @@ export function useStoryCanvasChatSession(
             timestamp: now.toISOString(),
             files: files,
         };
-        taskManager.addUserMessageToSession(finalSessionId, userMsg, SessionDomain.StoryCanvas);
+        taskManager.addUserMessageToSession(finalSessionId, userMsg, SessionDomain.InfiniteCanvas);
         try {
             const workspace = await workspaceCommands.getDefaultWorkspace();
             const workspacePath = workspace?.workspace_path;
-            const systemPrompt = getStoryCanvasSystemPrompt(language as 'zh' | 'en', workspacePath);
+            const systemPrompt = getInfiniteCanvasSystemPrompt(language as 'zh' | 'en', workspacePath);
             const fullMessage = `${systemPrompt}\n\n User: ${userMessage}`;
             const mode = workflowMode || currentWorkflowMode;
             const taskId = await hippoxCommands.sendPureMessageAsync(
                 userMessage,
                 fullMessage,
-                SubSystemEnum.StoryCanvas,
+                SubSystemEnum.InfiniteCanvas,
                 finalSessionId,
             );
             const messageId = `llm_${taskId}`;
@@ -353,11 +338,11 @@ export function useStoryCanvasChatSession(
                 timestamp: now.toISOString(),
                 status: MessageStatus.Pending,
             };
-            taskManager.addAssistantMessageToSession(finalSessionId, assistantMsg, SessionDomain.StoryCanvas);
+            taskManager.addAssistantMessageToSession(finalSessionId, assistantMsg, SessionDomain.InfiniteCanvas);
             // Capture the active episode ID at task creation time to ensure
             // the LLM response updates the correct episode even if the user
             // switches episodes while the task is running.
-            const lockedEpisodeId = storyCanvasStateManager.getCurrentEpisodeId();
+            const lockedEpisodeId = infiniteCanvasStateManager.getCurrentEpisodeId();
             const newTask: TaskInfo = {
                 task_id: taskId,
                 session_id: finalSessionId,
@@ -371,7 +356,7 @@ export function useStoryCanvasChatSession(
                 workflow_mode: mode,
                 ext: lockedEpisodeId ? { lockedEpisodeId } : undefined,
             };
-            taskManager.addTaskToSession(finalSessionId, newTask, SessionDomain.StoryCanvas);
+            taskManager.addTaskToSession(finalSessionId, newTask, SessionDomain.InfiniteCanvas);
         } catch (error) {
             console.error("send message error:", error);
             const errorMsg: ChatMessage = {
@@ -380,37 +365,37 @@ export function useStoryCanvasChatSession(
                 content: `${error}`,
                 timestamp: now.toISOString(),
             };
-            taskManager.addAssistantMessageToSession(finalSessionId, errorMsg, SessionDomain.StoryCanvas);
+            taskManager.addAssistantMessageToSession(finalSessionId, errorMsg, SessionDomain.InfiniteCanvas);
         }
-    }, [currentSessionId, t, language, currentWorkflowMode, pendingImagePath, pendingImageTitle, createStoryCanvasSessionWithPath]);
+    }, [currentSessionId, t, language, currentWorkflowMode, pendingImagePath, pendingImageTitle, createInfiniteCanvasSessionWithPath]);
     const handleSwitchSession = useCallback(async (sessionId: string) => {
         if (sessionId === currentSessionId) return;
-        if (!sessionId.startsWith("storycanvas_session_") && !sessionId.startsWith("pending_")) {
+        if (!sessionId.startsWith("infinitecanvas_session_") && !sessionId.startsWith("pending_")) {
             console.warn(
-                `[useStoryCanvasChatSession] Cannot switch to session "${sessionId}" - it does not belong to StoryCanvas domain`
+                `[useInfiniteCanvasChatSession] Cannot switch to session "${sessionId}" - it does not belong to InfiniteCanvas domain`
             );
             return;
         }
-        const hasData = taskManager.hasSessionMessages(currentSessionId, SessionDomain.StoryCanvas);
+        const hasData = taskManager.hasSessionMessages(currentSessionId, SessionDomain.InfiniteCanvas);
         if (currentSessionId && !currentSessionId.startsWith("pending_") && !currentSessionId.startsWith("temp_") && hasData) {
             try {
-                const tasksMap = taskManager.getTasksBySession(currentSessionId, SessionDomain.StoryCanvas);
-                const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.StoryCanvas);
-                const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.StoryCanvas);
+                const tasksMap = taskManager.getTasksBySession(currentSessionId, SessionDomain.InfiniteCanvas);
+                const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.InfiniteCanvas);
+                const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.InfiniteCanvas);
                 const tasksArray: TaskInfo[] = tasksMap ? Array.from(tasksMap.values()) : [];
                 const allMessages = [...userMessages, ...assistantMessages].sort(
                     (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
                 );
-                await storyCanvasSessionCommands.saveChatContent(currentSessionId, allMessages).catch(console.error);
-                await storyCanvasSessionCommands.saveTerminalContent(currentSessionId, tasksArray).catch(console.error);
+                await infiniteCanvasSessionCommands.saveChatContent(currentSessionId, allMessages).catch(console.error);
+                await infiniteCanvasSessionCommands.saveTerminalContent(currentSessionId, tasksArray).catch(console.error);
             } catch (error) {
                 console.error("Failed to save current session:", error);
             }
         }
-        const hasTargetData = taskManager.getTasksBySession(sessionId, SessionDomain.StoryCanvas) !== undefined;
+        const hasTargetData = taskManager.getTasksBySession(sessionId, SessionDomain.InfiniteCanvas) !== undefined;
         if (!hasTargetData) {
-            const chatContent = await storyCanvasSessionCommands.loadChatContent(sessionId);
-            const terminalContent = await storyCanvasSessionCommands.loadTerminalContent(sessionId);
+            const chatContent = await infiniteCanvasSessionCommands.loadChatContent(sessionId);
+            const terminalContent = await infiniteCanvasSessionCommands.loadTerminalContent(sessionId);
             let userMessages: ChatMessage[] = [];
             let assistantMessages: ChatMessage[] = [];
             let tasks: TaskInfo[] = [];
@@ -422,13 +407,13 @@ export function useStoryCanvasChatSession(
             if (terminalContent) {
                 tasks = terminalContent as TaskInfo[];
             }
-            taskManager.loadSessionData(sessionId, tasks, userMessages, assistantMessages, SessionDomain.StoryCanvas);
+            taskManager.loadSessionData(sessionId, tasks, userMessages, assistantMessages, SessionDomain.InfiniteCanvas);
         } else {
-            taskManager.switchToSession(sessionId, SessionDomain.StoryCanvas);
+            taskManager.switchToSession(sessionId, SessionDomain.InfiniteCanvas);
         }
         setCurrentSessionId(sessionId);
         try {
-            const config = await storyCanvasSessionCommands.loadStoryCanvasSessionConfig(sessionId);
+            const config = await infiniteCanvasSessionCommands.loadInfiniteCanvasSessionConfig(sessionId);
             if (config && config.image_file) {
                 window.dispatchEvent(new CustomEvent("image-loaded", {
                     detail: { path: config.image_file, title: config.title || "" }
@@ -442,19 +427,19 @@ export function useStoryCanvasChatSession(
         if (isLoading) return true;
         if (!currentSessionId) return true;
         if (currentSessionId.startsWith("pending_")) {
-            const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.StoryCanvas);
-            const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.StoryCanvas);
+            const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.InfiniteCanvas);
+            const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.InfiniteCanvas);
             return userMessages.length === 0 && assistantMessages.length === 0;
         }
-        const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.StoryCanvas);
-        const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.StoryCanvas);
+        const userMessages = taskManager.getUserMessagesBySession(currentSessionId, SessionDomain.InfiniteCanvas);
+        const assistantMessages = taskManager.getAssistantMessagesBySessionAsArray(currentSessionId, SessionDomain.InfiniteCanvas);
         return userMessages.length === 0 && assistantMessages.length === 0;
     }, [isLoading, currentSessionId]);
     const resetSession = useCallback(async () => {
         if (!currentSessionId || currentSessionId.startsWith("pending_")) return;
         try {
             await hippoxCommands.resetSession();
-            taskManager.loadSessionData(currentSessionId, [], [], [], SessionDomain.StoryCanvas);
+            taskManager.loadSessionData(currentSessionId, [], [], [], SessionDomain.InfiniteCanvas);
         } catch (error) {
             console.error("reset session error:", error);
         }
@@ -466,7 +451,7 @@ export function useStoryCanvasChatSession(
         filePath: string,
         fileTitle: string
     ) => {
-        const newSessionId = `storycanvas_session_${v4()}_${Date.now()}`;
+        const newSessionId = `infinitecanvas_session_${v4()}_${Date.now()}`;
         const title = fileTitle || "Story Canvas Session";
         const fileTypeStr = getFileType(filePath);
         let imageSourcePath: string | undefined = undefined;
@@ -478,7 +463,7 @@ export function useStoryCanvasChatSession(
         } else {
             imageSourcePath = filePath;
         }
-        await createStoryCanvasSessionWithPath(
+        await createInfiniteCanvasSessionWithPath(
             newSessionId,
             title,
             `File: ${fileTitle || filePath}`,
@@ -486,7 +471,7 @@ export function useStoryCanvasChatSession(
             textSourcePaths,
             currentWorkflowMode,
         );
-        taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.StoryCanvas);
+        taskManager.loadSessionData(newSessionId, [], [], [], SessionDomain.InfiniteCanvas);
         setCurrentSessionId(newSessionId);
         setPendingNewSession(false);
         setPendingImagePath("");
@@ -496,7 +481,7 @@ export function useStoryCanvasChatSession(
             detail: { path: filePath, title: fileTitle }
         }));
         return newSessionId;
-    }, [currentWorkflowMode, createStoryCanvasSessionWithPath]);
+    }, [currentWorkflowMode, createInfiniteCanvasSessionWithPath]);
     return {
         currentSessionId,
         isLoading,

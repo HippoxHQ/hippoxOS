@@ -58,6 +58,9 @@ export interface ModelConfig {
   provider: string;
 }
 export const llmCommands = {
+  async hasConfig(): Promise<boolean> {
+    return await invoke('cmd_has_default_chat_config');
+  },
   async getAllModels(): Promise<ModelInfo[]> {
     return await invoke('cmd_get_all_models');
   },
@@ -128,6 +131,9 @@ export interface AddImageInstanceRequest {
   extra?: Record<string, string>;
 }
 export const imageCommands = {
+  async hasConfig(): Promise<boolean> {
+    return await invoke('cmd_has_default_image_config');
+  },
   async getAllImageModels(): Promise<ModelInfo[]> {
     return await invoke('cmd_get_all_image_models');
   },
@@ -202,6 +208,9 @@ export interface AddVideoInstanceRequest {
   extra?: Record<string, string>;
 }
 export const videoCommands = {
+  async hasConfig(): Promise<boolean> {
+    return await invoke('cmd_has_default_video_config');
+  },
   async getAllVideoModels(): Promise<ModelInfo[]> {
     return await invoke('cmd_get_all_video_models');
   },
@@ -276,6 +285,9 @@ export interface AddAudioInstanceRequest {
   extra?: Record<string, string>;
 }
 export const audioCommands = {
+  async hasConfig(): Promise<boolean> {
+    return await invoke('cmd_has_default_audio_config');
+  },
   async getAllAudioModels(): Promise<ModelInfo[]> {
     return await invoke('cmd_get_all_audio_models');
   },

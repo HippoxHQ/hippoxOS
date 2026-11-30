@@ -158,6 +158,6 @@ export enum SessionDomain {
     DataBaseClient = "DataBaseClient",
     DockerClient = "DockerClient",
     ApiClient = "ApiClient",
-    StoryCanvas = "StoryCanvas",
+    InfiniteCanvas = "infinitecanvas",
     Office = "office",
 }

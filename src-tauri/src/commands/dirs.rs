@@ -3,9 +3,9 @@ use crate::commands::{
     get_external_cache_image_material_dir, get_external_cache_sfx_dir, get_external_cache_sticker_dir, get_external_cache_video_material_dir,
     get_finance_dialog_history_dir, get_general_history_dir, get_log_dir, get_map_dialog_history_dir, get_notifications_dir,
     get_sandbox3d_dialog_history_dir, get_scheduled_tasks_dir, get_settings_dir, get_skill_history_dir, get_skills_dir, get_skills_market_dir,
-    get_video_editing_system_dialog_history_dir,
 };
 use crate::commons::FileUtils;
+use crate::subsystem::get_video_editing_system_dialog_history_dir;
 use std::path::Path;
 /// Initialize all directories
 pub fn init_directories() -> Result<(), String> {

@@ -40,9 +40,9 @@ import DockerClientPage from "../../subsystem/DockerClient";
 import ApiClientPage from "../../subsystem/ApiClient";
 import { MENU_PANEL_WIDTH } from "../constants";
 import { APP_WINDOW_EVENTS, getSubsystemEventInfo, onNleImportAicv, onOpenSubsystem } from "../AppWindowEventManager";
-import StoryCanvasPage from "../../subsystem/StoryCanvas";
 import OfficePage from "../../subsystem/Office";
 import NLESystem from "../../subsystem/nle";
+import InfiniteCanvasPage from "../../subsystem/InfiniteCanvas";
 declare global {
   interface Window {
     __pageResources: {
@@ -87,7 +87,7 @@ declare global {
     __databaseClientInstance: any;
     __dockerClientInstance: any;
     __apiClientInstance: any;
-    __storyCanvasInstance: any;
+    __infiniteCanvasInstance: any;
     __officeInstance: any;
   }
 }
@@ -133,7 +133,7 @@ const PAGE_TYPES = {
   STORAGE: "storage",
   SETTINGS: "settings",
   ENGINE_GROUP: "engine_group",
-  STORY_CANVAS: "storyCanvas",
+  STORY_CANVAS: "infiniteCanvas",
   OFFICE: "office",
 } as const;
 type PageType = (typeof PAGE_TYPES)[keyof typeof PAGE_TYPES];
@@ -286,11 +286,11 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.STORY_CANVAS:
-        if (window.__storyCanvasInstance) {
+        if (window.__infiniteCanvasInstance) {
           try {
-            window.__storyCanvasInstance.destroy?.();
+            window.__infiniteCanvasInstance.destroy?.();
           } catch (e) {}
-          window.__storyCanvasInstance = null;
+          window.__infiniteCanvasInstance = null;
         }
         break;
       case PAGE_TYPES.OFFICE:
@@ -592,6 +592,36 @@ export function AppContent({
       }
     });
     return cleanup;
+  }, [onMenuClick]);
+  /**
+   * Listen for search result clicks and switch to the target subsystem session.
+   */
+  useEffect(() => {
+    const handleSearchResult = (event: Event) => {
+      const { subsystem, sessionId } = (event as CustomEvent).detail;
+      console.log("[AppContent] SEARCH_RESULT received:", { subsystem, sessionId });
+      if (!subsystem || !sessionId) return;
+      const normalizedSubsystem = subsystem === "audio" ? "audioEditor" : subsystem;
+      const target = getSubsystemEventInfo(normalizedSubsystem);
+      console.log("[AppContent] Search result target:", { normalizedSubsystem, target });
+      if (!target) {
+        onMenuClick("generalChat");
+        return;
+      }
+      onMenuClick(target.panel);
+      setPendingSession({ subsystem: normalizedSubsystem, sessionId });
+      // Dispatch sidebar selected event to highlight the subsystem
+      window.dispatchEvent(
+        new CustomEvent("SIDEBAR_SELECTED", {
+          detail: { subsystem: normalizedSubsystem },
+        }),
+      );
+      console.log("[AppContent] Set pendingSession:", { subsystem: normalizedSubsystem, sessionId });
+    };
+    window.addEventListener(APP_WINDOW_EVENTS.SEARCH_RESULT, handleSearchResult as EventListener);
+    return () => {
+      window.removeEventListener(APP_WINDOW_EVENTS.SEARCH_RESULT, handleSearchResult as EventListener);
+    };
   }, [onMenuClick]);
   /**
    * Listen for the NLE_IMPORT_AICV event and switch to NLE subsystem with aicv file path.
@@ -935,7 +965,7 @@ export function AppContent({
     const isDatabaseClient = currentContentPanel === "databaseClient";
     const isDockerClient = currentContentPanel === "dockerClient";
     const isApiClient = currentContentPanel === "apiClient";
-    const isStoryCanvas = currentContentPanel === "storyCanvas";
+    const isInfiniteCanvas = currentContentPanel === "infiniteCanvas";
     const isOffice = currentContentPanel === "office";
     let contentElement: React.ReactNode;
     if (isChatPage) {
@@ -1069,8 +1099,8 @@ export function AppContent({
     } else if (isApiClient) {
       // Render the API client page
       contentElement = renderSubsystemPage(PAGE_TYPES.API_CLIENT, <ApiClientPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("apiClient", "apiclient")} />);
-    } else if (isStoryCanvas) {
-      contentElement = renderSubsystemPage(PAGE_TYPES.STORY_CANVAS, <StoryCanvasPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("storyCanvas")} />);
+    } else if (isInfiniteCanvas) {
+      contentElement = renderSubsystemPage(PAGE_TYPES.STORY_CANVAS, <InfiniteCanvasPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("infinitecanvas")} />);
     } else if (isOffice) {
       contentElement = renderSubsystemPage(PAGE_TYPES.OFFICE, <OfficePage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("office")} />);
     } else {

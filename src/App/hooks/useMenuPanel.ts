@@ -30,7 +30,7 @@ export type ContentPanelView =
   | "databaseClient"
   | "dockerClient"
   | "apiClient"
-  | "storyCanvas"
+  | "infiniteCanvas"
   | "office"
   | null;
 /**
@@ -141,7 +141,7 @@ export function useMenuPanel() {
       "databaseClient",
       "dockerClient",
       "apiClient",
-      "storyCanvas",
+      "infiniteCanvas",
       "office",
     ];
     if (contentViews.includes(view)) {

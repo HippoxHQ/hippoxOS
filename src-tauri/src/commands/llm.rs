@@ -1338,3 +1338,39 @@ pub async fn get_default_audio_model_id() -> Result<String, String> {
         .map(|m| m.name.clone())
         .ok_or_else(|| format!("Default model not set for audio instance: {}", default_id))
 }
+/// Check if a default chat (LLM) instance is configured.
+#[tauri::command]
+pub async fn cmd_has_default_chat_config() -> Result<bool, String> {
+    let config = APP_CONFIG.read().await;
+    if config.default_llm_instance_id.is_empty() {
+        return Ok(false);
+    }
+    Ok(config.llm_instances.contains_key(&config.default_llm_instance_id))
+}
+/// Check if a default image instance is configured.
+#[tauri::command]
+pub async fn cmd_has_default_image_config() -> Result<bool, String> {
+    let config = APP_CONFIG.read().await;
+    if config.default_image_instance_id.is_empty() {
+        return Ok(false);
+    }
+    Ok(config.image_instances.contains_key(&config.default_image_instance_id))
+}
+/// Check if a default audio instance is configured.
+#[tauri::command]
+pub async fn cmd_has_default_audio_config() -> Result<bool, String> {
+    let config = APP_CONFIG.read().await;
+    if config.default_audio_instance_id.is_empty() {
+        return Ok(false);
+    }
+    Ok(config.audio_instances.contains_key(&config.default_audio_instance_id))
+}
+/// Check if a default video instance is configured.
+#[tauri::command]
+pub async fn cmd_has_default_video_config() -> Result<bool, String> {
+    let config = APP_CONFIG.read().await;
+    if config.default_video_instance_id.is_empty() {
+        return Ok(false);
+    }
+    Ok(config.video_instances.contains_key(&config.default_video_instance_id))
+}

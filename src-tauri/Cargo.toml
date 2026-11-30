@@ -26,7 +26,7 @@ tauri = { version = "2.8.5", features = [
 ] }
 tauri-plugin-log = "2.7.0"
 # hippox = { path = "D:\\gitproject\\hippox\\core" }
-hippox = "0.7.46"
+hippox = "0.7.47"
 # ffmpegx = { path = "D:\\gitproject\\ffmpegx" }
 ffmpegx = "0.2.88"
 # ytdlp = { path = "D:\\gitproject\\ytdlp" }
@@ -94,7 +94,7 @@ f_pdf = "0.1.0"
 f_ppt = "0.1.1"
 f_md = "0.1.0"
 f_tex = "0.1.0"
-f_aicv = "0.1.8"
+f_aicv = "0.1.85"
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"
 windows-capture = "2.0.1"

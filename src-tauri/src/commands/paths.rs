@@ -1,8 +1,7 @@
 use crate::commands::{get_notifications_dir, get_skill_history_dir, get_skills_dir};
 use crate::commons::FileUtils;
 use crate::subsystem::{
-    get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_download_task_dir,
-    get_downloads_root_dir, get_imageeditor_dialog_history_dir, get_pixeleditor_dialog_history_dir,
+    get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_download_task_dir, get_downloads_root_dir, get_imageeditor_dialog_history_dir, get_pixeleditor_dialog_history_dir, get_video_editing_system_dialog_history_dir,
 };
 use chrono::Local;
 use log::{debug, error};
@@ -17,10 +16,6 @@ use walkdir::WalkDir;
 const APP_DIR_NAME: &str = "HippoX";
 /// Subsystem Directory
 pub const SUB_SYSTEM_PATH: &str = "subsystem";
-/// Video Editing System directory name
-const VIDEO_EDIT_DIR_NAME: &str = "VideoEdit";
-/// Video Dialog History directory name
-const VIDEO_DIALOG_HISTORY_DIR_NAME: &str = "VideoDialogHistory";
 /// SandBox3D Dialog History directory name
 const SANDBOX3D_DIALOG_HISTORY_DIR_NAME: &str = "SandBox3D";
 /// General History directory name
@@ -109,14 +104,6 @@ pub fn get_external_cache_sticker_dir() -> PathBuf {
 // pub fn get_material_favorites_dir() -> PathBuf {
 //     get_app_root_dir().join(MATERIAL_FAVORITES_DIR_NAME)
 // }
-/// Video Editing System directory: HippoX/subsystem/VideoEdit
-pub fn get_video_editing_system_root_dir() -> PathBuf {
-    get_app_root_dir().join(SUB_SYSTEM_PATH).join(VIDEO_EDIT_DIR_NAME)
-}
-/// Video Editing System Dialog History Directory: HippoX/subsystem/VideoEdit/VideoDialogHistory
-pub fn get_video_editing_system_dialog_history_dir() -> PathBuf {
-    get_app_root_dir().join(SUB_SYSTEM_PATH).join(VIDEO_EDIT_DIR_NAME).join(VIDEO_DIALOG_HISTORY_DIR_NAME)
-}
 /// SandBox3D Dialog history directory: HippoX/subsystem/SandBox3D
 pub fn get_sandbox3d_dialog_history_dir() -> PathBuf {
     get_app_root_dir().join(SUB_SYSTEM_PATH).join(SANDBOX3D_DIALOG_HISTORY_DIR_NAME)
@@ -164,10 +151,6 @@ pub fn get_codeeditor_history_statistics() -> PathBuf {
 /// SandBox3D statistics file: HippoX/subsystem/SandBox3D/statistics.json
 pub fn get_sandbox3d_history_statistics() -> PathBuf {
     get_app_root_dir().join(SUB_SYSTEM_PATH).join(SANDBOX3D_DIALOG_HISTORY_DIR_NAME).join(STATISTICS_FILE_NAME)
-}
-/// Video Editor statistics file: HippoX/subsystem/VideoEdit/VideoDialogHistory/statistics.json
-pub fn get_video_editing_system_history_statistics() -> PathBuf {
-    get_video_editing_system_dialog_history_dir().join(STATISTICS_FILE_NAME)
 }
 /// Scheduled Tasks statistics file: HippoX/ScheduledTasks/statistics.json
 pub fn get_scheduled_tasks_statistics() -> PathBuf {

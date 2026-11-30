@@ -3274,9 +3274,9 @@ dependencies = [
 
 [[package]]
 name = "f_aicv"
-version = "0.1.8"
+version = "0.1.85"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "925b17efed3940bc3e737151ff18266df146df307ed00d3d368710abc220d703"
+checksum = "9ec89e0cbcc47fd958c8695318a99ca60821e34ea92db5d11f3f662110b00485"
 dependencies = [
  "chrono",
  "serde",
@@ -4401,9 +4401,9 @@ checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 
 [[package]]
 name = "hippox"
-version = "0.7.46"
+version = "0.7.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1a36cd1070be20f4ccb3460ccb97b4aa616123df331518ca5ca05bb3bc72301"
+checksum = "e93967c4b029ac02bf0bea904708e1af57fe229f45e5d8e72e37364b5c242675"
 dependencies = [
  "anyhow",
  "async-trait",

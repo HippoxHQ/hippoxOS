@@ -1,8 +1,8 @@
 use crate::commands::add_session_to_profile;
 use crate::commands::get_settings_dir;
-use crate::commands::get_video_editing_system_dialog_history_dir;
 use crate::commons::FileUtils;
 use crate::subsystem::get_session_thumbnail_path;
+use crate::subsystem::get_video_editing_system_dialog_history_dir;
 use crate::subsystem::load_material_metadata;
 use crate::subsystem::nle::get_downloads_root_dir;
 use crate::subsystem::nle::material::{register_material, UploadResult};

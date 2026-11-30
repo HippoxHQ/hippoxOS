@@ -22,7 +22,7 @@ if (typeof document !== "undefined") {
 /**
  * Subsystem sidebar item ids that can be opened in a separate window.
  */
-const NEW_WINDOW_CAPABLE_ITEMS = ["generalChat", "codeEditorChat", "chartChat", "mapChat", "videoEditor", "audioEditor", "storyCanvas", "sandbox3d", "blockchain", "imageEditor", "pixelEditor", "databaseClient", "dockerClient", "apiClient", "userProfile", "office"];
+const NEW_WINDOW_CAPABLE_ITEMS = ["generalChat", "codeEditorChat", "chartChat", "mapChat", "videoEditor", "audioEditor", "infiniteCanvas", "sandbox3d", "blockchain", "imageEditor", "pixelEditor", "databaseClient", "dockerClient", "apiClient", "userProfile", "office"];
 /**
  * Small hover context menu for a sidebar item.
  */
@@ -234,11 +234,26 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onResetSession, onClearLog
         }
       }
     };
+    const handleSidebarSelected = (e: CustomEvent) => {
+      const { subsystem } = e.detail;
+      if (subsystem) {
+        const normalized = subsystem === "infinitecanvas" ? "infiniteCanvas" : subsystem;
+        const sidebarId = SUBSYSTEM_TO_SIDEBAR_ID[normalized as keyof typeof SUBSYSTEM_TO_SIDEBAR_ID];
+        if (sidebarId) {
+          setActiveId(sidebarId);
+          if (popupVisible) {
+            handleClosePopup();
+          }
+        }
+      }
+    };
     window.addEventListener(APP_WINDOW_EVENTS.SESSION_SELECTED, handleSessionSelected as EventListener);
     window.addEventListener(APP_WINDOW_EVENTS.SEARCH_SWITCH_SESSION, handleSearchSwitchSession as EventListener);
+    window.addEventListener("SIDEBAR_SELECTED", handleSidebarSelected as EventListener);
     return () => {
       window.removeEventListener(APP_WINDOW_EVENTS.SESSION_SELECTED, handleSessionSelected as EventListener);
       window.removeEventListener(APP_WINDOW_EVENTS.SEARCH_SWITCH_SESSION, handleSearchSwitchSession as EventListener);
+      window.removeEventListener("SIDEBAR_SELECTED", handleSidebarSelected as EventListener);
     };
   }, [popupVisible, handleClosePopup]);
   /**
@@ -347,7 +362,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onResetSession, onClearLog
       "dockerClient",
       "apiClient",
       "home",
-      "storyCanvas",
+      "infiniteCanvas",
       "office",
     ];
     // Keep video editor state alive for both the video editor and the audio

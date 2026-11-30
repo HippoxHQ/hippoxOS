@@ -201,7 +201,7 @@ function App() {
       view === "databaseClient" ||
       view === "dockerClient" ||
       view === "apiClient" ||
-      view === "storyCanvas" ||
+      view === "infiniteCanvas" ||
       view === "office"
     ) {
       switchContentArea(view);

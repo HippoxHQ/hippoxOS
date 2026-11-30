@@ -10,7 +10,7 @@ import { pixelEditorSessionCommands } from "../command/session/pixeleditor";
 import { databaseClientSessionCommands } from "../command/session/databaseclient";
 import { dockerClientSessionCommands } from "../command/session/dockerclient";
 import { apiClientSessionCommands } from "../command/session/apiclient";
-import { storyCanvasSessionCommands } from "../command/session/storycanvas";
+import { infiniteCanvasSessionCommands } from "../command/session/infinitecanvas";
 import { officeSessionCommands } from "../command/session/office";
 import { ChatMessage, MessageStatus } from "../types/types";
 import { notificationManager, NotificationType } from "./NotificationManager";
@@ -36,7 +36,7 @@ class TaskManager {
         if (sessionId.startsWith("databaseclient_session_")) return SessionDomain.DataBaseClient;
         if (sessionId.startsWith("dockerclient_session_")) return SessionDomain.DockerClient;
         if (sessionId.startsWith("apiclient_session_")) return SessionDomain.ApiClient;
-        if (sessionId.startsWith("storycanvas_session_")) return SessionDomain.StoryCanvas;
+        if (sessionId.startsWith("infinitecanvas_session_")) return SessionDomain.InfiniteCanvas;
         if (sessionId.startsWith("office_session_")) return SessionDomain.Office;
         return SessionDomain.General;
     }
@@ -885,8 +885,8 @@ class TaskManager {
                 await dockerClientSessionCommands.saveTaskContent(sessionId, tasksArray);
             } else if (domain === SessionDomain.ApiClient) {
                 await apiClientSessionCommands.saveTaskContent(sessionId, tasksArray);
-            } else if (domain === SessionDomain.StoryCanvas) {
-                await storyCanvasSessionCommands.saveTaskContent(sessionId, tasksArray);
+            } else if (domain === SessionDomain.InfiniteCanvas) {
+                await infiniteCanvasSessionCommands.saveTaskContent(sessionId, tasksArray);
             } else if (domain === SessionDomain.Office) {
                 await officeSessionCommands.saveTaskContent(sessionId, tasksArray);
             } else {
@@ -924,8 +924,8 @@ class TaskManager {
                 tasksContent = await dockerClientSessionCommands.loadTaskContent(sessionId);
             } else if (domain === SessionDomain.ApiClient) {
                 tasksContent = await apiClientSessionCommands.loadTaskContent(sessionId);
-            } else if (domain === SessionDomain.StoryCanvas) {
-                tasksContent = await storyCanvasSessionCommands.loadTaskContent(sessionId);
+            } else if (domain === SessionDomain.InfiniteCanvas) {
+                tasksContent = await infiniteCanvasSessionCommands.loadTaskContent(sessionId);
             } else if (domain === SessionDomain.Office) {
                 tasksContent = await officeSessionCommands.loadTaskContent(sessionId);
             } else {

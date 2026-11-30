@@ -131,7 +131,7 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onSendMessage, t, onDragOverI
     };
   }, []);
   const allDomains: {
-    id: "general" | "code" | "map" | "chart" | "video" | "audio" | "sandbox" | "blockchain" | "imageEditor" | "pixelEditor" | "storyCanvas" | "office" | "databaseClient" | "dockerClient" | "apiClient";
+    id: "general" | "code" | "map" | "chart" | "video" | "audio" | "sandbox" | "blockchain" | "imageEditor" | "pixelEditor" | "infiniteCanvas" | "office" | "databaseClient" | "dockerClient" | "apiClient";
     label: string;
     labelEn: string;
     description: string;
@@ -186,15 +186,15 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onSendMessage, t, onDragOverI
       enabled: SubSytemSwitch.imageEditor,
     },
     {
-      id: "storyCanvas",
+      id: "infiniteCanvas",
       label: "无限画布",
       labelEn: "Infinite Canvas",
       description: "剧本拆分 · 分镜编排 · 镜头生成",
       descriptionEn: "Script Breakdown · Shot Planning · Shot Generation",
       bgEmoji: "🎞️",
-      pageId: "storyCanvas",
-      subsystem: "storyCanvas",
-      enabled: SubSytemSwitch.storyCanvas,
+      pageId: "infiniteCanvas",
+      subsystem: "infiniteCanvas",
+      enabled: SubSytemSwitch.infiniteCanvas,
     },
     {
       id: "office",

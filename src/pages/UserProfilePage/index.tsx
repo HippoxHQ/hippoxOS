@@ -40,7 +40,7 @@ type SubsystemKey =
   | "database_client"
   | "docker_client"
   | "api_client"
-  | "story_canvas";
+  | "infinite_canvas";
 /** Map of subsystem key -> that subsystem's chat statistics ledger. */
 type SubsystemStatisticsMap = Partial<Record<SubsystemKey, ChatStatistics>>;
 /**
@@ -75,7 +75,7 @@ const isSubsystemEnabled = (key: SubsystemKey): boolean => {
       return SubSytemSwitch.dockerClient;
     case "api_client":
       return SubSytemSwitch.apiClient;
-    case "story_canvas":
+    case "infinite_canvas":
       return true;
     default:
       return false;
@@ -129,7 +129,7 @@ const getSubsystemMeta = (isZh: boolean): { key: SubsystemKey; label: string; co
   { key: "database_client", label: isZh ? "数据库客户端" : "DataBaseClient", color: "#0ea5e9" },
   { key: "docker_client", label: isZh ? "Docker客户端" : "DockerClient", color: "#3b82f6" },
   { key: "api_client", label: isZh ? "API客户端" : "ApiClient", color: "#a855f7" },
-  { key: "story_canvas", label: isZh ? "无限画布" : "InfiniteCanvas", color: "#f97316" },
+  { key: "infinite_canvas", label: isZh ? "无限画布" : "InfiniteCanvas", color: "#f97316" },
 ];
 /**
  * Canonical subsystem keys, mirroring the backend SubSystemEnum.
@@ -150,7 +150,7 @@ const SUBSYSTEM_KEYS: SubsystemKey[] = (
     "database_client",
     "docker_client",
     "api_client",
-    "story_canvas",
+    "infinite_canvas",
   ] as SubsystemKey[]
 ).filter(isSubsystemEnabled);
 /** Max height (px) of a per-model breakdown panel before it scrolls. */
@@ -574,7 +574,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ t, onClose, currentSessionId 
     database_client: buildModelBreakdown(subsystemStats.database_client?.records || []),
     docker_client: buildModelBreakdown(subsystemStats.docker_client?.records || []),
     api_client: buildModelBreakdown(subsystemStats.api_client?.records || []),
-    story_canvas: buildModelBreakdown(subsystemStats.story_canvas?.records || []),
+    infinite_canvas: buildModelBreakdown(subsystemStats.infinite_canvas?.records || []),
   };
   /**
    * One row per media modality.

@@ -31,14 +31,12 @@
 //! dirty subsystem to its own file every 500ms.
 use crate::commands::{
     get_blockchain_history_statistics, get_codeeditor_history_statistics, get_finance_history_statistics, get_general_history_statistics,
-    get_map_history_statistics, get_sandbox3d_history_statistics, get_video_editing_system_history_statistics,
+    get_map_history_statistics, get_sandbox3d_history_statistics,
 };
 use crate::commons::FileUtils;
 use crate::subsystem::nle::NLEEditMode;
 use crate::subsystem::{
-    get_apiclient_history_statistics, get_databaseclient_history_statistics, get_dockerclient_history_statistics, get_imageeditor_history_statistics,
-    get_office_history_statistics, get_pixeleditor_history_statistics, get_storycanvas_history_statistics, InfiniteCanvasAudioTaskStatistics,
-    InfiniteCanvasImageTaskStatistics, InfiniteCanvasVideoTaskStatistics, SubSystemEnum,
+    InfiniteCanvasAudioTaskStatistics, InfiniteCanvasImageTaskStatistics, InfiniteCanvasVideoTaskStatistics, SubSystemEnum, get_apiclient_history_statistics, get_databaseclient_history_statistics, get_dockerclient_history_statistics, get_imageeditor_history_statistics, get_infinitecanvas_history_statistics, get_office_history_statistics, get_pixeleditor_history_statistics, get_video_editing_system_history_statistics,
 };
 use once_cell::sync::OnceCell;
 use parking_lot::RwLock;
@@ -76,7 +74,7 @@ fn statistics_path_for(subsystem: SubSystemEnum) -> PathBuf {
         SubSystemEnum::DockerClient => get_dockerclient_history_statistics(),
         SubSystemEnum::ApiClient => get_apiclient_history_statistics(),
         SubSystemEnum::Office => get_office_history_statistics(),
-        SubSystemEnum::StoryCanvas => get_storycanvas_history_statistics(),
+        SubSystemEnum::InfiniteCanvas => get_infinitecanvas_history_statistics(),
     }
 }
 /// All subsystems that own a ledger. Used for iteration / migration.
@@ -96,7 +94,7 @@ fn all_subsystems() -> [SubSystemEnum; 15] {
         SubSystemEnum::DockerClient,
         SubSystemEnum::ApiClient,
         SubSystemEnum::Office,
-        SubSystemEnum::StoryCanvas,
+        SubSystemEnum::InfiniteCanvas,
     ]
 }
 /// Which pipeline produced a record.
@@ -485,7 +483,7 @@ fn merge_infinitecanvas_image_into_chat_statistics(chat_stats: &mut ChatStatisti
             ChatStatisticsRecord {
                 task_id: record.task_id,
                 session_id: record.session_id,
-                subsystem: SubSystemEnum::StoryCanvas,
+                subsystem: SubSystemEnum::InfiniteCanvas,
                 role: "image".to_string(),
                 source: ChatSource::Chat,
                 provider: record.provider,
@@ -514,7 +512,7 @@ fn merge_infinitecanvas_audio_into_chat_statistics(chat_stats: &mut ChatStatisti
             ChatStatisticsRecord {
                 task_id: record.task_id,
                 session_id: record.session_id,
-                subsystem: SubSystemEnum::StoryCanvas,
+                subsystem: SubSystemEnum::InfiniteCanvas,
                 role: "audio".to_string(),
                 source: ChatSource::Chat,
                 provider: record.provider,
@@ -543,7 +541,7 @@ fn merge_infinitecanvas_video_into_chat_statistics(chat_stats: &mut ChatStatisti
             ChatStatisticsRecord {
                 task_id: record.task_id,
                 session_id: record.session_id,
-                subsystem: SubSystemEnum::StoryCanvas,
+                subsystem: SubSystemEnum::InfiniteCanvas,
                 role: "video".to_string(),
                 source: ChatSource::Chat,
                 provider: record.provider,

@@ -1,11 +1,10 @@
 use crate::commands::paths::{
-    get_codeeditor_dialog_history_dir, get_map_dialog_history_dir, get_sandbox3d_dialog_history_dir, get_video_editing_system_dialog_history_dir,
+    get_codeeditor_dialog_history_dir, get_map_dialog_history_dir, get_sandbox3d_dialog_history_dir,
 };
 use crate::commands::{get_blockchain_dialog_history_dir, get_finance_dialog_history_dir, get_general_history_dir, get_skills_market_dir};
 use crate::commons::{get_logs_dir, get_sessions_dir, FileUtils};
 use crate::subsystem::{
-    get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_imageeditor_dialog_history_dir,
-    get_pixeleditor_dialog_history_dir, get_storycanvas_dialog_history_dir,
+    get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_imageeditor_dialog_history_dir, get_infinitecanvas_dialog_history_dir, get_pixeleditor_dialog_history_dir, get_video_editing_system_dialog_history_dir,
 };
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -89,7 +88,7 @@ fn get_all_dialog_history_dirs() -> Vec<(PathBuf, &'static str)> {
         (get_dockerclient_dialog_history_dir(), "dockerclient"),
         (get_apiclient_dialog_history_dir(), "apiclient"),
         (get_blockchain_dialog_history_dir(), "blockchain"),
-        (get_storycanvas_dialog_history_dir(), "storycanvas"),
+        (get_infinitecanvas_dialog_history_dir(), "infinitecanvas"),
     ]
 }
 /// Safely truncate text to a maximum length without breaking UTF-8 characters

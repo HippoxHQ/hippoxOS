@@ -12,6 +12,7 @@ export const APP_WINDOW_EVENTS = {
     SEARCH_OPEN_SKILL: "APP_WINDOW_EVENT_SEARCH_OPEN_SKILL",
     SEARCH_OPEN_LOG: "APP_WINDOW_EVENT_SEARCH_OPEN_LOG",
     SEARCH_SWITCH_SESSION: "APP_WINDOW_EVENT_SEARCH_SWITCH_SESSION",
+    SEARCH_RESULT: "APP_SEARCH_RESULT",
     // Subsystem session switch events
     CHART_SWITCH_SESSION: "APP_WINDOW_EVENT_CHART_SWITCH_SESSION",
     MAP_SWITCH_SESSION: "APP_WINDOW_EVENT_MAP_SWITCH_SESSION",
@@ -183,7 +184,7 @@ export const SUBSYSTEM_EVENT_MAP: Record<
     databaseclient: { event: APP_WINDOW_EVENTS.DATABASE_CLIENT_SWITCH_SESSION, panel: "databaseClient" },
     dockerclient: { event: APP_WINDOW_EVENTS.DOCKER_CLIENT_SWITCH_SESSION, panel: "dockerClient" },
     apiclient: { event: APP_WINDOW_EVENTS.API_CLIENT_SWITCH_SESSION, panel: "apiClient" },
-    storycanvas: { event: APP_WINDOW_EVENTS.SESSION_SELECTED, panel: "storyCanvas" },
+    infinitecanvas: { event: APP_WINDOW_EVENTS.SESSION_SELECTED, panel: "infiniteCanvas" },
     office: { event: APP_WINDOW_EVENTS.SESSION_SELECTED, panel: "office" },
 };
 /**
@@ -248,5 +249,35 @@ export function onNleImportAicv(handler: (payload: NleImportAicvPayload) => void
     window.addEventListener(APP_WINDOW_EVENTS.NLE_IMPORT_AICV, wrapped);
     return () => {
         window.removeEventListener(APP_WINDOW_EVENTS.NLE_IMPORT_AICV, wrapped);
+    };
+}
+/**
+ * Payload for the SEARCH_RESULT event.
+ */
+export interface SearchResultPayload {
+    subsystem: string;
+    sessionId: string;
+}
+/**
+ * Dispatch the SEARCH_RESULT event.
+ */
+export function dispatchSearchResult(subsystem: string, sessionId: string): void {
+    window.dispatchEvent(
+        new CustomEvent<SearchResultPayload>(APP_WINDOW_EVENTS.SEARCH_RESULT, {
+            detail: { subsystem, sessionId },
+        }),
+    );
+}
+/**
+ * Listen for the SEARCH_RESULT event.
+ */
+export function onSearchResult(handler: (payload: SearchResultPayload) => void): () => void {
+    const wrapped = (event: Event) => {
+        const detail = (event as CustomEvent<SearchResultPayload>).detail;
+        handler(detail);
+    };
+    window.addEventListener(APP_WINDOW_EVENTS.SEARCH_RESULT, wrapped);
+    return () => {
+        window.removeEventListener(APP_WINDOW_EVENTS.SEARCH_RESULT, wrapped);
     };
 }

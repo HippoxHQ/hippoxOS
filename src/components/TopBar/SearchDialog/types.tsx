@@ -3,7 +3,7 @@ import { Search, MessageSquare, FileText, MessagesSquare, PieChart, Map, Code, B
 /**
  * Subsystem identifier used across search results.
  */
-export type SubsystemId = "general" | "finance" | "chart" | "map" | "codeeditor" | "sandbox3d" | "videoediting" | "video" | "audio" | "imageeditor" | "pixeleditor" | "databaseclient" | "dockerclient" | "apiclient" | "blockchain" | "financial_analysis" | "storycanvas";
+export type SubsystemId = "general" | "finance" | "chart" | "map" | "codeeditor" | "sandbox3d" | "videoediting" | "video" | "audio" | "imageeditor" | "pixeleditor" | "databaseclient" | "dockerclient" | "apiclient" | "blockchain" | "financial_analysis" | "infinitecanvas";
 export interface SearchResult {
   category: "skill" | "session" | "log" | "message";
   subsystem?: SubsystemId;
@@ -58,5 +58,5 @@ export const SUBSYSTEM_CONFIG: Record<string, { zh: string; en: string; icon: Re
   dockerclient: { zh: "Docker", en: "Docker", icon: <Container size={14} /> },
   apiclient: { zh: "API 客户端", en: "API Client", icon: <Globe size={14} /> },
   blockchain: { zh: "区块链", en: "Blockchain", icon: <Blocks size={14} /> },
-  storycanvas: { zh: "无限画布", en: "Infinite Canvas", icon: <Layers size={14} /> },
+  infinitecanvas: { zh: "无限画布", en: "Infinite Canvas", icon: <Layers size={14} /> },
 };

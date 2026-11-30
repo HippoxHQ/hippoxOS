@@ -17,7 +17,7 @@ export enum SubSystemEnum {
     DataBaseClient = "database_client",
     DockerClient = "docker_client",
     ApiClient = "api_client",
-    StoryCanvas = "story_canvas",
+    InfiniteCanvas = "infinite_canvas",
     Office = "office",
 }
 /**
@@ -36,7 +36,7 @@ export const SubSystemDisplayName: Record<SubSystemEnum, string> = {
     [SubSystemEnum.DataBaseClient]: "Database Client",
     [SubSystemEnum.DockerClient]: "Docker Client",
     [SubSystemEnum.ApiClient]: "API Client",
-    [SubSystemEnum.StoryCanvas]: "Story Canvas",
+    [SubSystemEnum.InfiniteCanvas]: "Infinite Canvas",
     [SubSystemEnum.Office]: "Office",
 };
 export const hippoxCommands = {

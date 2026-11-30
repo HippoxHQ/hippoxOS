@@ -49,7 +49,7 @@ export type SubsystemKey =
     | "database_client"
     | "docker_client"
     | "api_client"
-    | "story_canvas";
+    | "infinite_canvas";
 /** Map of subsystem key -> that subsystem's chat statistics ledger. */
 export type SubsystemStatisticsMap = Partial<Record<SubsystemKey, ChatStatistics>>;
 /** One completed image generation task as recorded in statistics.json. */
@@ -149,7 +149,7 @@ const SUBSYSTEM_KEYS: SubsystemKey[] = [
     "database_client",
     "docker_client",
     "api_client",
-    "story_canvas",
+    "infinite_canvas",
 ];
 export const statisticsCommands = {
     /**

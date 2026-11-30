@@ -19,7 +19,7 @@ pub enum SubSystemEnum {
     DataBaseClient,
     DockerClient,
     ApiClient,
-    StoryCanvas,
+    InfiniteCanvas,
     Office,
 }
 impl SubSystemEnum {
@@ -39,7 +39,7 @@ impl SubSystemEnum {
             SubSystemEnum::DataBaseClient => "database_client",
             SubSystemEnum::DockerClient => "docker_client",
             SubSystemEnum::ApiClient => "api_client",
-            SubSystemEnum::StoryCanvas => "story_canvas",
+            SubSystemEnum::InfiniteCanvas => "infinite_canvas",
             SubSystemEnum::Office => "office",
         }
     }
@@ -59,7 +59,7 @@ impl SubSystemEnum {
             "database_client" => Ok(SubSystemEnum::DataBaseClient),
             "docker_client" => Ok(SubSystemEnum::DockerClient),
             "api_client" => Ok(SubSystemEnum::ApiClient),
-            "story_canvas" => Ok(SubSystemEnum::StoryCanvas),
+            "infinite_canvas" => Ok(SubSystemEnum::InfiniteCanvas),
             "office" => Ok(SubSystemEnum::Office),
             other => Err(format!("Unknown subsystem: {}", other)),
         }
