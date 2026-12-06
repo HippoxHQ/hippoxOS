@@ -66,7 +66,7 @@ function FileKindIcon({ kind }: { kind: OfficeFileKind }) {
   }
 }
 /** Resolve the viewer component for a file kind. */
-function resolveViewer(kind: OfficeFileKind): React.ComponentType<{ fileName?: string; t?: any; language?: "zh" | "en"; style?: React.CSSProperties }> | null {
+function resolveViewer(kind: OfficeFileKind): React.ComponentType<{ fileName?: string; t?: any; language?: "zh" | "en"; sessionId?: string; style?: React.CSSProperties }> | null {
   switch (kind) {
     case "word":
       return OfficeWordFile;
@@ -546,7 +546,7 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
       </div>
       <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
         {activeTab && ActiveViewer ? (
-          <ActiveViewer fileName={activeTab.name} t={t} language={language} style={{ width: "100%", height: "100%" }} />
+          <ActiveViewer fileName={activeTab.name} t={t} language={language} sessionId={sessionId} style={{ width: "100%", height: "100%" }} />
         ) : activeTab ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: "8px", color: "var(--text-tertiary)" }}>
             <FolderOpen size={28} />
