@@ -88,12 +88,15 @@ nokhwa = { version = "0.10.11", features = [
 axum = { version = "0.8.9", features = ["multipart"] }
 local-ip-address = "0.6.13"
 flate2 = "1.1.10"
-f_word = "0.1.0"
-f_excel = "0.1.0"
-f_pdf = "0.1.0"
-f_ppt = "0.1.1"
-f_md = "0.1.0"
-f_tex = "0.1.0"
+f_ppt = { path = "D:\\gitproject\\f_ppt" }
+f_pdf = { path = "D:\\gitproject\\f_pdf" }
+f_excel = { path = "D:\\gitproject\\f_excel" }
+# f_excel = "0.1.0"
+f_tex = { path = "D:\\gitproject\\f_tex" }
+f_md = { path = "D:\\gitproject\\f_md" }
+f_word = { path = "D:\\gitproject\\f_word" }
+# f_word = "0.1.0"
+# f_aicv = { path = "D:\\gitproject\\f_aicv" }
 f_aicv = "0.1.85"
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"

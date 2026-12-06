@@ -28,7 +28,7 @@ export const SubSytemSwitch = {
     audioEditor: true,
     imageEditor: false,
     infiniteCanvas: true,
-    office: false,
+    office: true,
     chartChat: true,
     codeEditorChat: true,
     mapChat: true,

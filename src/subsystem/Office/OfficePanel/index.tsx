@@ -1,9 +1,6 @@
 import React, { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import OfficeConversationOverview from "./components/OfficeConversationOverview";
 import OfficeFileTabs from "./components/OfficeFileTabs";
-/**
- * Props for the OfficePanel component.
- */
 export interface OfficePanelProps {
   /** Translation function */
   t?: (key: string, params?: any) => string;
@@ -38,14 +35,12 @@ const LEFT_PANEL_MIN_WIDTH_PX = 240;
 /**
  * LLM office assistant main panel.
  */
-const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: string) => key, language = "en", currentSessionId = "", className, style }, ref) => {
-  // Exposed ref API (kept as placeholders to preserve the original interface).
+const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: string) => key, language = "en", currentSessionId = "", onBackToWelcome, className, style }, ref) => {
   React.useImperativeHandle(ref, () => ({
     getActiveTool: () => "",
     setActiveTool: () => {},
   }));
   const containerRef = useRef<HTMLDivElement>(null);
-  // Horizontal split (left overview / right tabs)
   const [leftRatio, setLeftRatio] = useState<number>(LEFT_PANEL_DEFAULT_RATIO);
   const [isResizing, setIsResizing] = useState<boolean>(false);
   const [isResizeHover, setIsResizeHover] = useState<boolean>(false);
@@ -149,7 +144,7 @@ const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: st
           overflow: "hidden",
         }}
       >
-        <OfficeConversationOverview t={t} language={language} sessionId={currentSessionId} style={{ width: "100%", height: "100%" }} />
+        <OfficeConversationOverview t={t} language={language} sessionId={currentSessionId} onBackToWelcome={onBackToWelcome} style={{ width: "100%", height: "100%" }} />
       </div>
       <div
         onMouseDown={handleMouseDown}

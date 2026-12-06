@@ -1250,6 +1250,7 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_get_infinitecanvas_image_statistics,
         subsystem::cmd_get_infinitecanvas_audio_statistics,
         subsystem::cmd_get_infinitecanvas_video_statistics,
+        // ============================================== Office  ==============================================
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]

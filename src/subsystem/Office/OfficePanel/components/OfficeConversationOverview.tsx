@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { MessageSquare, FileText, Clock, FolderOpen, ChevronRight } from "lucide-react";
+import { Power, MessageSquare, FileText, Clock, FolderOpen, ChevronRight } from "lucide-react";
 import { OFFICE_TURNS, ConversationTurn } from "../../OfficeMockData";
 import { dispatchOfficeSelectConversation } from "../../OfficeWindowEventManager";
+import { DialogType, showDialog } from "../../../../components/Dialog";
 /**
  * Props for the OfficeConversationOverview component.
  */
@@ -12,6 +13,8 @@ export interface OfficeConversationOverviewProps {
   language?: "zh" | "en";
   /** Current session id, forwarded with the selected-conversation event. */
   sessionId?: string;
+  /** Callback to navigate back to the welcome page. */
+  onBackToWelcome?: () => void;
   /** Optional external className / style. */
   className?: string;
   style?: React.CSSProperties;
@@ -138,7 +141,7 @@ const CustomVerticalScrollbar: React.FC<{ scrollRef: React.RefObject<HTMLDivElem
 /**
  * Conversation-turn overview for the office assistant session.
  */
-const OfficeConversationOverview: React.FC<OfficeConversationOverviewProps> = ({ t = (key: string) => key, language = "en", sessionId = "", className, style }) => {
+const OfficeConversationOverview: React.FC<OfficeConversationOverviewProps> = ({ t = (key: string) => key, language = "en", sessionId = "", onBackToWelcome, className, style }) => {
   const isZh = language === "zh" || t("i18n") === "zh";
   const [activeTurnId, setActiveTurnId] = useState<string | null>(OFFICE_TURNS[0]?.id ?? null);
   const listScrollRef = useRef<HTMLDivElement>(null);
@@ -155,6 +158,21 @@ const OfficeConversationOverview: React.FC<OfficeConversationOverviewProps> = ({
     },
     [sessionId],
   );
+  const handleBackToWelcome = useCallback(() => {
+    showDialog(
+      DialogType.WARNING,
+      isZh ? "返回欢迎页" : "Back to Welcome",
+      isZh ? "确定要退出当前编辑并返回欢迎页吗？" : "Are you sure you want to exit editing and return to the welcome page?",
+      () => {
+        if (onBackToWelcome) {
+          onBackToWelcome();
+        }
+      },
+      undefined,
+      isZh ? "确认退出" : "Confirm Exit",
+      isZh ? "取消" : "Cancel",
+    );
+  }, [isZh, onBackToWelcome]);
   return (
     <div
       className={className}
@@ -173,20 +191,82 @@ const OfficeConversationOverview: React.FC<OfficeConversationOverviewProps> = ({
         style={{
           height: "41px",
           minHeight: "41px",
-          padding: "0 12px",
           borderBottom: "1px solid var(--border-color)",
           display: "flex",
-          alignItems: "center",
-          gap: "6px",
+          alignItems: "stretch",
           flexShrink: 0,
           fontSize: "12px",
           fontWeight: 600,
           color: "var(--text-primary)",
         }}
       >
-        <MessageSquare size={13} />
-        {isZh ? "会话概览" : "Session Overview"}
-        <span style={{ marginLeft: "auto", fontSize: "10px", fontWeight: 400, color: "var(--text-tertiary)" }}>{`${OFFICE_TURNS.length} ${isZh ? "轮" : "turns"}`}</span>
+        <div
+          style={{
+            width: "41px",
+            minWidth: "41px",
+            height: "41px",
+            borderRight: "1px solid var(--border-color)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          <button
+            type="button"
+            onClick={handleBackToWelcome}
+            title={isZh ? "返回欢迎页" : "Back to welcome page"}
+            style={{
+              width: "28px",
+              height: "28px",
+              borderRadius: "6px",
+              border: "none",
+              background: "transparent",
+              color: "var(--text-secondary)",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "0",
+              margin: "0",
+              outline: "none",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "var(--hover-bg)";
+              e.currentTarget.style.color = "var(--text-primary)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.color = "var(--text-secondary)";
+            }}
+          >
+            <Power size={16} strokeWidth={2} />
+          </button>
+        </div>
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "0 12px",
+          }}
+        >
+          <MessageSquare size={13} />
+          <span
+            style={{
+              flex: 1,
+              minWidth: 0,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {isZh ? "会话概览" : "Session Overview"}
+          </span>
+          <span style={{ fontSize: "10px", fontWeight: 400, color: "var(--text-tertiary)", flexShrink: 0 }}>{`${OFFICE_TURNS.length} ${isZh ? "轮" : "turns"}`}</span>
+        </div>
       </div>
       <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
         <div
