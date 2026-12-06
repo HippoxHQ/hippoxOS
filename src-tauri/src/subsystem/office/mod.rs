@@ -1,6 +1,10 @@
 pub mod commands;
+pub mod files;
 pub mod metadata;
 pub mod paths;
+pub mod service;
 pub use commands::*;
+pub use files::*;
 pub use metadata::*;
 pub use paths::*;
+pub use service::*;

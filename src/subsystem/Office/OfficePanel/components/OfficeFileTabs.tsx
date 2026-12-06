@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText, X, FolderOpen, FileSpreadsheet, FileImage, Presentation } from "lucide-react";
-import { onOfficeSelectConversation } from "../../OfficeWindowEventManager";
-import { getTurnById, OFFICE_FILE_COMPONENTS, OfficeFile, OfficeFileKind } from "../../OfficeMockData";
+import { onOfficeLoadCurrentTaskFileList } from "../../OfficeWindowEventManager";
+import { officeFileCommands } from "../../../../command/Office/File";
+import { OfficeFileKind, OfficeFileEntry } from "../../../../command/Office/types";
 /**
  * Props for the OfficeFileTabs component.
  */
@@ -19,11 +20,11 @@ export interface OfficeFileTabsProps {
 /** Icon for a file kind. */
 function FileKindIcon({ kind }: { kind: OfficeFileKind }) {
   switch (kind) {
-    case "doc":
+    case "word":
       return <FileText size={12} />;
-    case "sheet":
+    case "excel":
       return <FileSpreadsheet size={12} />;
-    case "slides":
+    case "ppt":
       return <Presentation size={12} />;
     case "pdf":
       return <FileImage size={12} />;
@@ -157,8 +158,8 @@ const CustomVerticalScrollbar: React.FC<{ scrollRef: React.RefObject<HTMLDivElem
  */
 const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => key, language = "en", sessionId = "", className, style }) => {
   const isZh = language === "zh" || t("i18n") === "zh";
-  /** Open tabs, resolved from the selected turn's files. */
-  const [openTabs, setOpenTabs] = useState<OfficeFile[]>([]);
+  /** Open tabs, resolved from the selected task's files. */
+  const [openTabs, setOpenTabs] = useState<OfficeFileEntry[]>([]);
   /** Currently active tab file id. */
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   /** Tab right-click context menu. */
@@ -170,23 +171,23 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
   const tabBarDraggingRef = useRef(false);
   const tabBarStartXRef = useRef(0);
   const tabBarStartScrollLeftRef = useRef(0);
-  /**
-   * React to the select-conversation event.
-   */
+  /** Listen for the load-current-task-file-list event to open the task's files. */
   useEffect(() => {
-    const unsubscribe = onOfficeSelectConversation((event) => {
-      const { sessionId: eventSessionId, turnId } = event.detail || {};
+    const unsubscribe = onOfficeLoadCurrentTaskFileList((event) => {
+      const { sessionId: eventSessionId, taskId } = event.detail || {};
       if (eventSessionId && sessionId && eventSessionId !== sessionId) return;
-      const turn = getTurnById(turnId);
-      if (!turn) {
-        setOpenTabs([]);
-        setActiveTabId(null);
-        return;
-      }
-      // Switching turns clears all previous tabs and opens only this turn's files.
-      const files = turn.files.slice();
-      setOpenTabs(files);
-      setActiveTabId(files[0]?.id ?? null);
+      if (!taskId) return;
+      officeFileCommands
+        .getOfficeTaskFileList(sessionId, taskId)
+        .then((files) => {
+          setOpenTabs(files);
+          setActiveTabId(files[0]?.id ?? null);
+        })
+        .catch((error) => {
+          console.error("[OfficeFileTabs] Failed to load task file list:", error);
+          setOpenTabs([]);
+          setActiveTabId(null);
+        });
     });
     return unsubscribe;
   }, [sessionId]);
@@ -306,13 +307,6 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
     setTabMenu({ fileId, x: e.clientX, y: e.clientY });
   }, []);
   const activeTab = useMemo(() => openTabs.find((f) => f.id === activeTabId) ?? null, [openTabs, activeTabId]);
-  /**
-   * Resolve the renderer component for the active tab's file kind.
-   */
-  const ActiveFileComponent = useMemo(() => {
-    if (!activeTab) return null;
-    return OFFICE_FILE_COMPONENTS[activeTab.kind] ?? null;
-  }, [activeTab]);
   // Tab bar horizontal scrollbar geometry.
   const tabBarMaxScrollLeft = Math.max((tabBarRef.current?.scrollWidth ?? 0) - (tabBarRef.current?.clientWidth ?? 0), 1);
   const tabBarMovable = Math.max(tabBarMetrics.trackWidth - tabBarMetrics.thumbWidth, 0);
@@ -337,7 +331,7 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
           className="office-tab-bar"
         >
           {openTabs.length === 0 ? (
-            <div style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: "11px", color: "var(--text-tertiary)" }}>{isZh ? "从左侧选择一轮对话以打开其文件" : "Pick a turn on the left to open its files"}</div>
+            <div style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: "11px", color: "var(--text-tertiary)" }}>{isZh ? "从左侧选择一个任务以打开其文件" : "Pick a task on the left to open its files"}</div>
           ) : (
             openTabs.map((f) => {
               const active = f.id === activeTabId;
@@ -436,13 +430,17 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
         `}</style>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-        {activeTab && ActiveFileComponent ? (
-          <ActiveFileComponent fileName={activeTab.name} t={t} language={language} style={{ width: "100%", height: "100%" }} />
+        {activeTab ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: "8px", color: "var(--text-tertiary)" }}>
+            <FolderOpen size={28} />
+            <div style={{ fontSize: "12px" }}>{activeTab.name}</div>
+            <div style={{ fontSize: "11px", opacity: 0.7 }}>{isZh ? "文件查看器即将上线" : "File viewer coming soon"}</div>
+          </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: "8px", color: "var(--text-tertiary)" }}>
             <FolderOpen size={28} />
             <div style={{ fontSize: "12px" }}>{isZh ? "暂无打开的文件" : "No file opened"}</div>
-            <div style={{ fontSize: "11px", opacity: 0.7 }}>{isZh ? "在左侧选择一轮对话，即可打开该轮涉及的文件" : "Select a conversation turn on the left to open its files"}</div>
+            <div style={{ fontSize: "11px", opacity: 0.7 }}>{isZh ? "在左侧选择一个任务，即可打开该任务涉及的文件" : "Select a task on the left to open its files"}</div>
           </div>
         )}
       </div>

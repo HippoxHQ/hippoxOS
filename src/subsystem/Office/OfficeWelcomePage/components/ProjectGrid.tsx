@@ -4,7 +4,7 @@ import { formatSessionDate } from "../utils";
 import { DialogSession } from "../../../../types/types";
 import { generalCommands } from "../../../../command/General";
 import { showToast, ToastType } from "../../../../components/Toast";
-import { imageEditorCommands } from "../../../../command/ImageEditor/General";
+import { officeSessionCommands } from "../../../../command/Office/Session";
 interface ProjectGridProps {
   t: (key: string, params?: any) => string;
   sessions: DialogSession[];
@@ -61,7 +61,7 @@ export const ProjectGrid: React.FC<ProjectGridProps> = ({
   const handleOpenSessionDir = async (session: DialogSession, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const dir = await imageEditorCommands.getImageEditorSessionDir(session.session_id);
+      const dir = await officeSessionCommands.getOfficeSessionDir(session.session_id);
       const result = await generalCommands.openExplorer(dir);
       if (!result.success) {
         showToast(ToastType.ERROR, result.message || (isZh ? "无法打开目录" : "Failed to open directory"));

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Power, MessageSquare, FileText, Clock, FolderOpen, ChevronRight } from "lucide-react";
-import { OFFICE_TURNS, ConversationTurn } from "../../OfficeMockData";
-import { dispatchOfficeSelectConversation } from "../../OfficeWindowEventManager";
 import { DialogType, showDialog } from "../../../../components/Dialog";
+import { dispatchOfficeLoadCurrentTaskFileList } from "../../OfficeWindowEventManager";
+import { OfficeTask } from "../../../../command/Office/types";
+import { officeTaskCommands } from "../../../../command/Office/Task";
 /**
  * Props for the OfficeConversationOverview component.
  */
@@ -143,18 +144,30 @@ const CustomVerticalScrollbar: React.FC<{ scrollRef: React.RefObject<HTMLDivElem
  */
 const OfficeConversationOverview: React.FC<OfficeConversationOverviewProps> = ({ t = (key: string) => key, language = "en", sessionId = "", onBackToWelcome, className, style }) => {
   const isZh = language === "zh" || t("i18n") === "zh";
-  const [activeTurnId, setActiveTurnId] = useState<string | null>(OFFICE_TURNS[0]?.id ?? null);
+  const [tasks, setTasks] = useState<OfficeTask[]>([]);
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
   const listScrollRef = useRef<HTMLDivElement>(null);
-  /** Dispatch the initial selection once on mount so tabs open for turn 1. */
-  useEffect(() => {
-    if (!OFFICE_TURNS[0]) return;
-    dispatchOfficeSelectConversation(sessionId, OFFICE_TURNS[0].id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  /** Load the task list from the backend. */
+  const loadTasks = useCallback(async () => {
+    if (!sessionId) return;
+    setLoading(true);
+    try {
+      const list = await officeTaskCommands.getOfficeTaskList(sessionId);
+      setTasks(list);
+    } catch (error) {
+      console.error("[OfficeConversationOverview] Failed to load task list:", error);
+    } finally {
+      setLoading(false);
+    }
   }, [sessionId]);
-  const handleSelectTurn = useCallback(
-    (turn: ConversationTurn) => {
-      setActiveTurnId(turn.id);
-      dispatchOfficeSelectConversation(sessionId, turn.id);
+  useEffect(() => {
+    loadTasks();
+  }, [loadTasks]);
+  const handleSelectTask = useCallback(
+    (task: OfficeTask) => {
+      setActiveTaskId(task.id);
+      dispatchOfficeLoadCurrentTaskFileList(sessionId, task.id);
     },
     [sessionId],
   );
@@ -265,7 +278,7 @@ const OfficeConversationOverview: React.FC<OfficeConversationOverviewProps> = ({
           >
             {isZh ? "会话概览" : "Session Overview"}
           </span>
-          <span style={{ fontSize: "10px", fontWeight: 400, color: "var(--text-tertiary)", flexShrink: 0 }}>{`${OFFICE_TURNS.length} ${isZh ? "轮" : "turns"}`}</span>
+          <span style={{ fontSize: "10px", fontWeight: 400, color: "var(--text-tertiary)", flexShrink: 0 }}>{`${tasks.length} ${isZh ? "个任务" : "tasks"}`}</span>
         </div>
       </div>
       <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
@@ -283,57 +296,55 @@ const OfficeConversationOverview: React.FC<OfficeConversationOverviewProps> = ({
           }}
           className="office-overview-scroll"
         >
-          {OFFICE_TURNS.map((turn) => {
-            const active = turn.id === activeTurnId;
-            return (
-              <button
-                key={turn.id}
-                type="button"
-                onClick={() => handleSelectTurn(turn)}
-                title={turn.summary}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "4px",
-                  width: "100%",
-                  padding: "8px 10px",
-                  background: active ? "var(--hover-bg)" : "transparent",
-                  border: "none",
-                  borderLeft: active ? "2px solid var(--accent-color)" : "2px solid transparent",
-                  color: "var(--text-primary)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) e.currentTarget.style.background = "var(--hover-bg)";
-                }}
-                onMouseLeave={(e) => {
-                  if (!active) e.currentTarget.style.background = "transparent";
-                }}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: "4px", width: "100%", minWidth: 0 }}>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: "12px", fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{turn.summary}</span>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "2px", fontSize: "9px", color: "var(--text-tertiary)", flexShrink: 0 }}>
-                    <Clock size={9} />
-                    {turn.timeLabel}
-                  </span>
-                </span>
-                <span style={{ display: "flex", flexDirection: "column", gap: "2px", width: "100%", minWidth: 0 }}>
-                  {turn.files.map((f) => (
-                    <span key={f.id} style={{ display: "flex", alignItems: "center", gap: "4px", width: "100%", minWidth: 0 }}>
-                      <FileKindIcon />
-                      <span style={{ flex: 1, minWidth: 0, fontSize: "10px", color: "var(--text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</span>
+          {loading ? (
+            <div style={{ padding: "12px", fontSize: "11px", color: "var(--text-tertiary)", textAlign: "center" }}>{isZh ? "加载中..." : "Loading..."}</div>
+          ) : tasks.length === 0 ? (
+            <div style={{ padding: "12px", fontSize: "11px", color: "var(--text-tertiary)", textAlign: "center" }}>{isZh ? "暂无任务" : "No tasks"}</div>
+          ) : (
+            tasks.map((task) => {
+              const active = task.id === activeTaskId;
+              return (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => handleSelectTask(task)}
+                  title={task.title}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "4px",
+                    width: "100%",
+                    padding: "8px 10px",
+                    background: active ? "var(--hover-bg)" : "transparent",
+                    border: "none",
+                    borderLeft: active ? "2px solid var(--accent-color)" : "2px solid transparent",
+                    color: "var(--text-primary)",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!active) e.currentTarget.style.background = "var(--hover-bg)";
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!active) e.currentTarget.style.background = "transparent";
+                  }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: "4px", width: "100%", minWidth: 0 }}>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: "12px", fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{task.title}</span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "2px", fontSize: "9px", color: "var(--text-tertiary)", flexShrink: 0 }}>
+                      <Clock size={9} />
+                      {task.updatedAt}
                     </span>
-                  ))}
-                </span>
-                <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "9px", color: "var(--text-tertiary)" }}>
-                  <FolderOpen size={9} />
-                  {`${turn.files.length} ${isZh ? "个文件" : "files"}`}
-                  <ChevronRight size={10} style={{ marginLeft: "auto" }} />
-                </span>
-              </button>
-            );
-          })}
+                  </span>
+                  <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "9px", color: "var(--text-tertiary)" }}>
+                    <FolderOpen size={9} />
+                    {`${task.fileStack.length} ${isZh ? "个文件" : "files"}`}
+                    <ChevronRight size={10} style={{ marginLeft: "auto" }} />
+                  </span>
+                </button>
+              );
+            })
+          )}
         </div>
         <CustomVerticalScrollbar scrollRef={listScrollRef} />
         <style>{`
