@@ -16,4 +16,10 @@ export const officeTaskCommands = {
     async getOfficeTaskList(sessionId: string): Promise<OfficeTask[]> {
         return await invoke("cmd_office_get_task_list", { sessionId });
     },
+    /**
+     * Logically delete a task inside a session.
+     */
+    async deleteOfficeTask(sessionId: string, taskId: string): Promise<void> {
+        return await invoke("cmd_office_delete_task", { sessionId, taskId });
+    },
 };

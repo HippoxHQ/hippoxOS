@@ -23,4 +23,10 @@ export const officeFileCommands = {
     async getOfficeTaskFileList(sessionId: string, taskId: string): Promise<OfficeFileEntry[]> {
         return await invoke("cmd_office_get_task_file_list", { sessionId, taskId });
     },
+    /**
+     * Logically delete a file inside a task.
+     */
+    async deleteOfficeFile(sessionId: string, taskId: string, fileId: string): Promise<void> {
+        return await invoke("cmd_office_delete_file", { sessionId, taskId, fileId });
+    },
 };

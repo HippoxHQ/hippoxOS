@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText, X, FolderOpen, FileSpreadsheet, FileImage, Presentation, ChevronLeft, ChevronRight } from "lucide-react";
-import { onOfficeLoadCurrentTaskFileList } from "../../OfficeWindowEventManager";
+import { onOfficeLoadCurrentTaskFileList, onOfficeSelectFile, dispatchOfficeSelectFile } from "../../OfficeWindowEventManager";
 import { officeFileCommands } from "../../../../command/Office/File";
 import { OfficeFileKind, OfficeFileEntry } from "../../../../command/Office/types";
 import { officeEditorStateManager } from "../../global";
@@ -20,6 +20,35 @@ export interface OfficeFileTabsProps {
   /** Optional external className / style. */
   className?: string;
   style?: React.CSSProperties;
+}
+/** localStorage key for tab state. */
+const LS_TAB_STATE = "office-file-tabs:state";
+/** Persisted tab state shape. */
+interface TabState {
+  openTabIds: string[];
+  activeTabId: string | null;
+}
+/** Read the persisted tab state. */
+function readTabState(): TabState {
+  try {
+    const raw = localStorage.getItem(LS_TAB_STATE);
+    if (!raw) return { openTabIds: [], activeTabId: null };
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return { openTabIds: [], activeTabId: null };
+    const openTabIds = Array.isArray((parsed as TabState).openTabIds) ? (parsed as TabState).openTabIds.filter((v): v is string => typeof v === "string") : [];
+    const activeTabId = typeof (parsed as TabState).activeTabId === "string" ? (parsed as TabState).activeTabId : null;
+    return { openTabIds, activeTabId };
+  } catch {
+    return { openTabIds: [], activeTabId: null };
+  }
+}
+/** Persist the tab state. */
+function writeTabState(state: TabState): void {
+  try {
+    localStorage.setItem(LS_TAB_STATE, JSON.stringify(state));
+  } catch {
+    // Storage unavailable; keep the in-memory state.
+  }
 }
 /** Icon for a file kind. */
 function FileKindIcon({ kind }: { kind: OfficeFileKind }) {
@@ -69,16 +98,19 @@ const SCROLLBAR_MIN_LENGTH = 20;
  */
 const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => key, language = "en", sessionId = "", className, style }) => {
   const isZh = language === "zh" || t("i18n") === "zh";
+  /** All files of the current task (full data for re-opening tabs). */
+  const [allFiles, setAllFiles] = useState<OfficeFileEntry[]>([]);
   /** Open tabs, resolved from the selected task's files. */
   const [openTabs, setOpenTabs] = useState<OfficeFileEntry[]>([]);
   /** Currently active tab file id. */
-  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const [activeTabId, setActiveTabId] = useState<string | null>(() => {
+    const cached = readTabState().activeTabId;
+    return cached ?? officeEditorStateManager.getCurrentFileId();
+  });
   /** Tab right-click context menu. */
   const [tabMenu, setTabMenu] = useState<TabContextMenuState | null>(null);
   const tabBarRef = useRef<HTMLDivElement>(null);
-  /** Whether the tab bar needs scroll buttons. */
   const [showScrollButtons, setShowScrollButtons] = useState(false);
-  /** Custom scrollbar thumb geometry. */
   const [scrollbarThumbWidth, setScrollbarThumbWidth] = useState(0);
   const [scrollbarThumbLeft, setScrollbarThumbLeft] = useState(0);
   const [isDraggingThumb, setIsDraggingThumb] = useState(false);
@@ -93,27 +125,67 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
       officeFileCommands
         .getOfficeTaskFileList(sessionId, taskId)
         .then((files) => {
-          setOpenTabs(files);
-          const cached = officeEditorStateManager.getCurrentFileId();
-          if (cached && files.some((f) => f.id === cached)) {
-            setActiveTabId(cached);
-          } else if (files.length > 0) {
-            setActiveTabId(files[0].id);
-            officeEditorStateManager.setCurrentFileId(files[0].id);
-          } else {
-            setActiveTabId(null);
-            officeEditorStateManager.setCurrentFileId(null);
+          setAllFiles(files);
+          // Restore open tabs from localStorage.
+          const cachedState = readTabState();
+          const cachedTabIds = cachedState.openTabIds;
+          const restoredTabs: OfficeFileEntry[] = [];
+          for (const id of cachedTabIds) {
+            const found = files.find((f) => f.id === id);
+            if (found) restoredTabs.push(found);
           }
+          // If no restored tabs, open the first file.
+          const finalTabs = restoredTabs.length > 0 ? restoredTabs : files.length > 0 ? [files[0]] : [];
+          setOpenTabs(finalTabs);
+          // Resolve active tab.
+          const cachedFileId = officeEditorStateManager.getCurrentFileId();
+          let targetId: string | null = null;
+          if (cachedFileId && finalTabs.some((f) => f.id === cachedFileId)) {
+            targetId = cachedFileId;
+          } else if (cachedState.activeTabId && finalTabs.some((f) => f.id === cachedState.activeTabId)) {
+            targetId = cachedState.activeTabId;
+          } else if (finalTabs.length > 0) {
+            targetId = finalTabs[0].id;
+          }
+          setActiveTabId(targetId);
+          officeEditorStateManager.setCurrentFileId(targetId);
+          writeTabState({ openTabIds: finalTabs.map((f) => f.id), activeTabId: targetId });
         })
         .catch((error) => {
           console.error("[OfficeFileTabs] Failed to load task file list:", error);
+          setAllFiles([]);
           setOpenTabs([]);
           setActiveTabId(null);
           officeEditorStateManager.setCurrentFileId(null);
+          writeTabState({ openTabIds: [], activeTabId: null });
         });
     });
     return unsubscribe;
   }, [sessionId]);
+  /** Listen for file selection events to open tab if needed and select. */
+  useEffect(() => {
+    const unsubscribe = onOfficeSelectFile((event) => {
+      const { fileId } = event.detail || {};
+      if (!fileId) return;
+      setOpenTabs((prev) => {
+        if (prev.some((f) => f.id === fileId)) {
+          return prev;
+        }
+        // File not in tabs; find in allFiles and open it.
+        const file = allFiles.find((f) => f.id === fileId);
+        if (file) {
+          const next = [...prev, file];
+          writeTabState({ openTabIds: next.map((f) => f.id), activeTabId: fileId });
+          return next;
+        }
+        return prev;
+      });
+      setActiveTabId(fileId);
+      officeEditorStateManager.setCurrentFileId(fileId);
+      writeTabState({ openTabIds: openTabs.map((f) => f.id), activeTabId: fileId });
+    });
+    return unsubscribe;
+  }, [allFiles, openTabs]);
   /** Close the tab context menu on any outside click / resize / scroll. */
   useEffect(() => {
     if (!tabMenu) return;
@@ -233,15 +305,17 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
       setOpenTabs((prev) => {
         const idx = prev.findIndex((f) => f.id === fileId);
         const next = prev.filter((f) => f.id !== fileId);
+        let nextActiveId = activeTabId;
         if (activeTabId === fileId) {
           if (next.length === 0) {
-            setActiveTabId(null);
-            officeEditorStateManager.setCurrentFileId(null);
+            nextActiveId = null;
           } else {
-            setActiveTabId(next[Math.min(idx, next.length - 1)].id);
-            officeEditorStateManager.setCurrentFileId(next[Math.min(idx, next.length - 1)].id);
+            nextActiveId = next[Math.min(idx, next.length - 1)].id;
           }
+          setActiveTabId(nextActiveId);
+          officeEditorStateManager.setCurrentFileId(nextActiveId);
         }
+        writeTabState({ openTabIds: next.map((f) => f.id), activeTabId: nextActiveId });
         return next;
       });
     },
@@ -254,6 +328,7 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
       if (!keep) return prev;
       setActiveTabId(keep.id);
       officeEditorStateManager.setCurrentFileId(keep.id);
+      writeTabState({ openTabIds: [keep.id], activeTabId: keep.id });
       return [keep];
     });
   }, []);
@@ -262,7 +337,9 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
     setOpenTabs((prev) => {
       const idx = prev.findIndex((f) => f.id === fileId);
       if (idx < 0) return prev;
-      return prev.slice(0, idx + 1);
+      const next = prev.slice(0, idx + 1);
+      writeTabState({ openTabIds: next.map((f) => f.id), activeTabId: fileId });
+      return next;
     });
   }, []);
   const handleTabContextMenu = useCallback((e: React.MouseEvent, fileId: string) => {
@@ -270,10 +347,15 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
     e.stopPropagation();
     setTabMenu({ fileId, x: e.clientX, y: e.clientY });
   }, []);
-  const handleTabClick = useCallback((fileId: string) => {
-    setActiveTabId(fileId);
-    officeEditorStateManager.setCurrentFileId(fileId);
-  }, []);
+  const handleTabClick = useCallback(
+    (fileId: string) => {
+      setActiveTabId(fileId);
+      officeEditorStateManager.setCurrentFileId(fileId);
+      dispatchOfficeSelectFile(fileId);
+      writeTabState({ openTabIds: openTabs.map((f) => f.id), activeTabId: fileId });
+    },
+    [openTabs],
+  );
   const scrollToStart = useCallback(() => {
     if (tabBarRef.current) {
       tabBarRef.current.scrollTo({ left: 0, behavior: "smooth" });
@@ -526,6 +608,7 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
     </div>
   );
 };
+/** A context-menu item used by the tab menu. */
 const TabMenuItem: React.FC<{ label: string; onClick: () => void; danger?: boolean }> = ({ label, onClick, danger }) => (
   <button
     onClick={onClick}

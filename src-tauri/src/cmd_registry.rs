@@ -1257,6 +1257,8 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_office_import_file,
         subsystem::cmd_office_get_task_list,
         subsystem::cmd_office_get_task_file_list,
+        subsystem::cmd_office_delete_task,
+        subsystem::cmd_office_delete_file,
         // Word
         subsystem::cmd_office_word_get_data,
         subsystem::cmd_office_word_save_data,

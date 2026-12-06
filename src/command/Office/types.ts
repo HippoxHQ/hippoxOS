@@ -19,4 +19,5 @@ export interface OfficeFileEntry {
     directory?: string | null;
     createdAt: string;
     updatedAt: string;
+    isDelete: boolean;
 }

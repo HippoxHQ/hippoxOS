@@ -95,13 +95,16 @@ pub fn get_office_task_list(session_id: &str) -> Result<Vec<OfficeTask>, String>
     let mut result = Vec::new();
     for task_id in &metadata.task_stack {
         if let Some(task) = metadata.get_task(task_id) {
-            result.push(task.clone());
+            // Only include non-deleted tasks.
+            if !task.is_delete {
+                result.push(task.clone());
+            }
         }
     }
     debug!("get_task_list - DONE: {} tasks", result.len());
     Ok(result)
 }
-/// Get the file list of a task inside a session (ordered by file_stack).
+/// Get the file list of a task inside a session (ordered by file_stack, excluding deleted).
 pub fn get_office_task_file_list(session_id: &str, task_id: &str) -> Result<Vec<OfficeFileEntry>, String> {
     debug!("get_task_file_list - START: session_id={}, task_id={}", session_id, task_id);
     let metadata: OfficeSessionMetadata = OFFICE_SESSION_METADATA_CACHE.get_clone(session_id)?;
@@ -109,9 +112,39 @@ pub fn get_office_task_file_list(session_id: &str, task_id: &str) -> Result<Vec<
     let mut result = Vec::new();
     for file_id in &task.file_stack {
         if let Some(file) = task.get_file(file_id) {
-            result.push(file.clone());
+            // Only include non-deleted files.
+            if !file.is_delete {
+                result.push(file.clone());
+            }
         }
     }
     debug!("get_task_file_list - DONE: {} files", result.len());
     Ok(result)
+}
+/// Logically delete a task inside a session.
+pub fn delete_office_task(session_id: &str, task_id: &str) -> Result<(), String> {
+    debug!("delete_task - START: session_id={}, task_id={}", session_id, task_id);
+    OFFICE_SESSION_METADATA_CACHE.update(session_id, move |metadata| {
+        let task = metadata.get_task_mut(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
+        task.is_delete = true;
+        task.update_timestamp();
+        Ok(())
+    })?;
+    debug!("delete_task - DONE: task_id={}", task_id);
+    Ok(())
+}
+/// Logically delete a file inside a task.
+pub fn delete_office_file(session_id: &str, task_id: &str, file_id: &str) -> Result<(), String> {
+    debug!("delete_file - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
+    OFFICE_SESSION_METADATA_CACHE.update(session_id, move |metadata| {
+        let task = metadata.get_task_mut(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
+        let file = task.get_file_mut(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
+        file.is_delete = true;
+        file.update_timestamp();
+        task.file_stack.retain(|id| id != file_id);
+        task.update_timestamp();
+        Ok(())
+    })?;
+    debug!("delete_file - DONE: file_id={}", file_id);
+    Ok(())
 }

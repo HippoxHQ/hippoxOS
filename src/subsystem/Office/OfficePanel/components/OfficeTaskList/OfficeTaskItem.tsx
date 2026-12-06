@@ -1,5 +1,5 @@
 import React from "react";
-import { Clock, FolderOpen, ChevronRight, ChevronDown, Check, FileText } from "lucide-react";
+import { Clock, FolderOpen, ChevronRight, ChevronDown, Check, FileText, MoreVertical } from "lucide-react";
 import { OfficeTask } from "../../../../../command/Office/types";
 export interface OfficeTaskItemProps {
   /** The task to render. */
@@ -12,12 +12,18 @@ export interface OfficeTaskItemProps {
   isBatchMode: boolean;
   /** Whether this task is selected in batch mode. */
   isSelected: boolean;
+  /** Currently selected file id (for highlight). */
+  activeFileId: string | null;
   /** Called when the task row is clicked. */
   onSelect: (task: OfficeTask) => void;
   /** Called when the expand/collapse toggle is clicked. */
   onToggleExpand: (taskId: string, e: React.MouseEvent) => void;
   /** Called when the three-dot menu button is clicked. */
   onOpenMenu: (e: React.MouseEvent, taskId: string) => void;
+  /** Called when a file's three-dot menu button is clicked. */
+  onOpenFileMenu: (e: React.MouseEvent, taskId: string, fileId: string) => void;
+  /** Called when a file row is clicked. */
+  onSelectFile: (fileId: string) => void;
 }
 /** Format an RFC3339 timestamp into yyyy-MM-dd HH:mm:ss. */
 function formatTime(iso: string): string {
@@ -35,7 +41,10 @@ function formatTime(iso: string): string {
     return iso;
   }
 }
-const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpanded, isBatchMode, isSelected, onSelect, onToggleExpand, onOpenMenu }) => {
+/**
+ * A single task row in the conversation overview list.
+ */
+const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpanded, isBatchMode, isSelected, activeFileId, onSelect, onToggleExpand, onOpenMenu, onOpenFileMenu, onSelectFile }) => {
   return (
     <div
       style={{
@@ -184,7 +193,7 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
             e.currentTarget.style.color = "var(--text-tertiary)";
           }}
         >
-          <span style={{ fontSize: "16px", lineHeight: 1, letterSpacing: "2px", fontWeight: 700 }}>···</span>
+          <MoreVertical size={16} />
         </button>
       </div>
       <style>{`
@@ -197,31 +206,71 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
           {task.fileStack.length === 0 ? (
             <span style={{ fontSize: "13px", color: "var(--text-tertiary)", padding: "3px 0" }}>No files</span>
           ) : (
-            task.fileStack.map((fileId) => (
-              <span
-                key={fileId}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "7px",
-                  fontSize: "13px",
-                  color: "var(--text-secondary)",
-                  padding: "4px 8px",
-                  borderRadius: "4px",
-                  cursor: "default",
-                  transition: "background 0.15s ease",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "var(--hover-bg)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                }}
-              >
-                <FileText size={14} style={{ color: "var(--text-tertiary)", flexShrink: 0 }} />
-                <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fileId}</span>
-              </span>
-            ))
+            task.fileStack.map((fileId) => {
+              const isFileActive = fileId === activeFileId;
+              return (
+                <div
+                  key={fileId}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onSelectFile(fileId)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") onSelectFile(fileId);
+                  }}
+                  onContextMenu={(e) => onOpenFileMenu(e, task.id, fileId)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    fontSize: "13px",
+                    color: isFileActive ? "var(--accent-color)" : "var(--text-secondary)",
+                    padding: "4px 8px",
+                    borderRadius: "4px",
+                    background: isFileActive ? "var(--hover-bg)" : "transparent",
+                    cursor: "pointer",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isFileActive) e.currentTarget.style.background = "var(--hover-bg)";
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isFileActive) e.currentTarget.style.background = "transparent";
+                  }}
+                >
+                  <FileText size={14} style={{ color: isFileActive ? "var(--accent-color)" : "var(--text-tertiary)", flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fileId}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => onOpenFileMenu(e, task.id, fileId)}
+                    title="File options"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "22px",
+                      height: "22px",
+                      border: "none",
+                      borderRadius: "4px",
+                      background: "transparent",
+                      color: "var(--text-tertiary)",
+                      cursor: "pointer",
+                      flexShrink: 0,
+                      padding: "0",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = "var(--hover-bg)";
+                      e.currentTarget.style.color = "var(--text-primary)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = "transparent";
+                      e.currentTarget.style.color = "var(--text-tertiary)";
+                    }}
+                  >
+                    <MoreVertical size={14} />
+                  </button>
+                </div>
+              );
+            })
           )}
         </div>
       )}

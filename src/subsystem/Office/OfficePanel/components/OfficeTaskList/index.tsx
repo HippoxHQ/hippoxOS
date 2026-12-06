@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Power, MessageSquare, Plus, Check, Trash2 } from "lucide-react";
 import { officeTaskCommands } from "../../../../../command/Office/Task";
+import { officeFileCommands } from "../../../../../command/Office/File";
 import { OfficeTask } from "../../../../../command/Office/types";
 import { showDialog, DialogType } from "../../../../../components/Dialog";
 import { showToast, ToastType } from "../../../../../components/Toast";
-import { onOfficeRefreshTaskList, dispatchOfficeLoadCurrentTaskFileList, dispatchOfficeRefreshTaskList } from "../../../OfficeWindowEventManager";
+import { onOfficeRefreshTaskList, onOfficeSelectFile, dispatchOfficeLoadCurrentTaskFileList, dispatchOfficeRefreshTaskList, dispatchOfficeSelectFile } from "../../../OfficeWindowEventManager";
 import { officeEditorStateManager } from "../../../global";
 import OfficeTaskItem from "./OfficeTaskItem";
 import OfficeTaskContextMenu from "./OfficeTaskContextMenu";
@@ -165,11 +166,13 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
   const isZh = language === "zh" || t("i18n") === "zh";
   const [tasks, setTasks] = useState<OfficeTask[]>([]);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(() => officeEditorStateManager.getCurrentTaskId());
+  const [activeFileId, setActiveFileId] = useState<string | null>(() => officeEditorStateManager.getCurrentFileId());
   const [loading, setLoading] = useState<boolean>(false);
   const [isBatchMode, setIsBatchMode] = useState<boolean>(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [expandedTaskIds, setExpandedTaskIds] = useState<Set<string>>(() => readExpandedTasks());
   const [taskMenu, setTaskMenu] = useState<{ taskId: string; x: number; y: number } | null>(null);
+  const [fileMenu, setFileMenu] = useState<{ taskId: string; fileId: string; x: number; y: number } | null>(null);
   const listScrollRef = useRef<HTMLDivElement>(null);
   /** Load the task list from the backend. */
   const loadTasks = useCallback(async () => {
@@ -178,7 +181,6 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
     try {
       const list = await officeTaskCommands.getOfficeTaskList(sessionId);
       setTasks(list);
-      // Restore or default the active task selection.
       const cached = officeEditorStateManager.getCurrentTaskId();
       let targetTaskId: string | null = null;
       if (cached && list.some((task) => task.id === cached)) {
@@ -188,7 +190,6 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
       }
       setActiveTaskId(targetTaskId);
       officeEditorStateManager.setCurrentTaskId(targetTaskId);
-      // Always dispatch so the right-hand file panel loads the file list.
       if (targetTaskId) {
         dispatchOfficeLoadCurrentTaskFileList(sessionId, targetTaskId);
       }
@@ -210,6 +211,16 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
     });
     return unsubscribe;
   }, [sessionId, loadTasks]);
+  /** Listen for file selection events to sync highlight. */
+  useEffect(() => {
+    const unsubscribe = onOfficeSelectFile((event) => {
+      const { fileId } = event.detail || {};
+      if (!fileId) return;
+      setActiveFileId(fileId);
+      officeEditorStateManager.setCurrentFileId(fileId);
+    });
+    return unsubscribe;
+  }, []);
   /** Close the task menu on outside click. */
   useEffect(() => {
     if (!taskMenu) return;
@@ -221,6 +232,17 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
       window.removeEventListener("resize", close);
     };
   }, [taskMenu]);
+  /** Close the file menu on outside click. */
+  useEffect(() => {
+    if (!fileMenu) return;
+    const close = () => setFileMenu(null);
+    window.addEventListener("mousedown", close);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("resize", close);
+    };
+  }, [fileMenu]);
   const handleSelectTask = useCallback(
     (task: OfficeTask) => {
       if (isBatchMode) {
@@ -238,6 +260,11 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
     },
     [sessionId, isBatchMode],
   );
+  const handleSelectFile = useCallback((fileId: string) => {
+    setActiveFileId(fileId);
+    officeEditorStateManager.setCurrentFileId(fileId);
+    dispatchOfficeSelectFile(fileId);
+  }, []);
   const handleToggleExpand = useCallback((taskId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setExpandedTaskIds((prev) => {
@@ -259,6 +286,64 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
       showToast(ToastType.ERROR, isZh ? "创建任务失败" : "Failed to create task");
     }
   }, [sessionId, isZh, loadTasks]);
+  const handleDeleteTask = useCallback(
+    (taskId: string) => {
+      showDialog(
+        DialogType.WARNING,
+        isZh ? "删除任务" : "Delete Task",
+        isZh ? "确定要删除该任务吗？此操作不可恢复。" : "Are you sure you want to delete this task? This cannot be undone.",
+        async () => {
+          try {
+            await officeTaskCommands.deleteOfficeTask(sessionId, taskId);
+            if (officeEditorStateManager.getCurrentTaskId() === taskId) {
+              officeEditorStateManager.setCurrentTaskId(null);
+              officeEditorStateManager.setCurrentFileId(null);
+              setActiveTaskId(null);
+              setActiveFileId(null);
+            }
+            await loadTasks();
+            dispatchOfficeRefreshTaskList(sessionId);
+            showToast(ToastType.SUCCESS, isZh ? "删除成功" : "Delete successful");
+          } catch (error) {
+            console.error("[OfficeTaskList] Failed to delete task:", error);
+            showToast(ToastType.ERROR, isZh ? "删除失败" : "Delete failed");
+          }
+        },
+        undefined,
+        isZh ? "删除" : "Delete",
+        isZh ? "取消" : "Cancel",
+      );
+    },
+    [sessionId, isZh, loadTasks],
+  );
+  const handleDeleteFile = useCallback(
+    (taskId: string, fileId: string) => {
+      showDialog(
+        DialogType.WARNING,
+        isZh ? "删除文件" : "Delete File",
+        isZh ? "确定要删除该文件吗？此操作不可恢复。" : "Are you sure you want to delete this file? This cannot be undone.",
+        async () => {
+          try {
+            await officeFileCommands.deleteOfficeFile(sessionId, taskId, fileId);
+            if (officeEditorStateManager.getCurrentFileId() === fileId) {
+              officeEditorStateManager.setCurrentFileId(null);
+              setActiveFileId(null);
+            }
+            await loadTasks();
+            dispatchOfficeLoadCurrentTaskFileList(sessionId, taskId);
+            showToast(ToastType.SUCCESS, isZh ? "删除成功" : "Delete successful");
+          } catch (error) {
+            console.error("[OfficeTaskList] Failed to delete file:", error);
+            showToast(ToastType.ERROR, isZh ? "删除失败" : "Delete failed");
+          }
+        },
+        undefined,
+        isZh ? "删除" : "Delete",
+        isZh ? "取消" : "Cancel",
+      );
+    },
+    [sessionId, isZh, loadTasks],
+  );
   const handleBatchDelete = useCallback(() => {
     if (selectedIds.size === 0) return;
     showDialog(
@@ -267,23 +352,38 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
       isZh ? `确定要删除选中的 ${selectedIds.size} 个任务吗？此操作不可恢复。` : `Are you sure you want to delete ${selectedIds.size} selected task(s)? This cannot be undone.`,
       async () => {
         try {
-          showToast(ToastType.INFO, isZh ? "批量删除功能即将上线" : "Batch delete coming soon");
+          const currentId = officeEditorStateManager.getCurrentTaskId();
+          await Promise.all(Array.from(selectedIds).map((id) => officeTaskCommands.deleteOfficeTask(sessionId, id)));
+          if (currentId && selectedIds.has(currentId)) {
+            officeEditorStateManager.setCurrentTaskId(null);
+            officeEditorStateManager.setCurrentFileId(null);
+            setActiveTaskId(null);
+            setActiveFileId(null);
+          }
           setSelectedIds(new Set());
           setIsBatchMode(false);
           await loadTasks();
+          dispatchOfficeRefreshTaskList(sessionId);
+          showToast(ToastType.SUCCESS, isZh ? "删除成功" : "Delete successful");
         } catch (error) {
           console.error("[OfficeTaskList] Failed to batch delete tasks:", error);
+          showToast(ToastType.ERROR, isZh ? "删除失败" : "Delete failed");
         }
       },
       undefined,
       isZh ? "删除" : "Delete",
       isZh ? "取消" : "Cancel",
     );
-  }, [selectedIds, isZh, loadTasks]);
+  }, [selectedIds, sessionId, isZh, loadTasks]);
   const handleOpenTaskMenu = useCallback((e: React.MouseEvent, taskId: string) => {
     e.preventDefault();
     e.stopPropagation();
     setTaskMenu({ taskId, x: e.clientX, y: e.clientY });
+  }, []);
+  const handleOpenFileMenu = useCallback((e: React.MouseEvent, taskId: string, fileId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setFileMenu({ taskId, fileId, x: e.clientX, y: e.clientY });
   }, []);
   const handleBackToWelcome = useCallback(() => {
     showDialog(
@@ -396,7 +496,6 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
           <span style={{ fontSize: "10px", fontWeight: 400, color: "var(--text-tertiary)", flexShrink: 0 }}>{`${tasks.length} ${isZh ? "个任务" : "tasks"}`}</span>
         </div>
       </div>
-      {/* Action bar: add task + batch controls */}
       <div
         style={{
           display: "flex",
@@ -523,8 +622,8 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
             inset: 0,
             overflowY: "auto",
             overflowX: "hidden",
-            padding: "6px 0",
-            paddingRight: `${SCROLLBAR_THICKNESS}px`,
+            // padding: "6px 0",
+            // paddingRight: `${SCROLLBAR_THICKNESS}px`,
             scrollbarWidth: "none",
             msOverflowStyle: "none",
           }}
@@ -536,7 +635,20 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
             <div style={{ padding: "16px", fontSize: "12px", color: "var(--text-tertiary)", textAlign: "center" }}>{isZh ? "暂无任务" : "No tasks"}</div>
           ) : (
             tasks.map((task) => (
-              <OfficeTaskItem key={task.id} task={task} isActive={task.id === activeTaskId} isExpanded={expandedTaskIds.has(task.id)} isBatchMode={isBatchMode} isSelected={selectedIds.has(task.id)} onSelect={handleSelectTask} onToggleExpand={handleToggleExpand} onOpenMenu={handleOpenTaskMenu} />
+              <OfficeTaskItem
+                key={task.id}
+                task={task}
+                isActive={task.id === activeTaskId}
+                isExpanded={expandedTaskIds.has(task.id)}
+                isBatchMode={isBatchMode}
+                isSelected={selectedIds.has(task.id)}
+                activeFileId={activeFileId}
+                onSelect={handleSelectTask}
+                onToggleExpand={handleToggleExpand}
+                onOpenMenu={handleOpenTaskMenu}
+                onOpenFileMenu={handleOpenFileMenu}
+                onSelectFile={handleSelectFile}
+              />
             ))
           )}
         </div>
@@ -545,8 +657,48 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
           .office-overview-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
         `}</style>
       </div>
-      {/* Task context menu */}
-      {taskMenu && <OfficeTaskContextMenu sessionId={sessionId} taskId={taskMenu.taskId} x={taskMenu.x} y={taskMenu.y} isZh={isZh} onClose={() => setTaskMenu(null)} onRefresh={loadTasks} />}
+      {taskMenu && <OfficeTaskContextMenu sessionId={sessionId} taskId={taskMenu.taskId} x={taskMenu.x} y={taskMenu.y} isZh={isZh} onClose={() => setTaskMenu(null)} onRefresh={loadTasks} onDeleteTask={handleDeleteTask} />}
+      {fileMenu && (
+        <div
+          onMouseDown={(e) => e.stopPropagation()}
+          style={{
+            position: "fixed",
+            left: fileMenu.x,
+            top: fileMenu.y,
+            minWidth: "120px",
+            background: "var(--bg-secondary)",
+            border: "1px solid var(--border-color)",
+            borderRadius: "6px",
+            boxShadow: "0 6px 20px rgba(0,0,0,0.24), 0 2px 6px rgba(0,0,0,0.12)",
+            zIndex: 1200,
+            overflow: "hidden",
+            userSelect: "none",
+            padding: "4px",
+          }}
+        >
+          <div
+            style={{
+              padding: "6px 8px",
+              fontSize: "12px",
+              color: "#e5484d",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              borderRadius: "4px",
+            }}
+            onClick={() => {
+              handleDeleteFile(fileMenu.taskId, fileMenu.fileId);
+              setFileMenu(null);
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(229,72,77,0.08)")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+          >
+            <Trash2 size={12} />
+            {isZh ? "删除文件" : "Delete File"}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

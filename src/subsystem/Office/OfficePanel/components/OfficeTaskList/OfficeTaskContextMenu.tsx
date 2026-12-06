@@ -3,7 +3,6 @@ import { FileText, FileSpreadsheet, FileImage, Presentation, Trash2, Upload, Che
 import { open } from "@tauri-apps/plugin-dialog";
 import { officeFileCommands } from "../../../../../command/Office/File";
 import { OfficeFileKind } from "../../../../../command/Office/types";
-import { showDialog, DialogType } from "../../../../../components/Dialog";
 import { showToast, ToastType } from "../../../../../components/Toast";
 import { dispatchOfficeRefreshTaskList } from "../../../OfficeWindowEventManager";
 export interface OfficeTaskContextMenuProps {
@@ -21,6 +20,8 @@ export interface OfficeTaskContextMenuProps {
   onClose: () => void;
   /** Called after a mutating action to refresh the task list. */
   onRefresh: () => void;
+  /** Called to delete the task with confirmation. */
+  onDeleteTask: (taskId: string) => void;
 }
 /** Icon for a file kind. */
 function FileKindIcon({ kind }: { kind: OfficeFileKind }) {
@@ -40,7 +41,7 @@ function FileKindIcon({ kind }: { kind: OfficeFileKind }) {
 /**
  * Context menu for a single task row: create empty file, import file, delete task.
  */
-const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId, taskId, x, y, isZh, onClose, onRefresh }) => {
+const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId, taskId, x, y, isZh, onClose, onRefresh, onDeleteTask }) => {
   const [cascadeOpen, setCascadeOpen] = useState(false);
   /** Close the menu on outside click or resize. */
   useEffect(() => {
@@ -104,23 +105,8 @@ const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId
   }, [sessionId, taskId, isZh, onClose, onRefresh]);
   const handleDeleteTask = useCallback(() => {
     onClose();
-    showDialog(
-      DialogType.WARNING,
-      isZh ? "删除任务" : "Delete Task",
-      isZh ? "确定要删除该任务吗？此操作不可恢复。" : "Are you sure you want to delete this task? This cannot be undone.",
-      async () => {
-        try {
-          showToast(ToastType.INFO, isZh ? "删除功能即将上线" : "Delete coming soon");
-          onRefresh();
-        } catch (error) {
-          console.error("[OfficeTaskContextMenu] Failed to delete task:", error);
-        }
-      },
-      undefined,
-      isZh ? "删除" : "Delete",
-      isZh ? "取消" : "Cancel",
-    );
-  }, [isZh, onClose, onRefresh]);
+    onDeleteTask(taskId);
+  }, [onClose, onDeleteTask, taskId]);
   return (
     <>
       <div

@@ -1,5 +1,6 @@
 use crate::subsystem::{
-    create_office_empty_file, create_office_task, get_office_task_file_list, get_office_task_list, import_office_file, OfficeFileKind,
+    create_office_empty_file, create_office_task, delete_office_file, delete_office_task, get_office_task_file_list, get_office_task_list,
+    import_office_file, OfficeFileKind,
 };
 use log::{debug, error};
 /// Get the on-disk directory path of an Office session (project).
@@ -55,6 +56,22 @@ pub fn cmd_office_get_task_file_list(session_id: String, task_id: String) -> Res
     debug!("cmd_office_get_task_file_list - START: session_id={}, task_id={}", session_id, task_id);
     let result = get_office_task_file_list(&session_id, &task_id);
     debug!("cmd_office_get_task_file_list - DONE: {:?}", result.as_ref().map(|v| v.len()));
+    result
+}
+/// Logically delete a task inside a session.
+#[tauri::command]
+pub fn cmd_office_delete_task(session_id: String, task_id: String) -> Result<(), String> {
+    debug!("cmd_office_delete_task - START: session_id={}, task_id={}", session_id, task_id);
+    let result = delete_office_task(&session_id, &task_id);
+    debug!("cmd_office_delete_task - DONE: {:?}", result);
+    result
+}
+/// Logically delete a file inside a task.
+#[tauri::command]
+pub fn cmd_office_delete_file(session_id: String, task_id: String, file_id: String) -> Result<(), String> {
+    debug!("cmd_office_delete_file - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
+    let result = delete_office_file(&session_id, &task_id, &file_id);
+    debug!("cmd_office_delete_file - DONE: {:?}", result);
     result
 }
 // ========================= WORD =========================
