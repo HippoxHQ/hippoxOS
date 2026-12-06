@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileText, X, FolderOpen, FileSpreadsheet, FileImage, Presentation } from "lucide-react";
+import { FileText, X, FolderOpen, FileSpreadsheet, FileImage, Presentation, ChevronLeft, ChevronRight } from "lucide-react";
 import { onOfficeLoadCurrentTaskFileList } from "../../OfficeWindowEventManager";
 import { officeFileCommands } from "../../../../command/Office/File";
 import { OfficeFileKind, OfficeFileEntry } from "../../../../command/Office/types";
-/**
- * Props for the OfficeFileTabs component.
- */
+import { officeEditorStateManager } from "../../global";
+import OfficeExcel from "../files/OfficeExcel";
+import OfficePDFFile from "../files/OfficePDFFile";
+import OfficePPTFile from "../files/OfficePPTFile";
+import OfficeWordFile from "../files/OfficeWordFile";
+import OfficeMdFile from "../files/OfficeMdFile";
+import OfficeTexFile from "../files/OfficeTexFile";
 export interface OfficeFileTabsProps {
   /** i18n translator */
   t?: (key: string, params?: Record<string, string | number>) => string;
@@ -32,6 +36,25 @@ function FileKindIcon({ kind }: { kind: OfficeFileKind }) {
       return <FileText size={12} />;
   }
 }
+/** Resolve the viewer component for a file kind. */
+function resolveViewer(kind: OfficeFileKind): React.ComponentType<{ fileName?: string; t?: any; language?: "zh" | "en"; style?: React.CSSProperties }> | null {
+  switch (kind) {
+    case "word":
+      return OfficeWordFile;
+    case "pdf":
+      return OfficePDFFile;
+    case "ppt":
+      return OfficePPTFile;
+    case "excel":
+      return OfficeExcel;
+    case "md":
+      return OfficeMdFile;
+    case "tex":
+      return OfficeTexFile;
+    default:
+      return null;
+  }
+}
 /** Context menu state for a tab. */
 interface TabContextMenuState {
   fileId: string;
@@ -41,118 +64,6 @@ interface TabContextMenuState {
 /** Custom scrollbar geometry constants. */
 const SCROLLBAR_THICKNESS = 5;
 const SCROLLBAR_MIN_LENGTH = 20;
-/**
- * Custom vertical scrollbar for an inner scroll container.
- */
-const CustomVerticalScrollbar: React.FC<{ scrollRef: React.RefObject<HTMLDivElement | null> }> = ({ scrollRef }) => {
-  const [scrollTop, setScrollTop] = useState(0);
-  const [metrics, setMetrics] = useState({ thumbHeight: 0, trackHeight: 0, canScroll: false });
-  const draggingRef = useRef(false);
-  const startYRef = useRef(0);
-  const startScrollTopRef = useRef(0);
-  const moveRef = useRef<(e: MouseEvent) => void>(() => {});
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const update = () => {
-      const { scrollHeight, clientHeight } = el;
-      const trackHeight = Math.max(clientHeight, 0);
-      const canScroll = scrollHeight > clientHeight;
-      const thumbHeight = canScroll ? Math.max(Math.min((clientHeight / scrollHeight) * trackHeight, trackHeight), SCROLLBAR_MIN_LENGTH) : 0;
-      setMetrics({ thumbHeight, trackHeight, canScroll });
-      setScrollTop(el.scrollTop);
-    };
-    update();
-    const onScroll = () => setScrollTop(el.scrollTop);
-    el.addEventListener("scroll", onScroll);
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    const mo = new MutationObserver(update);
-    mo.observe(el, { childList: true, subtree: true });
-    return () => {
-      el.removeEventListener("scroll", onScroll);
-      ro.disconnect();
-      mo.disconnect();
-    };
-  }, [scrollRef]);
-  const onMove = useCallback(
-    (e: MouseEvent) => {
-      if (!draggingRef.current) return;
-      const el = scrollRef.current;
-      if (!el) return;
-      const deltaY = e.clientY - startYRef.current;
-      const maxScrollTop = el.scrollHeight - el.clientHeight;
-      const scrollableTrackHeight = Math.max(metrics.trackHeight - metrics.thumbHeight, 0);
-      if (scrollableTrackHeight <= 0) return;
-      const scrollDelta = (deltaY / scrollableTrackHeight) * maxScrollTop;
-      el.scrollTop = Math.max(0, Math.min(maxScrollTop, startScrollTopRef.current + scrollDelta));
-      setScrollTop(el.scrollTop);
-    },
-    [scrollRef, metrics],
-  );
-  useEffect(() => {
-    moveRef.current = onMove;
-  }, [onMove]);
-  const onUp = useCallback(() => {
-    draggingRef.current = false;
-    document.removeEventListener("mousemove", moveRef.current);
-    document.removeEventListener("mouseup", onUp);
-  }, []);
-  const onDown = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const el = scrollRef.current;
-      if (!el) return;
-      draggingRef.current = true;
-      startYRef.current = e.clientY;
-      startScrollTopRef.current = el.scrollTop;
-      document.addEventListener("mousemove", moveRef.current);
-      document.addEventListener("mouseup", onUp);
-    },
-    [scrollRef, onUp],
-  );
-  if (!metrics.canScroll) return null;
-  const maxScrollTop = Math.max((scrollRef.current?.scrollHeight ?? 0) - (scrollRef.current?.clientHeight ?? 0), 1);
-  const movable = Math.max(metrics.trackHeight - metrics.thumbHeight, 0);
-  const thumbTop = (scrollTop / maxScrollTop) * movable;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        right: 0,
-        top: 0,
-        bottom: 0,
-        width: `${SCROLLBAR_THICKNESS}px`,
-        zIndex: 5,
-        pointerEvents: "none",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          top: `${thumbTop}px`,
-          right: 0,
-          width: `${SCROLLBAR_THICKNESS}px`,
-          height: `${metrics.thumbHeight}px`,
-          background: "var(--border-color)",
-          borderRadius: "4px",
-          pointerEvents: "auto",
-          cursor: "pointer",
-          transition: "background 0.2s",
-        }}
-        onMouseDown={onDown}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = "var(--text-tertiary)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "var(--border-color)";
-        }}
-      />
-    </div>
-  );
-};
 /**
  * Browser-style tabbed file viewer.
  */
@@ -165,12 +76,14 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
   /** Tab right-click context menu. */
   const [tabMenu, setTabMenu] = useState<TabContextMenuState | null>(null);
   const tabBarRef = useRef<HTMLDivElement>(null);
-  /** Scroll container for the tab bar (horizontal scrollbar custom handling). */
-  const [tabBarScrollLeft, setTabBarScrollLeft] = useState(0);
-  const [tabBarMetrics, setTabBarMetrics] = useState({ thumbWidth: 0, trackWidth: 0, canScroll: false });
-  const tabBarDraggingRef = useRef(false);
-  const tabBarStartXRef = useRef(0);
-  const tabBarStartScrollLeftRef = useRef(0);
+  /** Whether the tab bar needs scroll buttons. */
+  const [showScrollButtons, setShowScrollButtons] = useState(false);
+  /** Custom scrollbar thumb geometry. */
+  const [scrollbarThumbWidth, setScrollbarThumbWidth] = useState(0);
+  const [scrollbarThumbLeft, setScrollbarThumbLeft] = useState(0);
+  const [isDraggingThumb, setIsDraggingThumb] = useState(false);
+  const scrollbarTrackRef = useRef<HTMLDivElement>(null);
+  const thumbDragStartRef = useRef<{ x: number; scrollLeft: number } | null>(null);
   /** Listen for the load-current-task-file-list event to open the task's files. */
   useEffect(() => {
     const unsubscribe = onOfficeLoadCurrentTaskFileList((event) => {
@@ -181,12 +94,22 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
         .getOfficeTaskFileList(sessionId, taskId)
         .then((files) => {
           setOpenTabs(files);
-          setActiveTabId(files[0]?.id ?? null);
+          const cached = officeEditorStateManager.getCurrentFileId();
+          if (cached && files.some((f) => f.id === cached)) {
+            setActiveTabId(cached);
+          } else if (files.length > 0) {
+            setActiveTabId(files[0].id);
+            officeEditorStateManager.setCurrentFileId(files[0].id);
+          } else {
+            setActiveTabId(null);
+            officeEditorStateManager.setCurrentFileId(null);
+          }
         })
         .catch((error) => {
           console.error("[OfficeFileTabs] Failed to load task file list:", error);
           setOpenTabs([]);
           setActiveTabId(null);
+          officeEditorStateManager.setCurrentFileId(null);
         });
     });
     return unsubscribe;
@@ -204,71 +127,106 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
       window.removeEventListener("scroll", close, true);
     };
   }, [tabMenu]);
-  /** Recompute the tab bar horizontal scrollbar metrics. */
+  /** Update scrollbar thumb position and size. */
+  const updateScrollbar = useCallback(() => {
+    if (!tabBarRef.current) return;
+    const { scrollWidth, clientWidth, scrollLeft } = tabBarRef.current;
+    if (scrollWidth <= clientWidth) {
+      setScrollbarThumbWidth(0);
+      setScrollbarThumbLeft(0);
+      return;
+    }
+    const thumbWidth = Math.max((clientWidth / scrollWidth) * clientWidth, SCROLLBAR_MIN_LENGTH);
+    const maxScrollLeft = scrollWidth - clientWidth;
+    const maxThumbLeft = clientWidth - thumbWidth;
+    const thumbLeft = maxScrollLeft > 0 ? (scrollLeft / maxScrollLeft) * maxThumbLeft : 0;
+    setScrollbarThumbWidth(thumbWidth);
+    setScrollbarThumbLeft(thumbLeft);
+  }, []);
+  /** Check if scroll buttons are needed and update scrollbar. */
   useEffect(() => {
-    const el = tabBarRef.current;
-    if (!el) return;
-    const update = () => {
-      const { scrollWidth, clientWidth } = el;
-      const trackWidth = Math.max(clientWidth, 0);
-      const canScroll = scrollWidth > clientWidth;
-      const thumbWidth = canScroll ? Math.max(Math.min((clientWidth / scrollWidth) * trackWidth, trackWidth), SCROLLBAR_MIN_LENGTH) : 0;
-      setTabBarMetrics({ thumbWidth, trackWidth, canScroll });
-      setTabBarScrollLeft(el.scrollLeft);
+    const checkScroll = () => {
+      if (tabBarRef.current) {
+        const { scrollWidth, clientWidth } = tabBarRef.current;
+        setShowScrollButtons(scrollWidth > clientWidth);
+        updateScrollbar();
+      }
     };
-    update();
-    const onScroll = () => setTabBarScrollLeft(el.scrollLeft);
-    el.addEventListener("scroll", onScroll);
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    const mo = new MutationObserver(update);
-    mo.observe(el, { childList: true, subtree: true });
+    checkScroll();
+    window.addEventListener("resize", checkScroll);
+    const observer = new MutationObserver(checkScroll);
+    if (tabBarRef.current) {
+      observer.observe(tabBarRef.current, { childList: true, subtree: true });
+    }
     return () => {
-      el.removeEventListener("scroll", onScroll);
-      ro.disconnect();
-      mo.disconnect();
+      window.removeEventListener("resize", checkScroll);
+      observer.disconnect();
+    };
+  }, [openTabs, updateScrollbar]);
+  /** Handle tab bar scroll event. */
+  const handleTabBarScroll = useCallback(() => {
+    updateScrollbar();
+  }, [updateScrollbar]);
+  /** Handle scrollbar thumb drag start. */
+  const handleScrollbarMouseDown = useCallback((e: React.MouseEvent) => {
+    if (!tabBarRef.current) return;
+    e.preventDefault();
+    setIsDraggingThumb(true);
+    thumbDragStartRef.current = {
+      x: e.clientX,
+      scrollLeft: tabBarRef.current.scrollLeft,
     };
   }, []);
-  /** Horizontal scrollbar drag handlers for the tab bar. */
-  const handleTabBarScrollbarMove = useCallback(
-    (e: MouseEvent) => {
-      if (!tabBarDraggingRef.current) return;
-      const el = tabBarRef.current;
-      if (!el) return;
-      const deltaX = e.clientX - tabBarStartXRef.current;
-      const maxScrollLeft = el.scrollWidth - el.clientWidth;
-      const scrollableTrackWidth = Math.max(tabBarMetrics.trackWidth - tabBarMetrics.thumbWidth, 0);
-      if (scrollableTrackWidth <= 0) return;
-      const scrollDelta = (deltaX / scrollableTrackWidth) * maxScrollLeft;
-      el.scrollLeft = Math.max(0, Math.min(maxScrollLeft, tabBarStartScrollLeftRef.current + scrollDelta));
-      setTabBarScrollLeft(el.scrollLeft);
-    },
-    [tabBarMetrics],
-  );
+  /** Handle scrollbar thumb drag move. */
   useEffect(() => {
-    if (!tabBarDraggingRef.current) return;
-    document.addEventListener("mousemove", handleTabBarScrollbarMove);
-    return () => document.removeEventListener("mousemove", handleTabBarScrollbarMove);
-  }, [handleTabBarScrollbarMove]);
-  const handleTabBarScrollbarMouseUp = useCallback(() => {
-    tabBarDraggingRef.current = false;
-    document.removeEventListener("mousemove", handleTabBarScrollbarMove);
-    document.removeEventListener("mouseup", handleTabBarScrollbarMouseUp);
-  }, [handleTabBarScrollbarMove]);
-  const handleTabBarScrollbarMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const el = tabBarRef.current;
-      if (!el) return;
-      tabBarDraggingRef.current = true;
-      tabBarStartXRef.current = e.clientX;
-      tabBarStartScrollLeftRef.current = el.scrollLeft;
-      document.addEventListener("mousemove", handleTabBarScrollbarMove);
-      document.addEventListener("mouseup", handleTabBarScrollbarMouseUp);
-    },
-    [handleTabBarScrollbarMove, handleTabBarScrollbarMouseUp],
-  );
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingThumb || !thumbDragStartRef.current || !tabBarRef.current) return;
+      const { scrollWidth, clientWidth } = tabBarRef.current;
+      const maxScrollLeft = scrollWidth - clientWidth;
+      const thumbWidth = Math.max((clientWidth / scrollWidth) * clientWidth, SCROLLBAR_MIN_LENGTH);
+      const maxThumbLeft = clientWidth - thumbWidth;
+      const deltaX = e.clientX - thumbDragStartRef.current.x;
+      const scrollDelta = (deltaX / maxThumbLeft) * maxScrollLeft;
+      tabBarRef.current.scrollLeft = thumbDragStartRef.current.scrollLeft + scrollDelta;
+    };
+    const handleMouseUp = () => {
+      setIsDraggingThumb(false);
+      thumbDragStartRef.current = null;
+    };
+    if (isDraggingThumb) {
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+      return () => {
+        document.removeEventListener("mousemove", handleMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+      };
+    }
+  }, [isDraggingThumb]);
+  /** Handle scrollbar track click. */
+  const handleScrollbarTrackClick = useCallback((e: React.MouseEvent) => {
+    if (!scrollbarTrackRef.current || !tabBarRef.current) return;
+    if ((e.target as HTMLElement).style.cursor === "grab" || (e.target as HTMLElement).style.cursor === "grabbing") return;
+    const rect = scrollbarTrackRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const { scrollWidth, clientWidth } = tabBarRef.current;
+    const scrollRatio = clickX / clientWidth;
+    tabBarRef.current.scrollLeft = scrollRatio * (scrollWidth - clientWidth);
+  }, []);
+  /** Handle wheel event for horizontal scrolling. */
+  useEffect(() => {
+    const tabBar = tabBarRef.current;
+    if (!tabBar) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY !== 0) {
+        e.preventDefault();
+        tabBar.scrollLeft += e.deltaY;
+      }
+    };
+    tabBar.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      tabBar.removeEventListener("wheel", handleWheel);
+    };
+  }, []);
   /** Close a single tab. */
   const handleCloseTab = useCallback(
     (fileId: string) => {
@@ -276,8 +234,13 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
         const idx = prev.findIndex((f) => f.id === fileId);
         const next = prev.filter((f) => f.id !== fileId);
         if (activeTabId === fileId) {
-          if (next.length === 0) setActiveTabId(null);
-          else setActiveTabId(next[Math.min(idx, next.length - 1)].id);
+          if (next.length === 0) {
+            setActiveTabId(null);
+            officeEditorStateManager.setCurrentFileId(null);
+          } else {
+            setActiveTabId(next[Math.min(idx, next.length - 1)].id);
+            officeEditorStateManager.setCurrentFileId(next[Math.min(idx, next.length - 1)].id);
+          }
         }
         return next;
       });
@@ -290,6 +253,7 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
       const keep = prev.find((f) => f.id === fileId);
       if (!keep) return prev;
       setActiveTabId(keep.id);
+      officeEditorStateManager.setCurrentFileId(keep.id);
       return [keep];
     });
   }, []);
@@ -306,121 +270,190 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
     e.stopPropagation();
     setTabMenu({ fileId, x: e.clientX, y: e.clientY });
   }, []);
+  const handleTabClick = useCallback((fileId: string) => {
+    setActiveTabId(fileId);
+    officeEditorStateManager.setCurrentFileId(fileId);
+  }, []);
+  const scrollToStart = useCallback(() => {
+    if (tabBarRef.current) {
+      tabBarRef.current.scrollTo({ left: 0, behavior: "smooth" });
+    }
+  }, []);
+  const scrollToEnd = useCallback(() => {
+    if (tabBarRef.current) {
+      tabBarRef.current.scrollTo({ left: tabBarRef.current.scrollWidth, behavior: "smooth" });
+    }
+  }, []);
   const activeTab = useMemo(() => openTabs.find((f) => f.id === activeTabId) ?? null, [openTabs, activeTabId]);
-  // Tab bar horizontal scrollbar geometry.
-  const tabBarMaxScrollLeft = Math.max((tabBarRef.current?.scrollWidth ?? 0) - (tabBarRef.current?.clientWidth ?? 0), 1);
-  const tabBarMovable = Math.max(tabBarMetrics.trackWidth - tabBarMetrics.thumbWidth, 0);
-  const tabBarThumbLeft = (tabBarScrollLeft / tabBarMaxScrollLeft) * tabBarMovable;
+  const ActiveViewer = useMemo(() => (activeTab ? resolveViewer(activeTab.kind) : null), [activeTab]);
   return (
     <div className={className} style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "var(--bg-primary)", overflow: "hidden", ...style }}>
-      <div style={{ position: "relative", flexShrink: 0 }}>
-        <div
-          ref={tabBarRef}
-          style={{
-            height: "41px",
-            minHeight: "41px",
-            display: "flex",
-            alignItems: "stretch",
-            borderBottom: "1px solid var(--border-color)",
-            background: "var(--bg-secondary)",
-            overflowX: "auto",
-            overflowY: "hidden",
-            scrollbarWidth: "none",
-            msOverflowStyle: "none",
-          }}
-          className="office-tab-bar"
-        >
-          {openTabs.length === 0 ? (
-            <div style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: "11px", color: "var(--text-tertiary)" }}>{isZh ? "从左侧选择一个任务以打开其文件" : "Pick a task on the left to open its files"}</div>
-          ) : (
-            openTabs.map((f) => {
-              const active = f.id === activeTabId;
-              return (
-                <div
-                  key={f.id}
-                  onClick={() => setActiveTabId(f.id)}
-                  onContextMenu={(e) => handleTabContextMenu(e, f.id)}
-                  title={f.name}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "5px",
-                    padding: "0 8px 0 10px",
-                    maxWidth: "200px",
-                    minWidth: "90px",
-                    borderRight: "1px solid var(--border-color)",
-                    background: active ? "var(--bg-primary)" : "transparent",
-                    borderTop: active ? "2px solid var(--accent-color)" : "2px solid transparent",
-                    color: active ? "var(--text-primary)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    userSelect: "none",
-                    flexShrink: 0,
-                  }}
-                >
-                  <FileKindIcon kind={f.kind} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCloseTab(f.id);
-                    }}
-                    title={isZh ? "关闭" : "Close"}
+      <div style={{ position: "relative", flexShrink: 0, borderBottom: "1px solid var(--border-color)", background: "var(--bg-secondary)" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          {showScrollButtons && (
+            <button
+              type="button"
+              onClick={scrollToStart}
+              style={{
+                flexShrink: 0,
+                width: "24px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "none",
+                borderRight: "1px solid var(--border-color)",
+                background: "var(--bg-secondary)",
+                color: "var(--text-tertiary)",
+                cursor: "pointer",
+                height: "40px",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "var(--hover-bg)";
+                e.currentTarget.style.color = "var(--text-primary)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "var(--bg-secondary)";
+                e.currentTarget.style.color = "var(--text-tertiary)";
+              }}
+            >
+              <ChevronLeft size={14} />
+            </button>
+          )}
+          <div
+            ref={tabBarRef}
+            onScroll={handleTabBarScroll}
+            style={{
+              flex: 1,
+              display: "flex",
+              alignItems: "stretch",
+              overflowX: "auto",
+              overflowY: "hidden",
+              height: "40px",
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
+            className="office-tab-bar"
+          >
+            {openTabs.length === 0 ? (
+              <div style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: "11px", color: "var(--text-tertiary)" }}>{isZh ? "从左侧选择一个任务以打开其文件" : "Pick a task on the left to open its files"}</div>
+            ) : (
+              openTabs.map((f) => {
+                const active = f.id === activeTabId;
+                return (
+                  <div
+                    key={f.id}
+                    onClick={() => handleTabClick(f.id)}
+                    onContextMenu={(e) => handleTabContextMenu(e, f.id)}
+                    title={f.name}
                     style={{
-                      width: "16px",
-                      height: "16px",
-                      borderRadius: "3px",
-                      border: "none",
-                      background: "transparent",
-                      color: "var(--text-tertiary)",
-                      cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
-                      justifyContent: "center",
+                      gap: "5px",
+                      padding: "0 8px 0 10px",
+                      maxWidth: "200px",
+                      minWidth: "90px",
+                      borderRight: "1px solid var(--border-color)",
+                      background: active ? "var(--bg-primary)" : "transparent",
+                      borderTop: active ? "2px solid var(--accent-color)" : "2px solid transparent",
+                      color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                      cursor: "pointer",
+                      userSelect: "none",
                       flexShrink: 0,
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--hover-bg)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                   >
-                    <X size={11} />
-                  </button>
-                </div>
-              );
-            })
+                    <FileKindIcon kind={f.kind} />
+                    <span style={{ flex: 1, minWidth: 0, fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCloseTab(f.id);
+                      }}
+                      title={isZh ? "关闭" : "Close"}
+                      style={{
+                        width: "16px",
+                        height: "16px",
+                        borderRadius: "3px",
+                        border: "none",
+                        background: "transparent",
+                        color: "var(--text-tertiary)",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--hover-bg)")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    >
+                      <X size={11} />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+          {showScrollButtons && (
+            <button
+              type="button"
+              onClick={scrollToEnd}
+              style={{
+                flexShrink: 0,
+                width: "24px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "none",
+                borderLeft: "1px solid var(--border-color)",
+                background: "var(--bg-secondary)",
+                color: "var(--text-tertiary)",
+                cursor: "pointer",
+                height: "40px",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "var(--hover-bg)";
+                e.currentTarget.style.color = "var(--text-primary)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "var(--bg-secondary)";
+                e.currentTarget.style.color = "var(--text-tertiary)";
+              }}
+            >
+              <ChevronRight size={14} />
+            </button>
           )}
         </div>
-        {tabBarMetrics.canScroll && (
+        {showScrollButtons && scrollbarThumbWidth > 0 && (
           <div
+            ref={scrollbarTrackRef}
+            onClick={handleScrollbarTrackClick}
             style={{
               position: "absolute",
-              left: 0,
-              right: 0,
               bottom: 0,
+              left: showScrollButtons ? "24px" : "0",
+              right: showScrollButtons ? "24px" : "0",
               height: `${SCROLLBAR_THICKNESS}px`,
-              zIndex: 5,
-              pointerEvents: "none",
-              overflow: "hidden",
+              cursor: "pointer",
+              zIndex: 10,
             }}
           >
             <div
               style={{
                 position: "absolute",
-                left: `${tabBarThumbLeft}px`,
-                bottom: 0,
-                width: `${tabBarMetrics.thumbWidth}px`,
                 height: `${SCROLLBAR_THICKNESS}px`,
-                background: "var(--border-color)",
                 borderRadius: "4px",
-                pointerEvents: "auto",
-                cursor: "pointer",
-                transition: "background 0.2s",
+                background: isDraggingThumb ? "var(--text-tertiary)" : "var(--border-color)",
+                width: `${scrollbarThumbWidth}px`,
+                left: `${scrollbarThumbLeft}px`,
+                cursor: isDraggingThumb ? "grabbing" : "grab",
+                transition: "background 0.15s ease",
               }}
-              onMouseDown={handleTabBarScrollbarMouseDown}
+              onMouseDown={handleScrollbarMouseDown}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = "var(--text-tertiary)";
+                if (!isDraggingThumb) e.currentTarget.style.background = "var(--text-tertiary)";
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = "var(--border-color)";
+                if (!isDraggingThumb) e.currentTarget.style.background = "var(--border-color)";
               }}
             />
           </div>
@@ -430,11 +463,13 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
         `}</style>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-        {activeTab ? (
+        {activeTab && ActiveViewer ? (
+          <ActiveViewer fileName={activeTab.name} t={t} language={language} style={{ width: "100%", height: "100%" }} />
+        ) : activeTab ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: "8px", color: "var(--text-tertiary)" }}>
             <FolderOpen size={28} />
             <div style={{ fontSize: "12px" }}>{activeTab.name}</div>
-            <div style={{ fontSize: "11px", opacity: 0.7 }}>{isZh ? "文件查看器即将上线" : "File viewer coming soon"}</div>
+            <div style={{ fontSize: "11px", opacity: 0.7 }}>{isZh ? "该文件类型的查看器即将上线" : "Viewer for this file type coming soon"}</div>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: "8px", color: "var(--text-tertiary)" }}>
@@ -491,7 +526,6 @@ const OfficeFileTabs: React.FC<OfficeFileTabsProps> = ({ t = (key: string) => ke
     </div>
   );
 };
-/** A context-menu item used by the tab menu. */
 const TabMenuItem: React.FC<{ label: string; onClick: () => void; danger?: boolean }> = ({ label, onClick, danger }) => (
   <button
     onClick={onClick}

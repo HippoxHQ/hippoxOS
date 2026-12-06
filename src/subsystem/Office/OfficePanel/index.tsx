@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useEffect, useRef, useState } from "react";
-import OfficeConversationOverview from "./components/OfficeConversationOverview";
+import OfficeConversationOverview from "./components/OfficeTaskList";
 import OfficeFileTabs from "./components/OfficeFileTabs";
 export interface OfficePanelProps {
   /** Translation function */
