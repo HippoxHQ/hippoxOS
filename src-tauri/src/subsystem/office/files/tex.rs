@@ -1,28 +1,31 @@
 //! LaTeX document operations: contract layer over the f_tex engine.
-use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_SESSION_METADATA_CACHE};
+use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
 use f_tex::{FCommand, FEnvironment, FMath, FSection, FTex};
 use log::debug;
 /// Get the LaTeX document data of a file inside a task.
 pub fn get_tex_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FTex, String> {
     debug!("get_tex_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
-    let metadata: OfficeSessionMetadata = OFFICE_SESSION_METADATA_CACHE.get_clone(session_id)?;
-    let task = metadata.get_task(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
-    let file = task.get_file(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-    match &file.content {
-        OfficeFileContent::Tex { tex } => Ok(tex.clone()),
+    let content = OFFICE_FILE_CONTENT_CACHE.get_clone(session_id, task_id, file_id)?;
+    match content {
+        OfficeFileContent::Tex { tex } => Ok(tex),
         _ => Err(format!("File {} is not a LaTeX document", file_id)),
     }
 }
 /// Replace the entire LaTeX document data of a file.
 pub fn save_tex_data(session_id: &str, task_id: &str, file_id: &str, tex: FTex) -> Result<(), String> {
     debug!("save_tex_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
+    OFFICE_FILE_CONTENT_CACHE.update(session_id, task_id, file_id, move |content| {
+        *content = OfficeFileContent::tex(tex);
+        Ok(())
+    })?;
+    // Update file timestamp in session metadata
     OFFICE_SESSION_METADATA_CACHE.update(session_id, move |metadata| {
         let task = metadata.get_task_mut(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
         let file = task.get_file_mut(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-        file.content = OfficeFileContent::tex(tex);
         file.update_timestamp();
         Ok(())
-    })
+    })?;
+    Ok(())
 }
 /// Append a section to the document hierarchy.
 pub fn append_section(session_id: &str, task_id: &str, file_id: &str, level: u8, title: &str) -> Result<(), String> {

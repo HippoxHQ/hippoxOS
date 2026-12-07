@@ -1,28 +1,31 @@
 //! PDF document operations: contract layer over the f_pdf engine.
-use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_SESSION_METADATA_CACHE};
+use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
 use f_pdf::{FAnnotation, FAnnotationFlags, FBorderStyle, FContent, FPage, FPdf};
 use log::debug;
 /// Get the PDF document data of a file inside a task.
 pub fn get_pdf_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FPdf, String> {
     debug!("get_pdf_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
-    let metadata: OfficeSessionMetadata = OFFICE_SESSION_METADATA_CACHE.get_clone(session_id)?;
-    let task = metadata.get_task(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
-    let file = task.get_file(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-    match &file.content {
-        OfficeFileContent::Pdf { pdf } => Ok(pdf.clone()),
+    let content = OFFICE_FILE_CONTENT_CACHE.get_clone(session_id, task_id, file_id)?;
+    match content {
+        OfficeFileContent::Pdf { pdf } => Ok(pdf),
         _ => Err(format!("File {} is not a PDF document", file_id)),
     }
 }
 /// Replace the entire PDF document data of a file.
 pub fn save_pdf_data(session_id: &str, task_id: &str, file_id: &str, pdf: FPdf) -> Result<(), String> {
     debug!("save_pdf_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
+    OFFICE_FILE_CONTENT_CACHE.update(session_id, task_id, file_id, move |content| {
+        *content = OfficeFileContent::pdf(pdf);
+        Ok(())
+    })?;
+    // Update file timestamp in session metadata
     OFFICE_SESSION_METADATA_CACHE.update(session_id, move |metadata| {
         let task = metadata.get_task_mut(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
         let file = task.get_file_mut(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-        file.content = OfficeFileContent::pdf(pdf);
         file.update_timestamp();
         Ok(())
-    })
+    })?;
+    Ok(())
 }
 /// Append a new blank page at the end of the document.
 pub fn append_page(session_id: &str, task_id: &str, file_id: &str, width: f32, height: f32) -> Result<(), String> {

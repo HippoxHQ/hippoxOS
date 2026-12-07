@@ -1,28 +1,31 @@
 //! Word document operations: contract layer over the f_word engine.
-use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_SESSION_METADATA_CACHE};
+use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
 use f_word::{FBlock, FBody, FParagraph, FParagraphAlignment, FParagraphProperties, FRun, FRunProperties, FTable, FTableCell, FTableRow, FWord};
 use log::debug;
 /// Get the Word document data of a file inside a task.
 pub fn get_word_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FWord, String> {
     debug!("get_word_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
-    let metadata: OfficeSessionMetadata = OFFICE_SESSION_METADATA_CACHE.get_clone(session_id)?;
-    let task = metadata.get_task(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
-    let file = task.get_file(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-    match &file.content {
-        OfficeFileContent::Word { word } => Ok(word.clone()),
+    let content = OFFICE_FILE_CONTENT_CACHE.get_clone(session_id, task_id, file_id)?;
+    match content {
+        OfficeFileContent::Word { word } => Ok(word),
         _ => Err(format!("File {} is not a Word document", file_id)),
     }
 }
 /// Replace the entire Word document data of a file.
 pub fn save_word_data(session_id: &str, task_id: &str, file_id: &str, word: FWord) -> Result<(), String> {
     debug!("save_word_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
+    OFFICE_FILE_CONTENT_CACHE.update(session_id, task_id, file_id, move |content| {
+        *content = OfficeFileContent::word(word);
+        Ok(())
+    })?;
+    // Update file timestamp in session metadata
     OFFICE_SESSION_METADATA_CACHE.update(session_id, move |metadata| {
         let task = metadata.get_task_mut(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
         let file = task.get_file_mut(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-        file.content = OfficeFileContent::word(word);
         file.update_timestamp();
         Ok(())
-    })
+    })?;
+    Ok(())
 }
 /// Append a paragraph at the end of the document body.
 pub fn append_paragraph(session_id: &str, task_id: &str, file_id: &str, text: &str) -> Result<(), String> {
@@ -71,7 +74,7 @@ pub fn update_paragraph_text(session_id: &str, task_id: &str, file_id: &str, ind
 }
 /// Set the alignment of the paragraph at the given block index.
 pub fn set_paragraph_alignment(session_id: &str, task_id: &str, file_id: &str, index: usize, alignment: FParagraphAlignment) -> Result<(), String> {
-    debug!("set_paragraph_alignment - START: session_id={}, task_id={}, file_id={}, index={:?}", session_id, task_id, file_id, alignment);
+    debug!("set_paragraph_alignment - START: session_id={}, task_id={}, file_id={}, index={:?}", session_id, task_id, file_id, index);
     let mut word = get_word_data(session_id, task_id, file_id)?;
     if index >= word.body.blocks.len() {
         return Err(format!("Block index out of range: {}", index));

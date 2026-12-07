@@ -34,3 +34,13 @@ pub fn get_office_history_statistics() -> std::path::PathBuf {
 pub fn get_office_session_task_path(session_id: &str, task_id: &str) -> std::path::PathBuf {
     get_office_session_dir_path(session_id).join("workspace").join(task_id)
 }
+/// Office session task file dir:
+/// HippoX/subsystem/InfiniteCanvas/OfficeDialogHistory/<session_id>/workspace/<task_id>/<file_id>
+pub fn get_office_session_task_file_path(session_id: &str, task_id: &str, file_id: &str) -> std::path::PathBuf {
+    get_office_session_dir_path(session_id).join("workspace").join(task_id).join(file_id)
+}
+/// Office session task file metadata path:
+/// HippoX/subsystem/InfiniteCanvas/OfficeDialogHistory/<session_id>/workspace/<task_id>/<file_id>/metadata.json
+pub fn get_office_session_task_file_metadata_path(session_id: &str, task_id: &str, file_id: &str) -> std::path::PathBuf {
+    get_office_session_task_file_path(session_id, task_id, file_id).join("metadata.json")
+}

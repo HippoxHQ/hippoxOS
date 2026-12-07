@@ -1,12 +1,6 @@
 //! Office session metadata type definitions.
 use crate::subsystem::{OfficeTask, OfficeTaskMap};
 use chrono::Local;
-use f_excel::FExcel;
-use f_md::FMd;
-use f_pdf::FPdf;
-use f_ppt::FPpt;
-use f_tex::FTex;
-use f_word::FWord;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 /// File kind discriminator persisted alongside each file entry.
@@ -24,31 +18,31 @@ pub enum OfficeFileKind {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum OfficeFileContent {
-    Word { word: FWord },
-    Pdf { pdf: FPdf },
-    Ppt { ppt: FPpt },
-    Excel { excel: FExcel },
-    Md { md: FMd },
-    Tex { tex: FTex },
+    Word { word: f_word::FWord },
+    Pdf { pdf: f_pdf::FPdf },
+    Ppt { ppt: f_ppt::FPpt },
+    Excel { excel: f_excel::FExcel },
+    Md { md: f_md::FMd },
+    Tex { tex: f_tex::FTex },
 }
 /// Convenience constructors matching each engine type.
 impl OfficeFileContent {
-    pub fn word(word: FWord) -> Self {
+    pub fn word(word: f_word::FWord) -> Self {
         OfficeFileContent::Word { word }
     }
-    pub fn pdf(pdf: FPdf) -> Self {
+    pub fn pdf(pdf: f_pdf::FPdf) -> Self {
         OfficeFileContent::Pdf { pdf }
     }
-    pub fn ppt(ppt: FPpt) -> Self {
+    pub fn ppt(ppt: f_ppt::FPpt) -> Self {
         OfficeFileContent::Ppt { ppt }
     }
-    pub fn excel(excel: FExcel) -> Self {
+    pub fn excel(excel: f_excel::FExcel) -> Self {
         OfficeFileContent::Excel { excel }
     }
-    pub fn md(md: FMd) -> Self {
+    pub fn md(md: f_md::FMd) -> Self {
         OfficeFileContent::Md { md }
     }
-    pub fn tex(tex: FTex) -> Self {
+    pub fn tex(tex: f_tex::FTex) -> Self {
         OfficeFileContent::Tex { tex }
     }
 }
@@ -65,9 +59,6 @@ pub struct OfficeFileEntry {
     /// Directory that contains this file (parent folder of `path`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub directory: Option<String>,
-    /// Engine-specific parsed document. Only one variant is populated.
-    #[serde(flatten)]
-    pub content: OfficeFileContent,
     /// Logical delete flag.
     #[serde(default)]
     pub is_delete: bool,
@@ -75,7 +66,7 @@ pub struct OfficeFileEntry {
     pub updated_at: String,
 }
 impl OfficeFileEntry {
-    pub fn new(id: &str, name: &str, kind: OfficeFileKind, content: OfficeFileContent) -> Self {
+    pub fn new(id: &str, name: &str, kind: OfficeFileKind) -> Self {
         let now = Local::now().to_rfc3339();
         Self {
             id: id.to_string(),
@@ -83,7 +74,6 @@ impl OfficeFileEntry {
             kind,
             path: None,
             directory: None,
-            content,
             is_delete: false,
             created_at: now.clone(),
             updated_at: now,

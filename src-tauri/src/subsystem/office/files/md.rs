@@ -1,28 +1,31 @@
 //! Markdown document operations: contract layer over the f_md engine.
-use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_SESSION_METADATA_CACHE};
+use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
 use f_md::{FBlock, FCodeBlock, FHeading, FInline, FList, FListItem, FMd, FParagraph, FTable, FTableCell, FTableRow, FText};
 use log::debug;
 /// Get the Markdown document data of a file inside a task.
 pub fn get_md_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FMd, String> {
     debug!("get_md_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
-    let metadata: OfficeSessionMetadata = OFFICE_SESSION_METADATA_CACHE.get_clone(session_id)?;
-    let task = metadata.get_task(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
-    let file = task.get_file(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-    match &file.content {
-        OfficeFileContent::Md { md } => Ok(md.clone()),
+    let content = OFFICE_FILE_CONTENT_CACHE.get_clone(session_id, task_id, file_id)?;
+    match content {
+        OfficeFileContent::Md { md } => Ok(md),
         _ => Err(format!("File {} is not a Markdown document", file_id)),
     }
 }
 /// Replace the entire Markdown document data of a file.
 pub fn save_md_data(session_id: &str, task_id: &str, file_id: &str, md: FMd) -> Result<(), String> {
     debug!("save_md_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
+    OFFICE_FILE_CONTENT_CACHE.update(session_id, task_id, file_id, move |content| {
+        *content = OfficeFileContent::md(md);
+        Ok(())
+    })?;
+    // Update file timestamp in session metadata
     OFFICE_SESSION_METADATA_CACHE.update(session_id, move |metadata| {
         let task = metadata.get_task_mut(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
         let file = task.get_file_mut(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-        file.content = OfficeFileContent::md(md);
         file.update_timestamp();
         Ok(())
-    })
+    })?;
+    Ok(())
 }
 /// Append a heading at the end of the document.
 pub fn append_heading(session_id: &str, task_id: &str, file_id: &str, level: u8, text: &str) -> Result<(), String> {

@@ -1,5 +1,5 @@
 //! PowerPoint presentation operations: contract layer over the f_ppt engine.
-use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_SESSION_METADATA_CACHE};
+use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
 use f_ppt::{
     FBackground, FBackgroundType, FPpt, FRun, FRunProperties, FShape, FShapeContainer, FShapeProperties, FSlide, FSlideId, FTextBody, FTextParagraph,
 };
@@ -7,24 +7,27 @@ use log::debug;
 /// Get the PowerPoint presentation data of a file inside a task.
 pub fn get_ppt_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FPpt, String> {
     debug!("get_ppt_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
-    let metadata: OfficeSessionMetadata = OFFICE_SESSION_METADATA_CACHE.get_clone(session_id)?;
-    let task = metadata.get_task(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
-    let file = task.get_file(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-    match &file.content {
-        OfficeFileContent::Ppt { ppt } => Ok(ppt.clone()),
+    let content = OFFICE_FILE_CONTENT_CACHE.get_clone(session_id, task_id, file_id)?;
+    match content {
+        OfficeFileContent::Ppt { ppt } => Ok(ppt),
         _ => Err(format!("File {} is not a PowerPoint presentation", file_id)),
     }
 }
 /// Replace the entire PowerPoint presentation data of a file.
 pub fn save_ppt_data(session_id: &str, task_id: &str, file_id: &str, ppt: FPpt) -> Result<(), String> {
     debug!("save_ppt_data - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
+    OFFICE_FILE_CONTENT_CACHE.update(session_id, task_id, file_id, move |content| {
+        *content = OfficeFileContent::ppt(ppt);
+        Ok(())
+    })?;
+    // Update file timestamp in session metadata
     OFFICE_SESSION_METADATA_CACHE.update(session_id, move |metadata| {
         let task = metadata.get_task_mut(task_id).ok_or_else(|| format!("Task not found: {}", task_id))?;
         let file = task.get_file_mut(file_id).ok_or_else(|| format!("File not found: {}", file_id))?;
-        file.content = OfficeFileContent::ppt(ppt);
         file.update_timestamp();
         Ok(())
-    })
+    })?;
+    Ok(())
 }
 /// Append a new blank slide at the end of the presentation.
 pub fn append_slide(session_id: &str, task_id: &str, file_id: &str) -> Result<(), String> {
