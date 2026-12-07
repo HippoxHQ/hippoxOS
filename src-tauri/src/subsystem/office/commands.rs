@@ -140,6 +140,80 @@ pub fn cmd_office_word_set_paragraph_alignment(
     debug!("cmd_office_word_set_paragraph_alignment - DONE: {:?}", result);
     result
 }
+/// Set the run formatting of the paragraph at the given block index.
+#[tauri::command]
+pub fn cmd_office_word_set_run_formatting(
+    session_id: String,
+    task_id: String,
+    file_id: String,
+    index: usize,
+    bold: Option<bool>,
+    italic: Option<bool>,
+    underline: Option<bool>,
+    strike: Option<bool>,
+    font_family: Option<String>,
+    size: Option<u32>,
+    color: Option<String>,
+    highlight: Option<String>,
+    superscript: Option<bool>,
+    subscript: Option<bool>,
+) -> Result<(), String> {
+    debug!("cmd_office_word_set_run_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
+    let result = crate::subsystem::word::set_run_formatting(
+        &session_id,
+        &task_id,
+        &file_id,
+        index,
+        bold,
+        italic,
+        underline,
+        strike,
+        font_family,
+        size,
+        color,
+        highlight,
+        superscript,
+        subscript,
+    );
+    debug!("cmd_office_word_set_run_formatting - DONE: {:?}", result);
+    result
+}
+/// Set the paragraph formatting of the paragraph at the given block index.
+#[tauri::command]
+pub fn cmd_office_word_set_paragraph_formatting(
+    session_id: String,
+    task_id: String,
+    file_id: String,
+    index: usize,
+    indent_left: Option<i32>,
+    indent_right: Option<i32>,
+    indent_first_line: Option<i32>,
+    spacing_before: Option<i32>,
+    spacing_after: Option<i32>,
+    line_spacing: Option<i32>,
+    line_spacing_rule: Option<f_word::FLineSpacingRule>,
+    style_id: Option<String>,
+    outline_level: Option<u32>,
+) -> Result<(), String> {
+    debug!("cmd_office_word_set_paragraph_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
+    let result = crate::subsystem::word::set_paragraph_formatting(
+        &session_id,
+        &task_id,
+        &file_id,
+        index,
+        indent_left,
+        indent_right,
+        indent_first_line,
+        spacing_before,
+        spacing_after,
+        line_spacing,
+        line_spacing_rule,
+        style_id,
+        outline_level,
+    );
+    debug!("cmd_office_word_set_paragraph_formatting - DONE: {:?}", result);
+    result
+}
 /// Append a table at the end of the Word document body.
 #[tauri::command]
 pub fn cmd_office_word_append_table(session_id: String, task_id: String, file_id: String, rows: Vec<Vec<String>>) -> Result<(), String> {

@@ -1310,6 +1310,8 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_office_tex_append_math,
         subsystem::cmd_office_tex_set_document_class,
         subsystem::cmd_office_tex_set_body_content,
+        subsystem::cmd_office_word_set_run_formatting,
+        subsystem::cmd_office_word_set_paragraph_formatting,
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]

@@ -1,5 +1,7 @@
 /** Paragraph alignment values. */
 export type ParagraphAlignment = "left" | "center" | "right" | "justify";
+/** Page orientation. */
+export type PageOrientation = "portrait" | "landscape";
 /** A single run of text with uniform formatting. */
 export interface WordRun {
     id: string;
@@ -40,49 +42,84 @@ export interface WordTableBlock {
 }
 /** Union of all block types. */
 export type WordBlock = WordParagraphBlock | WordTableBlock;
+/** Page setup settings. */
+export interface WordPageSetup {
+    marginTop: number;
+    marginBottom: number;
+    marginLeft: number;
+    marginRight: number;
+    orientation: PageOrientation;
+    paperSize: string;
+}
 /** Current selection state in the editor. */
 export interface WordSelectionState {
-    /** The block id where the selection starts. */
     anchorBlockId: string | null;
-    /** The block id where the selection ends. */
     focusBlockId: string | null;
-    /** Offset within the anchor block's text. */
     anchorOffset: number;
-    /** Offset within the focus block's text. */
     focusOffset: number;
-    /** Whether there is a non-collapsed text selection. */
     hasSelection: boolean;
-    /** The currently selected text content. */
     selectedText: string;
-    /** The block id of the paragraph the cursor is currently in. */
     currentBlockId: string | null;
-    /** The run id the cursor is currently in. */
     currentRunId: string | null;
 }
 /** Current editor state for a Word file. */
 export interface OfficeWordFileState {
-    /** All blocks in the document. */
     blocks: WordBlock[];
-    /** Current selection state. */
     selection: WordSelectionState;
-    /** Whether the document has unsaved changes. */
     dirty: boolean;
-    /** Current zoom level. */
     zoom: number;
-    /** Current page number (1-based). */
     currentPage: number;
-    /** Total page count. */
     totalPages: number;
-    /** Word count. */
     wordCount: number;
-    /** Character count. */
     charCount: number;
-    /** Whether undo is available. */
     canUndo: boolean;
-    /** Whether redo is available. */
     canRedo: boolean;
-    /** Currently active ribbon tab. */
     activeTab: string;
+    pageSetup: WordPageSetup;
+    /** Current text color for toolbar display. */
+    currentColor: string;
+    /** Current highlight color for toolbar display. */
+    currentHighlight: string;
+    /** Current font family for toolbar display. */
+    currentFontFamily: string;
+    /** Current font size for toolbar display. */
+    currentFontSize: number;
+    /** Current alignment for toolbar display. */
+    currentAlignment: ParagraphAlignment;
+    /** Current bold state. */
+    currentBold: boolean;
+    /** Current italic state. */
+    currentItalic: boolean;
+    /** Current underline state. */
+    currentUnderline: boolean;
+    /** Current strikethrough state. */
+    currentStrikethrough: boolean;
+    /** Current superscript state. */
+    currentSuperscript: boolean;
+    /** Current subscript state. */
+    currentSubscript: boolean;
+    /** Current line spacing. */
+    currentLineSpacing: number;
+    /** Current line spacing rule. */
+    currentLineSpacingRule: "auto" | "exact" | "atLeast";
+    /** Current spacing before paragraph. */
+    currentSpacingBefore: number;
+    /** Current spacing after paragraph. */
+    currentSpacingAfter: number;
+    /** Current indent left. */
+    currentIndentLeft: number;
+    /** Current indent right. */
+    currentIndentRight: number;
+    /** Current first line indent. */
+    currentIndentFirstLine: number;
+    /** Current style id. */
+    currentStyleId: string | null;
+    /** Current outline level. */
+    currentOutlineLevel: number | null;
+    /** Whether the current block has bullet list. */
+    currentBulletList: boolean;
+    /** Whether the current block has number list. */
+    currentNumberList: boolean;
 }
 /** Generate a unique id. */
 function genId(): string {
@@ -145,6 +182,17 @@ function createDefaultSelection(): WordSelectionState {
         currentRunId: null,
     };
 }
+/** Default page setup factory. */
+function createDefaultPageSetup(): WordPageSetup {
+    return {
+        marginTop: 72,
+        marginBottom: 72,
+        marginLeft: 72,
+        marginRight: 72,
+        orientation: "portrait",
+        paperSize: "A4",
+    };
+}
 /** Default state factory. */
 function createDefaultState(): OfficeWordFileState {
     return {
@@ -159,6 +207,29 @@ function createDefaultState(): OfficeWordFileState {
         canUndo: false,
         canRedo: false,
         activeTab: "home",
+        pageSetup: createDefaultPageSetup(),
+        currentColor: "#222222",
+        currentHighlight: "",
+        currentFontFamily: "SimSun",
+        currentFontSize: 14,
+        currentAlignment: "left",
+        currentBold: false,
+        currentItalic: false,
+        currentUnderline: false,
+        currentStrikethrough: false,
+        currentSuperscript: false,
+        currentSubscript: false,
+        currentLineSpacing: 1.5,
+        currentLineSpacingRule: "auto",
+        currentSpacingBefore: 0,
+        currentSpacingAfter: 0,
+        currentIndentLeft: 0,
+        currentIndentRight: 0,
+        currentIndentFirstLine: 0,
+        currentStyleId: null,
+        currentOutlineLevel: null,
+        currentBulletList: false,
+        currentNumberList: false,
     };
 }
 /** Get the plain text of a paragraph block. */
@@ -242,6 +313,38 @@ export function setActiveTab(tab: string): void {
 /** Set the current selection state. */
 export function setSelection(selection: Partial<WordSelectionState>): void {
     setState({ selection: { ...currentState.selection, ...selection } });
+    updateCurrentFormattingFromBlock();
+}
+/** Update current formatting states from the current block. */
+function updateCurrentFormattingFromBlock(): void {
+    const currentBlock = getCurrentBlock();
+    if (currentBlock?.type === "paragraph" && currentBlock.runs.length > 0) {
+        const firstRun = currentBlock.runs[0];
+        setState({
+            currentColor: firstRun.color,
+            currentHighlight: firstRun.highlight,
+            currentFontFamily: firstRun.fontFamily,
+            currentFontSize: firstRun.fontSize,
+            currentAlignment: currentBlock.alignment,
+            currentBold: firstRun.bold,
+            currentItalic: firstRun.italic,
+            currentUnderline: firstRun.underline,
+            currentStrikethrough: firstRun.strikethrough,
+            currentSuperscript: firstRun.superscript,
+            currentSubscript: firstRun.subscript,
+            currentLineSpacing: currentBlock.lineSpacing,
+            currentLineSpacingRule: currentBlock.lineSpacingRule,
+            currentSpacingBefore: currentBlock.spacingBefore,
+            currentSpacingAfter: currentBlock.spacingAfter,
+            currentIndentLeft: currentBlock.indentLeft,
+            currentIndentRight: currentBlock.indentRight,
+            currentIndentFirstLine: currentBlock.indentFirstLine,
+            currentStyleId: currentBlock.styleId,
+            currentOutlineLevel: currentBlock.outlineLevel,
+            currentBulletList: currentBlock.numbering !== null && currentBlock.numbering.numId === 1,
+            currentNumberList: currentBlock.numbering !== null && currentBlock.numbering.numId === 2,
+        });
+    }
 }
 /** Set the current block list. */
 export function setBlocks(blocks: WordBlock[]): void {
@@ -266,6 +369,42 @@ export function setStats(stats: { currentPage: number; totalPages: number; wordC
         currentState.charCount !== charCount
     ) {
         setState({ currentPage, totalPages, wordCount, charCount });
+    }
+}
+/** Set page setup. */
+export function setPageSetup(pageSetup: Partial<WordPageSetup>): void {
+    setState({ pageSetup: { ...currentState.pageSetup, ...pageSetup }, dirty: true });
+}
+/** Update current formatting states after applying formatting. */
+function updateCurrentFormatting(patch: Partial<WordRun> | Partial<WordParagraphBlock>): void {
+    const updates: Partial<OfficeWordFileState> = {};
+    if ("color" in patch) updates.currentColor = patch.color as string;
+    if ("highlight" in patch) updates.currentHighlight = patch.highlight as string;
+    if ("fontFamily" in patch) updates.currentFontFamily = patch.fontFamily as string;
+    if ("fontSize" in patch) updates.currentFontSize = patch.fontSize as number;
+    if ("alignment" in patch) updates.currentAlignment = patch.alignment as ParagraphAlignment;
+    if ("bold" in patch) updates.currentBold = patch.bold as boolean;
+    if ("italic" in patch) updates.currentItalic = patch.italic as boolean;
+    if ("underline" in patch) updates.currentUnderline = patch.underline as boolean;
+    if ("strikethrough" in patch) updates.currentStrikethrough = patch.strikethrough as boolean;
+    if ("superscript" in patch) updates.currentSuperscript = patch.superscript as boolean;
+    if ("subscript" in patch) updates.currentSubscript = patch.subscript as boolean;
+    if ("lineSpacing" in patch) updates.currentLineSpacing = patch.lineSpacing as number;
+    if ("lineSpacingRule" in patch) updates.currentLineSpacingRule = patch.lineSpacingRule as "auto" | "exact" | "atLeast";
+    if ("spacingBefore" in patch) updates.currentSpacingBefore = patch.spacingBefore as number;
+    if ("spacingAfter" in patch) updates.currentSpacingAfter = patch.spacingAfter as number;
+    if ("indentLeft" in patch) updates.currentIndentLeft = patch.indentLeft as number;
+    if ("indentRight" in patch) updates.currentIndentRight = patch.indentRight as number;
+    if ("indentFirstLine" in patch) updates.currentIndentFirstLine = patch.indentFirstLine as number;
+    if ("styleId" in patch) updates.currentStyleId = patch.styleId as string | null;
+    if ("outlineLevel" in patch) updates.currentOutlineLevel = patch.outlineLevel as number | null;
+    if ("numbering" in patch) {
+        const num = patch.numbering as { level: number; numId: number } | null;
+        updates.currentBulletList = num !== null && num.numId === 1;
+        updates.currentNumberList = num !== null && num.numId === 2;
+    }
+    if (Object.keys(updates).length > 0) {
+        setState(updates);
     }
 }
 /** Perform undo. */
@@ -316,29 +455,33 @@ export function applyRunFormatting(patch: Partial<WordRun>): void {
     const selectedBlocks = getSelectedBlocks();
     if (selectedBlocks.length === 0) return;
     pushUndo();
-    const newBlocks = currentState.blocks.map((block) => {
+    const newBlocks: WordBlock[] = currentState.blocks.map((block) => {
         if (block.type !== "paragraph") return block;
         const isSelected = selectedBlocks.some((sb) => sb.id === block.id);
         if (!isSelected) return block;
-        return {
+        const updatedBlock: WordParagraphBlock = {
             ...block,
             runs: block.runs.map((run) => ({ ...run, ...patch })),
         };
+        return updatedBlock;
     });
     setState({ blocks: newBlocks, dirty: true });
+    updateCurrentFormatting(patch);
 }
 /** Apply a paragraph formatting patch to the currently selected blocks. */
 export function applyParagraphFormatting(patch: Partial<WordParagraphBlock>): void {
     const selectedBlocks = getSelectedBlocks();
     if (selectedBlocks.length === 0) return;
     pushUndo();
-    const newBlocks = currentState.blocks.map((block) => {
+    const newBlocks: WordBlock[] = currentState.blocks.map((block) => {
         if (block.type !== "paragraph") return block;
         const isSelected = selectedBlocks.some((sb) => sb.id === block.id);
         if (!isSelected) return block;
-        return { ...block, ...patch };
+        const updatedBlock: WordParagraphBlock = { ...block, ...patch };
+        return updatedBlock;
     });
     setState({ blocks: newBlocks, dirty: true });
+    updateCurrentFormatting(patch);
 }
 /** Toggle bold on the current selection. */
 export function toggleBold(): void {
@@ -408,13 +551,125 @@ export function setColor(color: string): void {
 export function setHighlight(highlight: string): void {
     applyRunFormatting({ highlight });
 }
+/** Set line spacing on the current selection. */
+export function setLineSpacing(lineSpacing: number, lineSpacingRule: "auto" | "exact" | "atLeast" = "auto"): void {
+    applyParagraphFormatting({ lineSpacing, lineSpacingRule });
+}
+/** Set spacing before on the current selection. */
+export function setSpacingBefore(spacingBefore: number): void {
+    applyParagraphFormatting({ spacingBefore });
+}
+/** Set spacing after on the current selection. */
+export function setSpacingAfter(spacingAfter: number): void {
+    applyParagraphFormatting({ spacingAfter });
+}
+/** Set indent left on the current selection. */
+export function setIndentLeft(indentLeft: number): void {
+    applyParagraphFormatting({ indentLeft });
+}
+/** Set indent right on the current selection. */
+export function setIndentRight(indentRight: number): void {
+    applyParagraphFormatting({ indentRight });
+}
+/** Set first line indent on the current selection. */
+export function setIndentFirstLine(indentFirstLine: number): void {
+    applyParagraphFormatting({ indentFirstLine });
+}
+/** Set style on the current selection. */
+export function setStyleId(styleId: string | null): void {
+    applyParagraphFormatting({ styleId });
+}
+/** Set outline level on the current selection. */
+export function setOutlineLevel(outlineLevel: number | null): void {
+    applyParagraphFormatting({ outlineLevel });
+}
+/** Set bullet list on the current selection. */
+export function setBulletList(enabled: boolean): void {
+    if (enabled) {
+        applyParagraphFormatting({ numbering: { level: 0, numId: 1 } });
+    } else {
+        applyParagraphFormatting({ numbering: null });
+    }
+}
+/** Set number list on the current selection. */
+export function setNumberList(enabled: boolean): void {
+    if (enabled) {
+        applyParagraphFormatting({ numbering: { level: 0, numId: 2 } });
+    } else {
+        applyParagraphFormatting({ numbering: null });
+    }
+}
+/** Clear formatting on the current selection. */
+export function clearFormatting(): void {
+    const selectedBlocks = getSelectedBlocks();
+    if (selectedBlocks.length === 0) return;
+    pushUndo();
+    const defaultRun = createRun();
+    const newBlocks: WordBlock[] = currentState.blocks.map((block) => {
+        if (block.type !== "paragraph") return block;
+        const isSelected = selectedBlocks.some((sb) => sb.id === block.id);
+        if (!isSelected) return block;
+        const updatedBlock: WordParagraphBlock = {
+            ...block,
+            runs: block.runs.map((run) => ({
+                ...run,
+                bold: false,
+                italic: false,
+                underline: false,
+                strikethrough: false,
+                fontFamily: defaultRun.fontFamily,
+                fontSize: defaultRun.fontSize,
+                color: defaultRun.color,
+                highlight: "",
+                superscript: false,
+                subscript: false,
+            })),
+            alignment: "left",
+            indentLeft: 0,
+            indentRight: 0,
+            indentFirstLine: 0,
+            spacingBefore: 0,
+            spacingAfter: 0,
+            lineSpacing: 1.5,
+            lineSpacingRule: "auto",
+            styleId: null,
+            outlineLevel: null,
+            numbering: null,
+        };
+        return updatedBlock;
+    });
+    setState({ blocks: newBlocks, dirty: true });
+    updateCurrentFormatting({
+        bold: false,
+        italic: false,
+        underline: false,
+        strikethrough: false,
+        fontFamily: defaultRun.fontFamily,
+        fontSize: defaultRun.fontSize,
+        color: defaultRun.color,
+        highlight: "",
+        superscript: false,
+        subscript: false,
+        alignment: "left",
+        indentLeft: 0,
+        indentRight: 0,
+        indentFirstLine: 0,
+        spacingBefore: 0,
+        spacingAfter: 0,
+        lineSpacing: 1.5,
+        lineSpacingRule: "auto",
+        styleId: null,
+        outlineLevel: null,
+        numbering: null,
+    });
+}
 /** Insert a new paragraph after the current block. */
 export function insertParagraph(): void {
     pushUndo();
     const newBlock = createParagraphBlock();
     const currentId = currentState.selection.currentBlockId;
     const idx = currentId ? currentState.blocks.findIndex((b) => b.id === currentId) : -1;
-    const newBlocks = [...currentState.blocks];
+    const newBlocks: WordBlock[] = [...currentState.blocks];
     if (idx >= 0) {
         newBlocks.splice(idx + 1, 0, newBlock);
     } else {
@@ -442,7 +697,7 @@ export function insertTable(rows: number = 3, cols: number = 3): void {
     const newBlock = createTableBlock(rows, cols);
     const currentId = currentState.selection.currentBlockId;
     const idx = currentId ? currentState.blocks.findIndex((b) => b.id === currentId) : -1;
-    const newBlocks = [...currentState.blocks];
+    const newBlocks: WordBlock[] = [...currentState.blocks];
     if (idx >= 0) {
         newBlocks.splice(idx + 1, 0, newBlock);
     } else {
@@ -469,7 +724,7 @@ export function insertImage(): void {
     pushUndo();
     const newBlock = createParagraphBlock();
     newBlock.runs[0].text = "[Image]";
-    const newBlocks = [...currentState.blocks, newBlock];
+    const newBlocks: WordBlock[] = [...currentState.blocks, newBlock];
     setState({ blocks: newBlocks, dirty: true });
 }
 /** Insert a link placeholder. */
@@ -478,7 +733,7 @@ export function insertLink(): void {
     const newBlock = createParagraphBlock();
     newBlock.runs[0].text = "[Link]";
     newBlock.runs[0].underline = true;
-    const newBlocks = [...currentState.blocks, newBlock];
+    const newBlocks: WordBlock[] = [...currentState.blocks, newBlock];
     setState({ blocks: newBlocks, dirty: true });
 }
 /** Delete the current block. */
@@ -486,7 +741,7 @@ export function deleteCurrentBlock(): void {
     const currentId = currentState.selection.currentBlockId;
     if (!currentId) return;
     pushUndo();
-    const newBlocks = currentState.blocks.filter((b) => b.id !== currentId);
+    const newBlocks: WordBlock[] = currentState.blocks.filter((b) => b.id !== currentId);
     if (newBlocks.length === 0) {
         newBlocks.push(createParagraphBlock());
     }
@@ -510,23 +765,25 @@ export function deleteCurrentBlock(): void {
 /** Update the text of a specific paragraph block. */
 export function updateParagraphText(blockId: string, text: string): void {
     pushUndo();
-    const newBlocks = currentState.blocks.map((block) => {
+    const newBlocks: WordBlock[] = currentState.blocks.map((block) => {
         if (block.type !== "paragraph" || block.id !== blockId) return block;
         const existingProps = block.runs[0] ?? createRun();
-        return {
+        const updatedBlock: WordParagraphBlock = {
             ...block,
             runs: [{ ...existingProps, id: existingProps.id, text }],
         };
+        return updatedBlock;
     });
     setState({ blocks: newBlocks, dirty: true });
 }
 /** Update a table cell. */
 export function updateTableCell(blockId: string, rowIdx: number, colIdx: number, value: string): void {
     pushUndo();
-    const newBlocks = currentState.blocks.map((block) => {
+    const newBlocks: WordBlock[] = currentState.blocks.map((block) => {
         if (block.type !== "table" || block.id !== blockId) return block;
         const newRows = block.rows.map((r, ri) => r.map((c, ci) => (ri === rowIdx && ci === colIdx ? value : c)));
-        return { ...block, rows: newRows };
+        const updatedBlock: WordTableBlock = { ...block, rows: newRows };
+        return updatedBlock;
     });
     setState({ blocks: newBlocks, dirty: true });
 }

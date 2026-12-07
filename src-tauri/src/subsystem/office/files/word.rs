@@ -1,6 +1,9 @@
 //! Word document operations: contract layer over the f_word engine.
 use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
-use f_word::{FBlock, FBody, FParagraph, FParagraphAlignment, FParagraphProperties, FRun, FRunProperties, FTable, FTableCell, FTableRow, FWord};
+use f_word::{
+    FBlock, FBody, FLineSpacingRule, FParagraph, FParagraphAlignment, FParagraphProperties, FRun, FRunProperties, FTable, FTableCell, FTableRow,
+    FWord,
+};
 use log::debug;
 /// Get the Word document data of a file inside a task.
 pub fn get_word_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FWord, String> {
@@ -82,6 +85,125 @@ pub fn set_paragraph_alignment(session_id: &str, task_id: &str, file_id: &str, i
     match &mut word.body.blocks[index] {
         FBlock::Paragraph(p) => {
             p.properties.alignment = alignment;
+        }
+        _ => return Err(format!("Block at index {} is not a paragraph", index)),
+    }
+    save_word_data(session_id, task_id, file_id, word)
+}
+/// Set the run formatting of the paragraph at the given block index.
+pub fn set_run_formatting(
+    session_id: &str,
+    task_id: &str,
+    file_id: &str,
+    index: usize,
+    bold: Option<bool>,
+    italic: Option<bool>,
+    underline: Option<bool>,
+    strike: Option<bool>,
+    font_family: Option<String>,
+    size: Option<u32>,
+    color: Option<String>,
+    highlight: Option<String>,
+    superscript: Option<bool>,
+    subscript: Option<bool>,
+) -> Result<(), String> {
+    debug!("set_run_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
+    let mut word = get_word_data(session_id, task_id, file_id)?;
+    if index >= word.body.blocks.len() {
+        return Err(format!("Block index out of range: {}", index));
+    }
+    match &mut word.body.blocks[index] {
+        FBlock::Paragraph(p) => {
+            if p.runs.is_empty() {
+                p.runs.push(FRun { text: String::new(), properties: FRunProperties::default(), raw_xml: None });
+            }
+            for run in &mut p.runs {
+                if let Some(ref v) = bold {
+                    run.properties.bold = Some(*v);
+                }
+                if let Some(ref v) = italic {
+                    run.properties.italic = Some(*v);
+                }
+                if let Some(ref v) = underline {
+                    run.properties.underline = Some(*v);
+                }
+                if let Some(ref v) = strike {
+                    run.properties.strike = Some(*v);
+                }
+                if let Some(ref v) = font_family {
+                    run.properties.font_family = Some(v.clone());
+                }
+                if let Some(ref v) = size {
+                    run.properties.size = Some(*v);
+                }
+                if let Some(ref v) = color {
+                    run.properties.color = Some(v.clone());
+                }
+                if let Some(ref v) = highlight {
+                    run.properties.highlight = Some(v.clone());
+                }
+                if let Some(ref v) = superscript {
+                    run.properties.vert_align = if *v { Some(f_word::FVerticalAlign::Superscript) } else { Some(f_word::FVerticalAlign::Baseline) };
+                }
+                if let Some(ref v) = subscript {
+                    run.properties.vert_align = if *v { Some(f_word::FVerticalAlign::Subscript) } else { Some(f_word::FVerticalAlign::Baseline) };
+                }
+            }
+        }
+        _ => return Err(format!("Block at index {} is not a paragraph", index)),
+    }
+    save_word_data(session_id, task_id, file_id, word)
+}
+/// Set the paragraph formatting of the paragraph at the given block index.
+pub fn set_paragraph_formatting(
+    session_id: &str,
+    task_id: &str,
+    file_id: &str,
+    index: usize,
+    indent_left: Option<i32>,
+    indent_right: Option<i32>,
+    indent_first_line: Option<i32>,
+    spacing_before: Option<i32>,
+    spacing_after: Option<i32>,
+    line_spacing: Option<i32>,
+    line_spacing_rule: Option<FLineSpacingRule>,
+    style_id: Option<String>,
+    outline_level: Option<u32>,
+) -> Result<(), String> {
+    debug!("set_paragraph_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
+    let mut word = get_word_data(session_id, task_id, file_id)?;
+    if index >= word.body.blocks.len() {
+        return Err(format!("Block index out of range: {}", index));
+    }
+    match &mut word.body.blocks[index] {
+        FBlock::Paragraph(p) => {
+            if let Some(ref v) = indent_left {
+                p.properties.indent_left = Some(*v);
+            }
+            if let Some(ref v) = indent_right {
+                p.properties.indent_right = Some(*v);
+            }
+            if let Some(ref v) = indent_first_line {
+                p.properties.indent_first_line = Some(*v);
+            }
+            if let Some(ref v) = spacing_before {
+                p.properties.spacing_before = Some(*v);
+            }
+            if let Some(ref v) = spacing_after {
+                p.properties.spacing_after = Some(*v);
+            }
+            if let Some(ref v) = line_spacing {
+                p.properties.line_spacing = Some(*v);
+            }
+            if let Some(ref v) = line_spacing_rule {
+                p.properties.line_spacing_rule = Some(*v);
+            }
+            if let Some(ref v) = style_id {
+                p.properties.style_id = Some(v.clone());
+            }
+            if let Some(ref v) = outline_level {
+                p.properties.outline_level = Some(*v);
+            }
         }
         _ => return Err(format!("Block at index {} is not a paragraph", index)),
     }

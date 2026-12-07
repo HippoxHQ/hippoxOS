@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { FilePlus, LayoutTemplate, Type, Table, File, Square, Palette, Workflow, Smile, Image as ImageIcon, Camera, Shapes, ChartBar, Brain, Sigma, Link, MessageSquare, Paperclip, Bookmark, Package, TextQuote } from "lucide-react";
-import { insertTable, insertImage, insertLink } from "../../OfficeWordFileState";
 import { RibbonDropdownItem, RibbonDropdown } from "../../../../components/RibbonDropdown";
 import { RibbonMenuButton } from "../../../../components/RibbonMenuButton";
+import { dispatchOfficeWordEvent, OFFICE_WORD_EVENTS } from "../../../../../OfficeWindowEventManager";
 export interface WordInsertTabProps {
   isZh: boolean;
 }
@@ -21,6 +21,22 @@ const WordInsertTab: React.FC<WordInsertTabProps> = ({ isZh }) => {
     setOpenDropdown(id);
     setDropdownPos({ x: rect.left, y: rect.bottom + 4 });
     setDropdownItems(items);
+  };
+  /** Dispatch insert paragraph event. */
+  const handleInsertParagraph = () => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.INSERT_PARAGRAPH);
+  };
+  /** Dispatch insert table event. */
+  const handleInsertTable = () => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.INSERT_TABLE);
+  };
+  /** Dispatch insert image event. */
+  const handleInsertImage = () => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.INSERT_IMAGE);
+  };
+  /** Dispatch insert link event. */
+  const handleInsertLink = () => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.INSERT_LINK);
   };
   return (
     <>
@@ -53,7 +69,7 @@ const WordInsertTab: React.FC<WordInsertTabProps> = ({ isZh }) => {
         <RibbonMenuButton
           icon={<Table size={18} />}
           label={isZh ? "表格" : "Table"}
-          onClick={(rect) => handleOpenDropdown("table", rect, [{ label: isZh ? "插入表格" : "Insert Table", onClick: () => insertTable() }, { label: isZh ? "绘制表格" : "Draw Table" }, { label: isZh ? "快速表格" : "Quick Table" }])}
+          onClick={(rect) => handleOpenDropdown("table", rect, [{ label: isZh ? "插入表格" : "Insert Table", onClick: handleInsertTable }, { label: isZh ? "绘制表格" : "Draw Table" }, { label: isZh ? "快速表格" : "Quick Table" }])}
           dropdownOpen={openDropdown === "table"}
         />
         <RibbonMenuButton icon={<File size={18} />} label={isZh ? "文档" : "Doc"} onClick={() => {}} />
@@ -97,7 +113,7 @@ const WordInsertTab: React.FC<WordInsertTabProps> = ({ isZh }) => {
         <RibbonMenuButton
           icon={<ImageIcon size={18} />}
           label={isZh ? "图片" : "Image"}
-          onClick={(rect) => handleOpenDropdown("image", rect, [{ label: isZh ? "本地图片" : "Local Image", onClick: insertImage }, { label: isZh ? "在线图片" : "Online Image" }, { label: isZh ? "从剪贴板" : "From Clipboard" }])}
+          onClick={(rect) => handleOpenDropdown("image", rect, [{ label: isZh ? "本地图片" : "Local Image", onClick: handleInsertImage }, { label: isZh ? "在线图片" : "Online Image" }, { label: isZh ? "从剪贴板" : "From Clipboard" }])}
           dropdownOpen={openDropdown === "image"}
         />
         <RibbonMenuButton icon={<Camera size={18} />} label={isZh ? "截屏" : "Capture"} onClick={(rect) => handleOpenDropdown("capture", rect, [{ label: isZh ? "屏幕截图" : "Screen Capture" }, { label: isZh ? "截取窗口" : "Window Capture" }])} dropdownOpen={openDropdown === "capture"} />
@@ -132,7 +148,7 @@ const WordInsertTab: React.FC<WordInsertTabProps> = ({ isZh }) => {
         <RibbonMenuButton
           icon={<Link size={18} />}
           label={isZh ? "超链接" : "Link"}
-          onClick={(rect) => handleOpenDropdown("link", rect, [{ label: isZh ? "链接到文件" : "Link to File", onClick: insertLink }, { label: isZh ? "链接到网址" : "Link to URL" }, { label: isZh ? "本文档位置" : "Place in This Document" }])}
+          onClick={(rect) => handleOpenDropdown("link", rect, [{ label: isZh ? "链接到文件" : "Link to File", onClick: handleInsertLink }, { label: isZh ? "链接到网址" : "Link to URL" }, { label: isZh ? "本文档位置" : "Place in This Document" }])}
           dropdownOpen={openDropdown === "link"}
         />
         <RibbonMenuButton
