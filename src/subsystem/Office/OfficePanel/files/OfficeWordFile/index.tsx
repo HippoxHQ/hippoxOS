@@ -23,14 +23,11 @@ export interface OfficeWordFileProps {
   className?: string;
   style?: React.CSSProperties;
 }
-/** Ribbon tab ids for the Word toolbar. */
-type WordTab = "home" | "insert" | "layout" | "review" | "view";
 /**
  * Word-like document editor panel.
  */
 const OfficeWordFile: React.FC<OfficeWordFileProps> = ({ fileName = "Document.docx", t = (key: string) => key, language = "en", sessionId: propSessionId, className, style }) => {
   const isZh = language === "zh" || t("i18n") === "zh";
-  const [activeTab, setActiveTab] = useState<WordTab>("home");
   const [dirty, setDirty] = useState(false);
   const [stats, setStats] = useState({ page: 1, totalPages: 1, wordCount: 0, charCount: 0 });
   const [zoom, setZoom] = useState(100);
@@ -39,24 +36,9 @@ const OfficeWordFile: React.FC<OfficeWordFileProps> = ({ fileName = "Document.do
   const sessionId = propSessionId || "";
   const taskId = officeEditorStateManager.getCurrentTaskId() || "";
   const fileId = officeEditorStateManager.getCurrentFileId() || "";
-  const tabs: { id: WordTab; label: string }[] = [
-    { id: "home", label: isZh ? "开始" : "Home" },
-    { id: "insert", label: isZh ? "插入" : "Insert" },
-    { id: "layout", label: isZh ? "页面布局" : "Layout" },
-    { id: "review", label: isZh ? "审阅" : "Review" },
-    { id: "view", label: isZh ? "视图" : "View" },
-  ];
-  /** Handle stats update from editor. */
-  const handleStatsChange = useCallback((s: { page: number; totalPages: number; wordCount: number; charCount: number }) => {
-    setStats(s);
-  }, []);
   /** Handle zoom change. */
   const handleZoomChange = useCallback((newZoom: number) => {
     setZoom(newZoom);
-  }, []);
-  /** Toggle fullscreen for content area only. */
-  const handleToggleFullscreen = useCallback(() => {
-    setIsFullscreen((v) => !v);
   }, []);
   /** Setup shortcuts. */
   useWordShortcuts({
@@ -113,7 +95,6 @@ const OfficeWordFile: React.FC<OfficeWordFileProps> = ({ fileName = "Document.do
     >
       {!isFullscreen && (
         <>
-          {/* Title bar */}
           <div
             style={{
               height: "28px",
@@ -133,44 +114,11 @@ const OfficeWordFile: React.FC<OfficeWordFileProps> = ({ fileName = "Document.do
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fileName}</span>
             <span style={{ marginLeft: "auto", fontSize: "10px", color: dirty ? "var(--accent-color)" : "var(--text-tertiary)" }}>{dirty ? (isZh ? "未保存" : "Unsaved") : isZh ? "已保存" : "Saved"}</span>
           </div>
-          {/* Ribbon tabs */}
-          <div style={{ display: "flex", alignItems: "center", height: "28px", minHeight: "28px", background: "var(--bg-secondary)", borderBottom: "1px solid var(--border-color)", padding: "0 6px", gap: "2px", flexShrink: 0 }}>
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  height: "24px",
-                  padding: "0 10px",
-                  fontSize: "11px",
-                  borderRadius: "3px",
-                  border: "none",
-                  background: activeTab === tab.id ? "var(--hover-bg)" : "transparent",
-                  color: activeTab === tab.id ? "var(--accent-color)" : "var(--text-secondary)",
-                  cursor: "pointer",
-                  fontWeight: activeTab === tab.id ? 600 : 400,
-                }}
-                onMouseEnter={(e) => {
-                  if (activeTab !== tab.id) e.currentTarget.style.background = "var(--hover-bg)";
-                }}
-                onMouseLeave={(e) => {
-                  if (activeTab !== tab.id) e.currentTarget.style.background = "transparent";
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          {/* Toolbar */}
           <WordToolbar isZh={isZh} />
-          {/* Ruler */}
           <WordRuler pageWidth={620} marginLeft={72} marginRight={72} />
         </>
       )}
-      {/* Editor */}
       <WordEditor sessionId={sessionId} taskId={taskId} fileId={fileId} isZh={isZh} />
-      {/* Status bar */}
       <WordStatusBar isZh={isZh} />
     </div>
   );

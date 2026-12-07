@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, FileSpreadsheet, FileImage, Presentation, Trash2, Upload, ChevronRight } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { officeFileCommands } from "../../../../../command/Office/File";
@@ -43,6 +43,9 @@ function FileKindIcon({ kind }: { kind: OfficeFileKind }) {
  */
 const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId, taskId, x, y, isZh, onClose, onRefresh, onDeleteTask }) => {
   const [cascadeOpen, setCascadeOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const cascadeRef = useRef<HTMLDivElement>(null);
+  const cascadeTimeoutRef = useRef<number | null>(null);
   /** Close the menu on outside click or resize. */
   useEffect(() => {
     const close = () => onClose();
@@ -53,6 +56,53 @@ const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId
       window.removeEventListener("resize", close);
     };
   }, [onClose]);
+  /** Clear cascade close timeout. */
+  const clearCascadeTimeout = useCallback(() => {
+    if (cascadeTimeoutRef.current) {
+      clearTimeout(cascadeTimeoutRef.current);
+      cascadeTimeoutRef.current = null;
+    }
+  }, []);
+  /** Open cascade menu. */
+  const openCascade = useCallback(() => {
+    clearCascadeTimeout();
+    setCascadeOpen(true);
+  }, [clearCascadeTimeout]);
+  /** Close cascade menu with delay. */
+  const closeCascade = useCallback(() => {
+    clearCascadeTimeout();
+    cascadeTimeoutRef.current = window.setTimeout(() => {
+      setCascadeOpen(false);
+    }, 150);
+  }, [clearCascadeTimeout]);
+  /** Handle mouse enter on create empty file item. */
+  const handleCreateItemMouseEnter = useCallback(() => {
+    openCascade();
+  }, [openCascade]);
+  /** Handle mouse leave on create empty file item. */
+  const handleCreateItemMouseLeave = useCallback(() => {
+    closeCascade();
+  }, [closeCascade]);
+  /** Handle mouse enter on cascade menu. */
+  const handleCascadeMouseEnter = useCallback(() => {
+    clearCascadeTimeout();
+  }, [clearCascadeTimeout]);
+  /** Handle mouse leave on cascade menu. */
+  const handleCascadeMouseLeave = useCallback(() => {
+    closeCascade();
+  }, [closeCascade]);
+  /** Handle mouse leave on main menu. */
+  const handleMenuMouseLeave = useCallback(() => {
+    closeCascade();
+  }, [closeCascade]);
+  /** Cleanup timeout on unmount. */
+  useEffect(() => {
+    return () => {
+      if (cascadeTimeoutRef.current) {
+        clearTimeout(cascadeTimeoutRef.current);
+      }
+    };
+  }, []);
   const handleCreateEmptyFile = useCallback(
     async (kind: OfficeFileKind) => {
       onClose();
@@ -110,7 +160,9 @@ const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId
   return (
     <>
       <div
+        ref={menuRef}
         onMouseDown={(e) => e.stopPropagation()}
+        onMouseLeave={handleMenuMouseLeave}
         style={{
           position: "fixed",
           left: x,
@@ -137,10 +189,8 @@ const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId
             gap: "6px",
             borderRadius: "4px",
           }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = "var(--hover-bg)";
-            setCascadeOpen(true);
-          }}
+          onMouseEnter={handleCreateItemMouseEnter}
+          onMouseLeave={handleCreateItemMouseLeave}
         >
           <FileText size={12} />
           {isZh ? "创建空文件" : "Create Empty File"}
@@ -159,6 +209,7 @@ const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId
           }}
           onClick={handleImportFile}
           onMouseEnter={(e) => (e.currentTarget.style.background = "var(--hover-bg)")}
+          onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
         >
           <Upload size={12} />
           {isZh ? "导入文件" : "Import File"}
@@ -177,15 +228,18 @@ const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId
           }}
           onClick={handleDeleteTask}
           onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(229,72,77,0.08)")}
+          onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
         >
           <Trash2 size={12} />
           {isZh ? "删除任务" : "Delete Task"}
         </div>
       </div>
-      {/* Cascade sub-menu for empty file kinds */}
       {cascadeOpen && (
         <div
+          ref={cascadeRef}
           onMouseDown={(e) => e.stopPropagation()}
+          onMouseEnter={handleCascadeMouseEnter}
+          onMouseLeave={handleCascadeMouseLeave}
           style={{
             position: "fixed",
             left: x + 142,
@@ -216,6 +270,7 @@ const OfficeTaskContextMenu: React.FC<OfficeTaskContextMenuProps> = ({ sessionId
               }}
               onClick={() => handleCreateEmptyFile(kind)}
               onMouseEnter={(e) => (e.currentTarget.style.background = "var(--hover-bg)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
             >
               <FileKindIcon kind={kind} />
               {kind.toUpperCase()}

@@ -49,10 +49,23 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
     <div
       style={{
         borderBottom: "1px solid var(--border-color)",
-        background: isActive ? "var(--hover-bg)" : "transparent",
-        transition: "background 0.15s ease",
+        position: "relative",
       }}
     >
+      {/* Active indicator bar - spans full height including expanded area */}
+      {isActive && (
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: "3px",
+            background: "var(--accent-color)",
+            zIndex: 1,
+          }}
+        />
+      )}
       <div
         role="button"
         tabIndex={0}
@@ -64,28 +77,27 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
         style={{
           display: "flex",
           alignItems: "center",
-          gap: "8px",
+          gap: "6px",
           width: "100%",
-          padding: "10px 12px",
+          padding: "8px 10px 8px 13px",
           background: "transparent",
           border: "none",
-          borderLeft: isActive ? "3px solid var(--accent-color)" : "3px solid transparent",
-          color: "var(--text-primary)",
+          color: isActive ? "var(--accent-color)" : "var(--text-primary)",
           cursor: "pointer",
           textAlign: "left",
         }}
         onMouseEnter={(e) => {
-          if (!isActive) e.currentTarget.parentElement!.style.background = "var(--hover-bg)";
+          if (!isActive) e.currentTarget.style.background = "var(--hover-bg)";
         }}
         onMouseLeave={(e) => {
-          if (!isActive) e.currentTarget.parentElement!.style.background = "transparent";
+          e.currentTarget.style.background = "transparent";
         }}
       >
         {isBatchMode && (
           <div
             style={{
-              width: "18px",
-              height: "18px",
+              width: "16px",
+              height: "16px",
               borderRadius: "5px",
               border: isSelected ? "none" : "2px solid var(--border-color)",
               background: isSelected ? "var(--accent-color)" : "transparent",
@@ -96,7 +108,7 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
               transition: "all 0.15s ease",
             }}
           >
-            {isSelected && <Check size={12} color="white" strokeWidth={3} />}
+            {isSelected && <Check size={10} color="white" strokeWidth={3} />}
           </div>
         )}
         <button
@@ -106,10 +118,10 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            width: "24px",
-            height: "24px",
+            width: "20px",
+            height: "20px",
             border: "none",
-            borderRadius: "4px",
+            borderRadius: "5px",
             background: "transparent",
             color: "var(--text-tertiary)",
             cursor: "pointer",
@@ -126,18 +138,18 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
             e.currentTarget.style.color = "var(--text-tertiary)";
           }}
         >
-          {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
-        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>
           <span
             style={{
-              fontSize: "14px",
+              fontSize: "13px",
               fontWeight: isActive ? 600 : 500,
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
               color: isActive ? "var(--accent-color)" : "var(--text-primary)",
-              lineHeight: 1.4,
+              lineHeight: 1.3,
             }}
           >
             {task.title}
@@ -146,20 +158,20 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "8px",
-              fontSize: "12px",
+              gap: "6px",
+              fontSize: "11px",
               color: "var(--text-tertiary)",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
             }}
           >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
-              <Clock size={12} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", flexShrink: 0 }}>
+              <Clock size={11} />
               {formatTime(task.updatedAt)}
             </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
-              <FolderOpen size={12} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", flexShrink: 0 }}>
+              <FolderOpen size={11} />
               {task.fileStack.length}
             </span>
           </span>
@@ -172,8 +184,8 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            width: "26px",
-            height: "26px",
+            width: "24px",
+            height: "24px",
             border: "none",
             borderRadius: "5px",
             background: "transparent",
@@ -193,7 +205,7 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
             e.currentTarget.style.color = "var(--text-tertiary)";
           }}
         >
-          <MoreVertical size={16} />
+          <MoreVertical size={14} />
         </button>
       </div>
       <style>{`
@@ -202,9 +214,16 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
         }
       `}</style>
       {isExpanded && (
-        <div style={{ padding: "4px 0 8px 40px", display: "flex", flexDirection: "column", gap: "3px" }}>
+        <div
+          style={{
+            margin: "2px 10px 6px 10px",
+            borderRadius: "5px",
+            background: "var(--bg-tertiary)",
+            overflow: "hidden",
+          }}
+        >
           {task.fileStack.length === 0 ? (
-            <span style={{ fontSize: "13px", color: "var(--text-tertiary)", padding: "3px 0" }}>No files</span>
+            <span style={{ fontSize: "12px", color: "var(--text-tertiary)", padding: "6px 10px", display: "block" }}>No files</span>
           ) : (
             task.fileStack.map((fileId) => {
               const isFileActive = fileId === activeFileId;
@@ -221,24 +240,34 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "7px",
-                    fontSize: "13px",
-                    color: isFileActive ? "var(--accent-color)" : "var(--text-secondary)",
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    background: isFileActive ? "var(--hover-bg)" : "transparent",
+                    gap: "6px",
+                    fontSize: "12px",
+                    color: "var(--text-secondary)",
+                    padding: "4px 10px",
+                    background: "transparent",
                     cursor: "pointer",
                     transition: "background 0.15s ease",
                   }}
                   onMouseEnter={(e) => {
-                    if (!isFileActive) e.currentTarget.style.background = "var(--hover-bg)";
+                    e.currentTarget.style.background = "var(--hover-bg)";
                   }}
                   onMouseLeave={(e) => {
-                    if (!isFileActive) e.currentTarget.style.background = "transparent";
+                    e.currentTarget.style.background = "transparent";
                   }}
                 >
-                  <FileText size={14} style={{ color: isFileActive ? "var(--accent-color)" : "var(--text-tertiary)", flexShrink: 0 }} />
-                  <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fileId}</span>
+                  <FileText size={12} style={{ color: isFileActive ? "var(--accent-color)" : "var(--text-tertiary)", flexShrink: 0 }} />
+                  <span
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      color: isFileActive ? "var(--accent-color)" : "var(--text-secondary)",
+                    }}
+                  >
+                    {fileId}
+                  </span>
                   <button
                     type="button"
                     onClick={(e) => onOpenFileMenu(e, task.id, fileId)}
@@ -247,10 +276,10 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      width: "22px",
-                      height: "22px",
+                      width: "20px",
+                      height: "20px",
                       border: "none",
-                      borderRadius: "4px",
+                      borderRadius: "5px",
                       background: "transparent",
                       color: "var(--text-tertiary)",
                       cursor: "pointer",
@@ -266,7 +295,7 @@ const OfficeTaskItem: React.FC<OfficeTaskItemProps> = ({ task, isActive, isExpan
                       e.currentTarget.style.color = "var(--text-tertiary)";
                     }}
                   >
-                    <MoreVertical size={14} />
+                    <MoreVertical size={12} />
                   </button>
                 </div>
               );
