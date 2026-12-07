@@ -96,3 +96,58 @@ export const onOfficeSelectFile = (callback: (event: CustomEvent<OfficeSelectFil
     window.addEventListener(OFFICE_WINDOW_EVENTS.SELECT_FILE, callback as EventListener);
     return () => window.removeEventListener(OFFICE_WINDOW_EVENTS.SELECT_FILE, callback as EventListener);
 };
+/**
+ * Word editor events.
+ */
+export const OFFICE_WORD_EVENTS = {
+    UNDO: 'office-word:undo',
+    REDO: 'office-word:redo',
+    SAVE: 'office-word:save',
+    BOLD: 'office-word:bold',
+    ITALIC: 'office-word:italic',
+    UNDERLINE: 'office-word:underline',
+    STRIKETHROUGH: 'office-word:strikethrough',
+    ALIGN: 'office-word:align',
+    FONT_FAMILY: 'office-word:font-family',
+    FONT_SIZE: 'office-word:font-size',
+    COLOR: 'office-word:color',
+    HIGHLIGHT: 'office-word:highlight',
+    INSERT_TABLE: 'office-word:insert-table',
+    INSERT_IMAGE: 'office-word:insert-image',
+    INSERT_LINK: 'office-word:insert-link',
+    ZOOM_CHANGE: 'office-word:zoom-change',
+    DIRTY_CHANGE: 'office-word:dirty-change',
+    STATS_CHANGE: 'office-word:stats-change',
+    STATE_CHANGE: 'office-word:state-change',
+    TOGGLE_FULLSCREEN: 'office-word:toggle-fullscreen',
+} as const;
+/**
+ * Dispatch a Word editor event.
+ */
+export const dispatchOfficeWordEvent = (eventName: string, detail?: any) => {
+    window.dispatchEvent(new CustomEvent(eventName, { detail }));
+};
+/**
+ * Dispatch dirty change event.
+ */
+export const dispatchOfficeWordDirtyChange = (dirty: boolean) => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.DIRTY_CHANGE, { dirty });
+};
+/**
+ * Dispatch stats change event.
+ */
+export const dispatchOfficeWordStatsChange = (stats: { page: number; totalPages: number; wordCount: number; charCount: number }) => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.STATS_CHANGE, stats);
+};
+/**
+ * Dispatch zoom change event.
+ */
+export const dispatchOfficeWordZoomChange = (zoom: number) => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.ZOOM_CHANGE, { zoom });
+};
+/**
+ * Dispatch state change event for toolbar sync.
+ */
+export const dispatchOfficeWordStateChange = (state: { canUndo: boolean; canRedo: boolean; selectedBlock: any }) => {
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.STATE_CHANGE, state);
+};

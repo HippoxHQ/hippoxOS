@@ -28,6 +28,7 @@ import {
   ClipboardPaste,
 } from "lucide-react";
 import { WordDropdown } from "./WordDropdown";
+import { OFFICE_WORD_EVENTS, dispatchOfficeWordEvent } from "../../../OfficeWindowEventManager";
 export interface WordToolbarProps {
   isZh: boolean;
 }
@@ -114,18 +115,19 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({ isZh }) => {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [selectedBlock, setSelectedBlock] = useState<any>(null);
-  /** Sync state from editor bridge. */
+  /** Sync state from editor events. */
   useEffect(() => {
-    const sync = () => {
-      const handlers = (window as any).__wordEditorHandlers || {};
-      setCanUndo(handlers.canUndo || false);
-      setCanRedo(handlers.canRedo || false);
-      setSelectedBlock(handlers.selectedBlock || null);
+    const handleStateChange = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail) {
+        setCanUndo(detail.canUndo || false);
+        setCanRedo(detail.canRedo || false);
+        setSelectedBlock(detail.selectedBlock || null);
+      }
     };
-    const interval = setInterval(sync, 100);
-    return () => clearInterval(interval);
+    window.addEventListener(OFFICE_WORD_EVENTS.STATE_CHANGE, handleStateChange);
+    return () => window.removeEventListener(OFFICE_WORD_EVENTS.STATE_CHANGE, handleStateChange);
   }, []);
-  const getHandlers = () => (window as any).__wordEditorHandlers || {};
   return (
     <div
       style={{
@@ -144,35 +146,35 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({ isZh }) => {
       <RibbonButton icon={<Scissors size={15} />} label={isZh ? "剪切" : "Cut"} />
       <RibbonButton icon={<Copy size={15} />} label={isZh ? "复制" : "Copy"} />
       <RibbonDivider />
-      <WordDropdown options={FONT_OPTIONS} value={selectedBlock?.fontFamily || "SimSun"} onChange={(v) => getHandlers().onFontFamily?.(v)} width={100} />
-      <WordDropdown options={SIZE_OPTIONS} value={String(selectedBlock?.fontSize || 14)} onChange={(v) => getHandlers().onFontSize?.(Number(v))} width={50} />
+      <WordDropdown options={FONT_OPTIONS} value={selectedBlock?.fontFamily || "SimSun"} onChange={(v) => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.FONT_FAMILY, { fontFamily: v })} width={100} />
+      <WordDropdown options={SIZE_OPTIONS} value={String(selectedBlock?.fontSize || 14)} onChange={(v) => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.FONT_SIZE, { fontSize: Number(v) })} width={50} />
       <RibbonDivider />
-      <RibbonButton icon={<Bold size={15} />} active={selectedBlock?.bold} onClick={() => getHandlers().onBold?.()} />
-      <RibbonButton icon={<Italic size={15} />} active={selectedBlock?.italic} onClick={() => getHandlers().onItalic?.()} />
-      <RibbonButton icon={<Underline size={15} />} active={selectedBlock?.underline} onClick={() => getHandlers().onUnderline?.()} />
-      <RibbonButton icon={<Strikethrough size={15} />} active={selectedBlock?.strikethrough} onClick={() => getHandlers().onStrikethrough?.()} />
+      <RibbonButton icon={<Bold size={15} />} active={selectedBlock?.bold} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.BOLD)} />
+      <RibbonButton icon={<Italic size={15} />} active={selectedBlock?.italic} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.ITALIC)} />
+      <RibbonButton icon={<Underline size={15} />} active={selectedBlock?.underline} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.UNDERLINE)} />
+      <RibbonButton icon={<Strikethrough size={15} />} active={selectedBlock?.strikethrough} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.STRIKETHROUGH)} />
       <RibbonButton icon={<Subscript size={15} />} />
       <RibbonButton icon={<Superscript size={15} />} />
       <RibbonDivider />
-      <WordDropdown options={COLOR_OPTIONS} value={selectedBlock?.color || "#222222"} onChange={(v) => getHandlers().onColor?.(v)} width={70} />
-      <WordDropdown options={HIGHLIGHT_OPTIONS} value={selectedBlock?.highlight || ""} onChange={(v) => getHandlers().onHighlight?.(v)} width={70} />
+      <WordDropdown options={COLOR_OPTIONS} value={selectedBlock?.color || "#222222"} onChange={(v) => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.COLOR, { color: v })} width={70} />
+      <WordDropdown options={HIGHLIGHT_OPTIONS} value={selectedBlock?.highlight || ""} onChange={(v) => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.HIGHLIGHT, { highlight: v })} width={70} />
       <RibbonDivider />
-      <RibbonButton icon={<AlignLeft size={15} />} active={selectedBlock?.alignment === "left"} onClick={() => getHandlers().onAlign?.("left")} />
-      <RibbonButton icon={<AlignCenter size={15} />} active={selectedBlock?.alignment === "center"} onClick={() => getHandlers().onAlign?.("center")} />
-      <RibbonButton icon={<AlignRight size={15} />} active={selectedBlock?.alignment === "right"} onClick={() => getHandlers().onAlign?.("right")} />
-      <RibbonButton icon={<AlignJustify size={15} />} active={selectedBlock?.alignment === "justify"} onClick={() => getHandlers().onAlign?.("justify")} />
+      <RibbonButton icon={<AlignLeft size={15} />} active={selectedBlock?.alignment === "left"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.ALIGN, { alignment: "left" })} />
+      <RibbonButton icon={<AlignCenter size={15} />} active={selectedBlock?.alignment === "center"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.ALIGN, { alignment: "center" })} />
+      <RibbonButton icon={<AlignRight size={15} />} active={selectedBlock?.alignment === "right"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.ALIGN, { alignment: "right" })} />
+      <RibbonButton icon={<AlignJustify size={15} />} active={selectedBlock?.alignment === "justify"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.ALIGN, { alignment: "justify" })} />
       <RibbonButton icon={<IndentDecrease size={15} />} />
       <RibbonButton icon={<IndentIncrease size={15} />} />
       <RibbonButton icon={<List size={15} />} />
       <RibbonButton icon={<ListOrdered size={15} />} />
       <RibbonDivider />
-      <RibbonButton icon={<Table size={15} />} label={isZh ? "表格" : "Table"} onClick={() => getHandlers().onInsertTable?.()} />
-      <RibbonButton icon={<ImageIcon size={15} />} label={isZh ? "图片" : "Image"} onClick={() => getHandlers().onInsertImage?.()} />
-      <RibbonButton icon={<Link size={15} />} label={isZh ? "链接" : "Link"} onClick={() => getHandlers().onInsertLink?.()} />
+      <RibbonButton icon={<Table size={15} />} label={isZh ? "表格" : "Table"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.INSERT_TABLE)} />
+      <RibbonButton icon={<ImageIcon size={15} />} label={isZh ? "图片" : "Image"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.INSERT_IMAGE)} />
+      <RibbonButton icon={<Link size={15} />} label={isZh ? "链接" : "Link"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.INSERT_LINK)} />
       <RibbonDivider />
-      <RibbonButton icon={<Undo2 size={15} />} disabled={!canUndo} onClick={() => getHandlers().onUndo?.()} />
-      <RibbonButton icon={<Redo2 size={15} />} disabled={!canRedo} onClick={() => getHandlers().onRedo?.()} />
-      <RibbonButton icon={<Save size={15} />} label={isZh ? "保存" : "Save"} onClick={() => getHandlers().onSave?.()} />
+      <RibbonButton icon={<Undo2 size={15} />} disabled={!canUndo} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.UNDO)} />
+      <RibbonButton icon={<Redo2 size={15} />} disabled={!canRedo} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.REDO)} />
+      <RibbonButton icon={<Save size={15} />} label={isZh ? "保存" : "Save"} onClick={() => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.SAVE)} />
       <RibbonButton icon={<Printer size={15} />} label={isZh ? "打印" : "Print"} />
       <RibbonButton icon={<Search size={15} />} />
       <RibbonButton icon={<Type size={15} />} />

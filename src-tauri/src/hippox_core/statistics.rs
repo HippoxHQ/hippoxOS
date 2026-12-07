@@ -1,5 +1,47 @@
 //! Global LLM usage statistics ledger.
-//! 
+//!
+//! This module owns the message-level token accounting for every
+//! Hippox-backed LLM call in the app. Records are appended from three
+//! sources:
+//!   - Chat:          any chat subsystem routed through
+//!                    `cmd_send_chat_message_async`
+//!   - ScheduledTask: user-defined cron tasks executed by
+//!                    `ScheduledTaskExecutor::execute`
+//!   - Generate3D:    the 3D scene generator in
+//!                    `subsystem::generate_3d::process_generate_3d_task`
+//!
+//! # Keying
+//! Each LLM call produces exactly one record, keyed by
+//! `(task_id, role)`. `task_id` is the hippox core task id returned by
+//! `Hippox::submit`, guaranteed globally unique.
+//!
+//! # Subsystem attribution
+//! Records produced by the chat pipeline carry a `subsystem` identifier
+//! (General / Finance / Map / CodeEditor / Video / Audio / SandBox3D /
+//! BlockChain / ImageEditor / PixelEditor / DataBaseClient / DockerClient
+//! / ApiClient) so per-subsystem statistics can be derived from a single
+//! ledger.
+//!
+//! # NLE edit-mode split (Video / Audio subsystems)
+//! The Video and Audio subsystems are two logical surfaces of the same
+//! on-disk ledger file (`{Video history dir}/statistics.json`). Records
+//! written by either surface carry an optional `nle_edit_mode` field
+//! (`"video"` / `"audio"`), which is the ONLY mechanism used to split the
+//! two surfaces apart:
+//!   - video LLM statistics  = records with `nle_edit_mode == "video"`
+//!   - audio LLM statistics  = records with `nle_edit_mode == "audio"`
+//! `nle_edit_mode` is optional on disk, so records written by older builds
+//! deserialize with `None` and remain valid (and are counted under `Video`).
+//!
+//! # Submit-time snapshot
+//! The provider and model of the default LLM instance are captured the
+//! moment `Hippox::submit` returns (i.e. before the user can switch
+//! instances). A "pending" llm record is created immediately with those
+//! values, and later patched with the final content and token counts once
+//! `wait_task` completes.
+//!
+//! # Storage layout
+//! Each subsystem owns its own ledger file. `Video` and `Audio` intentionally
 //! share the same file:
 //!   - General:        `{General history dir}/statistics.json`
 //!   - Finance:        `{Finance history dir}/statistics.json`
@@ -625,6 +667,9 @@ impl StatisticsCacheManager {
     fn load_all_statistics_from_disk() -> HashMap<SubSystemEnum, ChatStatistics> {
         let mut map = HashMap::new();
         for subsystem in all_subsystems() {
+            // Skip Audio here: it shares the file with Video and is seeded
+            // from the Video ledger below, so we never read the same file
+            // twice.
             if subsystem == SubSystemEnum::Audio {
                 continue;
             }

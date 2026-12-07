@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { officeWordCommands } from "../../../../../command/Office/files/word";
+import { dispatchOfficeWordDirtyChange, dispatchOfficeWordStatsChange, OFFICE_WORD_EVENTS } from "../../../OfficeWindowEventManager";
 /** Word block types. */
 type WordBlock =
   | {
@@ -23,8 +24,6 @@ export interface WordEditorProps {
   taskId: string;
   fileId: string;
   isZh: boolean;
-  onDirtyChange: (dirty: boolean) => void;
-  onStatsChange: (stats: { page: number; totalPages: number; wordCount: number; charCount: number }) => void;
 }
 /** Generate a unique id. */
 function genId(): string {
@@ -171,11 +170,12 @@ function blocksToFWord(blocks: WordBlock[]): any {
 /**
  * Word document editing area with contentEditable blocks and pagination.
  */
-export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileId, isZh, onDirtyChange, onStatsChange }) => {
+export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileId, isZh }) => {
   const [blocks, setBlocks] = useState<WordBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [zoom, setZoom] = useState(100);
   const editorRef = useRef<HTMLDivElement>(null);
   const undoStackRef = useRef<WordBlock[][]>([]);
   const redoStackRef = useRef<WordBlock[][]>([]);
@@ -222,7 +222,7 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
         }
         setBlocks(loadedBlocks);
         setLoading(false);
-        onDirtyChange(false);
+        dispatchOfficeWordDirtyChange(false);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -233,19 +233,19 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
     return () => {
       cancelled = true;
     };
-  }, [sessionId, taskId, fileId, onDirtyChange]);
+  }, [sessionId, taskId, fileId]);
   /** Save document to backend. */
   const saveDocument = useCallback(
     async (blocksToSave: WordBlock[]) => {
       try {
         const wordData = blocksToFWord(blocksToSave);
         await officeWordCommands.saveWordData(sessionId, taskId, fileId, wordData);
-        onDirtyChange(false);
+        dispatchOfficeWordDirtyChange(false);
       } catch (err) {
         console.error("[WordEditor] Save failed:", err);
       }
     },
-    [sessionId, taskId, fileId, onDirtyChange],
+    [sessionId, taskId, fileId],
   );
   /** Auto-save with debounce. */
   const autoSave = useCallback(
@@ -262,34 +262,55 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
     undoStackRef.current.push([...blocksRef.current]);
     if (undoStackRef.current.length > 50) undoStackRef.current.shift();
     redoStackRef.current = [];
-    onDirtyChange(true);
-  }, [onDirtyChange]);
+    dispatchOfficeWordDirtyChange(true);
+  }, []);
+  /** Group blocks into pages. */
+  const pages = useMemo(() => {
+    const result: WordBlock[][] = [];
+    let currentPageBlocks: WordBlock[] = [];
+    let currentHeight = 0;
+    const pageContentHeight = 832; // 960px page - 128px vertical padding
+    for (const b of blocks) {
+      const blockHeight = b.type === "paragraph" ? 28 : b.rows.length * 28 + 8;
+      if (currentHeight + blockHeight > pageContentHeight && currentPageBlocks.length > 0) {
+        result.push(currentPageBlocks);
+        currentPageBlocks = [];
+        currentHeight = 0;
+      }
+      currentPageBlocks.push(b);
+      currentHeight += blockHeight;
+    }
+    if (currentPageBlocks.length > 0) {
+      result.push(currentPageBlocks);
+    }
+    return result.length > 0 ? result : [[]];
+  }, [blocks]);
   /** Update stats. */
   useEffect(() => {
     const stats = countStats(blocks);
     const totalPages = pages.length;
-    onStatsChange({ page: currentPage, totalPages, wordCount: stats.wordCount, charCount: stats.charCount });
-  }, [blocks, currentPage, onStatsChange]);
+    dispatchOfficeWordStatsChange({ page: currentPage, totalPages, wordCount: stats.wordCount, charCount: stats.charCount });
+  }, [blocks, currentPage, pages]);
   /** Undo. */
   const handleUndo = useCallback(() => {
     const prev = undoStackRef.current.pop();
     if (prev) {
       redoStackRef.current.push([...blocksRef.current]);
       setBlocks(prev);
-      onDirtyChange(true);
+      dispatchOfficeWordDirtyChange(true);
       autoSave(prev);
     }
-  }, [onDirtyChange, autoSave]);
+  }, [autoSave]);
   /** Redo. */
   const handleRedo = useCallback(() => {
     const next = redoStackRef.current.pop();
     if (next) {
       undoStackRef.current.push([...blocksRef.current]);
       setBlocks(next);
-      onDirtyChange(true);
+      dispatchOfficeWordDirtyChange(true);
       autoSave(next);
     }
-  }, [onDirtyChange, autoSave]);
+  }, [autoSave]);
   /** Update paragraph text. */
   const updateParagraphText = useCallback(
     (id: string, text: string) => {
@@ -587,56 +608,90 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
     const page = Math.floor(scrollTop / pageHeight) + 1;
     setCurrentPage(page);
   }, []);
-  /** Group blocks into pages. */
-  const pages = useMemo(() => {
-    const result: WordBlock[][] = [];
-    let currentPageBlocks: WordBlock[] = [];
-    let currentHeight = 0;
-    const pageContentHeight = 832; // 960px page - 128px vertical padding
-    for (const b of blocks) {
-      const blockHeight = b.type === "paragraph" ? 28 : b.rows.length * 28 + 8;
-      if (currentHeight + blockHeight > pageContentHeight && currentPageBlocks.length > 0) {
-        result.push(currentPageBlocks);
-        currentPageBlocks = [];
-        currentHeight = 0;
-      }
-      currentPageBlocks.push(b);
-      currentHeight += blockHeight;
-    }
-    if (currentPageBlocks.length > 0) {
-      result.push(currentPageBlocks);
-    }
-    return result.length > 0 ? result : [[]];
-  }, [blocks]);
-  /** Expose handlers via window for toolbar. */
+  /** Listen to toolbar and shortcut events. */
   useEffect(() => {
-    (window as any).__wordEditorHandlers = {
-      onUndo: handleUndo,
-      onRedo: handleRedo,
-      onSave: handleSave,
-      onBold: toggleBold,
-      onItalic: toggleItalic,
-      onUnderline: toggleUnderline,
-      onStrikethrough: toggleStrikethrough,
-      onAlign: setAlignment,
-      onFontFamily: setFontFamily,
-      onFontSize: setFontSize,
-      onColor: setColor,
-      onHighlight: setHighlight,
-      onInsertTable: insertTable,
-      onInsertImage: insertImage,
-      onInsertLink: insertLink,
-      canUndo: undoStackRef.current.length > 0,
-      canRedo: redoStackRef.current.length > 0,
-      selectedBlock: blocks.find((b) => b.id === selectedBlockId),
+    const handleEvent = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      switch (e.type) {
+        case OFFICE_WORD_EVENTS.UNDO:
+          handleUndo();
+          break;
+        case OFFICE_WORD_EVENTS.REDO:
+          handleRedo();
+          break;
+        case OFFICE_WORD_EVENTS.SAVE:
+          handleSave();
+          break;
+        case OFFICE_WORD_EVENTS.BOLD:
+          toggleBold();
+          break;
+        case OFFICE_WORD_EVENTS.ITALIC:
+          toggleItalic();
+          break;
+        case OFFICE_WORD_EVENTS.UNDERLINE:
+          toggleUnderline();
+          break;
+        case OFFICE_WORD_EVENTS.STRIKETHROUGH:
+          toggleStrikethrough();
+          break;
+        case OFFICE_WORD_EVENTS.ALIGN:
+          if (detail?.alignment) setAlignment(detail.alignment);
+          break;
+        case OFFICE_WORD_EVENTS.FONT_FAMILY:
+          if (detail?.fontFamily) setFontFamily(detail.fontFamily);
+          break;
+        case OFFICE_WORD_EVENTS.FONT_SIZE:
+          if (detail?.fontSize) setFontSize(detail.fontSize);
+          break;
+        case OFFICE_WORD_EVENTS.COLOR:
+          if (detail?.color) setColor(detail.color);
+          break;
+        case OFFICE_WORD_EVENTS.HIGHLIGHT:
+          if (detail?.highlight !== undefined) setHighlight(detail.highlight);
+          break;
+        case OFFICE_WORD_EVENTS.INSERT_TABLE:
+          insertTable();
+          break;
+        case OFFICE_WORD_EVENTS.INSERT_IMAGE:
+          insertImage();
+          break;
+        case OFFICE_WORD_EVENTS.INSERT_LINK:
+          insertLink();
+          break;
+        case OFFICE_WORD_EVENTS.ZOOM_CHANGE:
+          if (detail?.zoom !== undefined) setZoom(detail.zoom);
+          break;
+      }
     };
+    const events = [
+      OFFICE_WORD_EVENTS.UNDO,
+      OFFICE_WORD_EVENTS.REDO,
+      OFFICE_WORD_EVENTS.SAVE,
+      OFFICE_WORD_EVENTS.BOLD,
+      OFFICE_WORD_EVENTS.ITALIC,
+      OFFICE_WORD_EVENTS.UNDERLINE,
+      OFFICE_WORD_EVENTS.STRIKETHROUGH,
+      OFFICE_WORD_EVENTS.ALIGN,
+      OFFICE_WORD_EVENTS.FONT_FAMILY,
+      OFFICE_WORD_EVENTS.FONT_SIZE,
+      OFFICE_WORD_EVENTS.COLOR,
+      OFFICE_WORD_EVENTS.HIGHLIGHT,
+      OFFICE_WORD_EVENTS.INSERT_TABLE,
+      OFFICE_WORD_EVENTS.INSERT_IMAGE,
+      OFFICE_WORD_EVENTS.INSERT_LINK,
+      OFFICE_WORD_EVENTS.ZOOM_CHANGE,
+    ];
+    events.forEach((eventName) => window.addEventListener(eventName, handleEvent));
     return () => {
-      delete (window as any).__wordEditorHandlers;
+      events.forEach((eventName) => window.removeEventListener(eventName, handleEvent));
     };
-  }, [handleUndo, handleRedo, handleSave, toggleBold, toggleItalic, toggleUnderline, toggleStrikethrough, setAlignment, setFontFamily, setFontSize, setColor, setHighlight, insertTable, insertImage, insertLink, blocks, selectedBlockId]);
+  }, [handleUndo, handleRedo, handleSave, toggleBold, toggleItalic, toggleUnderline, toggleStrikethrough, setAlignment, setFontFamily, setFontSize, setColor, setHighlight, insertTable, insertImage, insertLink]);
   if (loading) {
     return <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-tertiary)" }}>{isZh ? "加载中..." : "Loading..."}</div>;
   }
+  /** Calculate page width with zoom. */
+  const pageWidth = 620 * (zoom / 100);
+  const pageHeight = 960 * (zoom / 100);
   return (
     <div
       ref={editorRef}
@@ -651,39 +706,43 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
+        justifyContent: "flex-start",
         gap: "16px",
+        flexWrap: "nowrap",
       }}
     >
       {pages.map((pageBlocks, pageIdx) => (
         <div
           key={pageIdx}
           style={{
-            width: "620px",
-            maxWidth: "100%",
-            minHeight: "960px",
+            width: `${pageWidth}px`,
+            minWidth: `${pageWidth}px`,
+            height: `${pageHeight}px`,
             background: "#ffffff",
             boxShadow: "0 2px 12px rgba(0,0,0,0.15)",
             borderRadius: "2px",
-            padding: "64px 72px",
+            padding: `${64 * (zoom / 100)}px ${72 * (zoom / 100)}px`,
             boxSizing: "border-box",
             color: "#222222",
             fontFamily: isZh ? "'SimSun', serif" : "'Times New Roman', serif",
-            fontSize: "14px",
+            fontSize: `${14 * (zoom / 100)}px`,
             lineHeight: 1.8,
             outline: "none",
             position: "relative",
             display: "flex",
             flexDirection: "column",
+            flexShrink: 0,
+            overflow: "hidden",
           }}
         >
           {/* Page number indicator */}
           <div
             style={{
               position: "absolute",
-              bottom: "16px",
+              bottom: `${16 * (zoom / 100)}px`,
               left: "50%",
               transform: "translateX(-50%)",
-              fontSize: "10px",
+              fontSize: `${12 * (zoom / 100)}px`,
               color: "#888",
             }}
           >
@@ -700,21 +759,40 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
                   onFocus={() => setSelectedBlockId(block.id)}
                   onBlur={(e) => updateParagraphText(block.id, e.currentTarget.textContent || "")}
                   onClick={() => setSelectedBlockId(block.id)}
+                  onInput={(e) => {
+                    // Check if content overflows page and add new page if needed
+                    const el = e.currentTarget;
+                    const pageEl = el.closest("[data-page-index]") as HTMLElement;
+                    if (pageEl) {
+                      const pageContent = pageEl.querySelector("[data-page-content]") as HTMLElement;
+                      if (pageContent && pageContent.scrollHeight > pageContent.clientHeight) {
+                        // Content overflowed, add new paragraph to next page
+                        const rect = el.getBoundingClientRect();
+                        const pageRect = pageEl.getBoundingClientRect();
+                        if (rect.bottom > pageRect.bottom - 20) {
+                          // Move focus to new paragraph
+                          setTimeout(() => {
+                            insertParagraph();
+                          }, 0);
+                        }
+                      }
+                    }
+                  }}
                   style={{
                     textAlign: block.alignment,
                     fontWeight: block.bold ? 700 : 400,
                     fontStyle: block.italic ? "italic" : "normal",
                     textDecoration: block.underline ? "underline" : block.strikethrough ? "line-through" : "none",
                     fontFamily: block.fontFamily,
-                    fontSize: `${block.fontSize}px`,
+                    fontSize: `${block.fontSize * (zoom / 100)}px`,
                     color: block.color,
                     background: block.highlight ? block.highlight : "transparent",
-                    minHeight: "1.5em",
+                    minHeight: `${1.5 * (zoom / 100)}em`,
                     outline: "none",
                     cursor: "text",
-                    marginBottom: "4px",
+                    marginBottom: `${4 * (zoom / 100)}px`,
                     border: selectedBlockId === block.id ? "1px dashed var(--accent-color)" : "1px solid transparent",
-                    padding: "2px 4px",
+                    padding: `${2 * (zoom / 100)}px ${4 * (zoom / 100)}px`,
                     borderRadius: "2px",
                   }}
                 >
@@ -728,13 +806,13 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
                 data-block-id={block.id}
                 onClick={() => setSelectedBlockId(block.id)}
                 style={{
-                  marginBottom: "8px",
+                  marginBottom: `${8 * (zoom / 100)}px`,
                   border: selectedBlockId === block.id ? "2px solid var(--accent-color)" : "1px solid var(--border-color)",
                   borderRadius: "2px",
                   overflow: "hidden",
                 }}
               >
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: `${15 * (zoom / 100)}px` }}>
                   <tbody>
                     {block.rows.map((row, ri) => (
                       <tr key={ri}>
@@ -746,8 +824,8 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
                             onBlur={(e) => updateTableCell(block.id, ri, ci, e.currentTarget.textContent || "")}
                             style={{
                               border: "1px solid #ccc",
-                              padding: "6px 8px",
-                              minWidth: "60px",
+                              padding: `${6 * (zoom / 100)}px ${8 * (zoom / 100)}px`,
+                              minWidth: `${60 * (zoom / 100)}px`,
                               outline: "none",
                             }}
                           >
