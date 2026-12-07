@@ -1,186 +1,48 @@
-import React, { useEffect, useRef, useState } from "react";
-import { FileText, RotateCw, LayoutGrid, Type, Columns, Palette, Grid3x3, Square, Droplets, ListOrdered, Minus, LayoutTemplate, TableOfContents, Navigation, ChevronDown } from "lucide-react";
+import React, { useState } from "react";
+import { FileText, RotateCw, LayoutGrid, Type, Columns, Palette, Grid3x3, Square, Droplets, ListOrdered, Minus, LayoutTemplate, TableOfContents, Navigation } from "lucide-react";
+import { RibbonDropdownItem, RibbonDropdown } from "../../../../components/RibbonDropdown";
+import { RibbonMenuButton } from "../../../../components/RibbonMenuButton";
 export interface WordLayoutTabProps {
   isZh: boolean;
 }
-/** Dropdown menu item. */
-interface MenuItem {
-  label: string;
-  sublabel?: string;
-  onClick?: () => void;
-}
-/** Dropdown menu state. */
-interface DropdownState {
-  open: boolean;
-  x: number;
-  y: number;
-  items: MenuItem[];
-}
-/** A ribbon button with optional dropdown. */
-const RibbonButton: React.FC<{
-  icon: React.ReactNode;
-  label: string;
-  onClick?: () => void;
-  onDropdown?: (e: React.MouseEvent) => void;
-  showDropdown?: boolean;
-}> = ({ icon, label, onClick, onDropdown, showDropdown }) => {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-      <button
-        type="button"
-        onClick={onClick}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "40px",
-          height: "32px",
-          borderRadius: "4px",
-          border: "1px solid transparent",
-          background: "transparent",
-          color: "var(--text-primary)",
-          cursor: "pointer",
-          position: "relative",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = "var(--hover-bg)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "transparent";
-        }}
-      >
-        {icon}
-        {showDropdown && (
-          <span
-            onClick={(e) => {
-              e.stopPropagation();
-              if (onDropdown) onDropdown(e);
-            }}
-            style={{
-              position: "absolute",
-              bottom: "2px",
-              right: "2px",
-              width: "10px",
-              height: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-              color: "var(--text-tertiary)",
-            }}
-          >
-            <ChevronDown size={8} />
-          </span>
-        )}
-      </button>
-      <span style={{ fontSize: "11px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>{label}</span>
-    </div>
-  );
-};
 /** A group container that wraps as a unit. */
 const RibbonGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => <div style={{ display: "flex", alignItems: "flex-start", gap: "4px", padding: "0 4px", flexShrink: 0 }}>{children}</div>;
 /** Vertical divider between groups. */
 const RibbonDivider: React.FC = () => <div style={{ width: "1px", height: "48px", background: "var(--border-color)", margin: "0 2px", flexShrink: 0, alignSelf: "center" }} />;
-/** Dropdown menu component. */
-const DropdownMenu: React.FC<{
-  state: DropdownState;
-  onClose: () => void;
-}> = ({ state, onClose }) => {
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!state.open) return;
-    const close = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [state.open, onClose]);
-  if (!state.open) return null;
-  return (
-    <div
-      ref={menuRef}
-      style={{
-        position: "fixed",
-        left: state.x,
-        top: state.y,
-        minWidth: "160px",
-        background: "var(--bg-secondary)",
-        border: "1px solid var(--border-color)",
-        borderRadius: "6px",
-        boxShadow: "0 6px 20px rgba(0,0,0,0.24), 0 2px 6px rgba(0,0,0,0.12)",
-        zIndex: 1300,
-        overflow: "hidden",
-        userSelect: "none",
-        padding: "4px",
-      }}
-    >
-      {state.items.map((item, idx) => (
-        <div
-          key={idx}
-          onClick={() => {
-            item.onClick?.();
-            onClose();
-          }}
-          style={{
-            padding: "6px 10px",
-            fontSize: "12px",
-            color: "var(--text-primary)",
-            cursor: "pointer",
-            borderRadius: "4px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = "var(--hover-bg)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "transparent";
-          }}
-        >
-          <span>{item.label}</span>
-          {item.sublabel && <span style={{ fontSize: "10px", color: "var(--text-tertiary)" }}>{item.sublabel}</span>}
-        </div>
-      ))}
-    </div>
-  );
-};
 /**
  * Layout tab of the Word ribbon.
  */
 const WordLayoutTab: React.FC<WordLayoutTabProps> = ({ isZh }) => {
-  const [dropdown, setDropdown] = useState<DropdownState>({ open: false, x: 0, y: 0, items: [] });
-  const openDropdown = (e: React.MouseEvent, items: MenuItem[]) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const rect = (e.target as HTMLElement).getBoundingClientRect();
-    setDropdown({ open: true, x: rect.left, y: rect.bottom + 4, items });
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [dropdownItems, setDropdownItems] = useState<RibbonDropdownItem[]>([]);
+  const handleOpenDropdown = (id: string, rect: DOMRect, items: RibbonDropdownItem[]) => {
+    setOpenDropdown(id);
+    setDropdownPos({ x: rect.left, y: rect.bottom + 4 });
+    setDropdownItems(items);
   };
-  const closeDropdown = () => setDropdown((prev) => ({ ...prev, open: false }));
   return (
     <>
       <RibbonGroup>
-        <RibbonButton
+        <RibbonMenuButton
           icon={<FileText size={18} />}
           label={isZh ? "页边距" : "Margins"}
-          onDropdown={(e) =>
-            openDropdown(e, [
+          onClick={(rect) =>
+            handleOpenDropdown("margins", rect, [
               { label: isZh ? "普通" : "Normal", sublabel: isZh ? "上下左右 2.54cm" : "Top/Bottom/Left/Right 2.54cm" },
               { label: isZh ? "窄" : "Narrow", sublabel: isZh ? "上下左右 1.27cm" : "Top/Bottom/Left/Right 1.27cm" },
               { label: isZh ? "宽" : "Wide", sublabel: isZh ? "上下 2.54cm 左右 5.08cm" : "Top/Bottom 2.54cm Left/Right 5.08cm" },
               { label: isZh ? "自定义边距" : "Custom Margins" },
             ])
           }
-          showDropdown
+          dropdownOpen={openDropdown === "margins"}
         />
-        <RibbonButton icon={<RotateCw size={18} />} label={isZh ? "纸张方向" : "Orient"} onDropdown={(e) => openDropdown(e, [{ label: isZh ? "纵向" : "Portrait" }, { label: isZh ? "横向" : "Landscape" }])} showDropdown />
-        <RibbonButton
+        <RibbonMenuButton icon={<RotateCw size={18} />} label={isZh ? "纸张方向" : "Orient"} onClick={(rect) => handleOpenDropdown("orient", rect, [{ label: isZh ? "纵向" : "Portrait" }, { label: isZh ? "横向" : "Landscape" }])} dropdownOpen={openDropdown === "orient"} />
+        <RibbonMenuButton
           icon={<LayoutGrid size={18} />}
           label={isZh ? "纸张大小" : "Size"}
-          onDropdown={(e) =>
-            openDropdown(e, [
+          onClick={(rect) =>
+            handleOpenDropdown("size", rect, [
               { label: "A4", sublabel: "21cm x 29.7cm" },
               { label: "A3", sublabel: "29.7cm x 42cm" },
               { label: "A5", sublabel: "14.8cm x 21cm" },
@@ -190,59 +52,61 @@ const WordLayoutTab: React.FC<WordLayoutTabProps> = ({ isZh }) => {
               { label: isZh ? "自定义大小" : "Custom Size" },
             ])
           }
-          showDropdown
+          dropdownOpen={openDropdown === "size"}
         />
-        <RibbonButton
+        <RibbonMenuButton
           icon={<Type size={18} />}
           label={isZh ? "文字方向" : "Text Dir"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "水平" : "Horizontal" }, { label: isZh ? "垂直" : "Vertical" }, { label: isZh ? "将所有文字旋转 90°" : "Rotate all text 90°" }, { label: isZh ? "将所有文字旋转 270°" : "Rotate all text 270°" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("textdir", rect, [{ label: isZh ? "水平" : "Horizontal" }, { label: isZh ? "垂直" : "Vertical" }, { label: isZh ? "将所有文字旋转 90°" : "Rotate all text 90°" }, { label: isZh ? "将所有文字旋转 270°" : "Rotate all text 270°" }])}
+          dropdownOpen={openDropdown === "textdir"}
         />
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <RibbonButton
+        <RibbonMenuButton
           icon={<Columns size={18} />}
           label={isZh ? "分栏" : "Columns"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "一栏" : "One Column" }, { label: isZh ? "两栏" : "Two Columns" }, { label: isZh ? "三栏" : "Three Columns" }, { label: isZh ? "偏左" : "Left" }, { label: isZh ? "偏右" : "Right" }, { label: isZh ? "更多分栏" : "More Columns" }])}
-          showDropdown
+          onClick={(rect) =>
+            handleOpenDropdown("columns", rect, [{ label: isZh ? "一栏" : "One Column" }, { label: isZh ? "两栏" : "Two Columns" }, { label: isZh ? "三栏" : "Three Columns" }, { label: isZh ? "偏左" : "Left" }, { label: isZh ? "偏右" : "Right" }, { label: isZh ? "更多分栏" : "More Columns" }])
+          }
+          dropdownOpen={openDropdown === "columns"}
         />
-        <RibbonButton
+        <RibbonMenuButton
           icon={<Palette size={18} />}
           label={isZh ? "主题" : "Theme"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "Office 主题" : "Office Theme" }, { label: isZh ? "怀旧主题" : "Retro Theme" }, { label: isZh ? "现代主题" : "Modern Theme" }, { label: isZh ? "简洁主题" : "Minimal Theme" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("theme", rect, [{ label: isZh ? "Office 主题" : "Office Theme" }, { label: isZh ? "怀旧主题" : "Retro Theme" }, { label: isZh ? "现代主题" : "Modern Theme" }, { label: isZh ? "简洁主题" : "Minimal Theme" }])}
+          dropdownOpen={openDropdown === "theme"}
         />
-        <RibbonButton icon={<Grid3x3 size={18} />} label={isZh ? "稿纸" : "Grid"} />
+        <RibbonMenuButton icon={<Grid3x3 size={18} />} label={isZh ? "稿纸" : "Grid"} onClick={() => {}} />
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <RibbonButton
+        <RibbonMenuButton
           icon={<Square size={18} />}
           label={isZh ? "页面边框" : "Border"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "无边框" : "No Border" }, { label: isZh ? "方框" : "Box" }, { label: isZh ? "阴影" : "Shadow" }, { label: isZh ? "三维" : "3-D" }, { label: isZh ? "自定义边框" : "Custom Border" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("border", rect, [{ label: isZh ? "无边框" : "No Border" }, { label: isZh ? "方框" : "Box" }, { label: isZh ? "阴影" : "Shadow" }, { label: isZh ? "三维" : "3-D" }, { label: isZh ? "自定义边框" : "Custom Border" }])}
+          dropdownOpen={openDropdown === "border"}
         />
-        <RibbonButton
+        <RibbonMenuButton
           icon={<Droplets size={18} />}
           label={isZh ? "水印" : "Watermark"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "无水印" : "No Watermark" }, { label: isZh ? "文字水印" : "Text Watermark" }, { label: isZh ? "图片水印" : "Picture Watermark" }, { label: isZh ? "自定义水印" : "Custom Watermark" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("watermark", rect, [{ label: isZh ? "无水印" : "No Watermark" }, { label: isZh ? "文字水印" : "Text Watermark" }, { label: isZh ? "图片水印" : "Picture Watermark" }, { label: isZh ? "自定义水印" : "Custom Watermark" }])}
+          dropdownOpen={openDropdown === "watermark"}
         />
-        <RibbonButton
+        <RibbonMenuButton
           icon={<ListOrdered size={18} />}
           label={isZh ? "行号" : "Line #"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "无行号" : "No Line Numbers" }, { label: isZh ? "连续编号" : "Continuous" }, { label: isZh ? "每页重新编号" : "Restart Each Page" }, { label: isZh ? "每节重新编号" : "Restart Each Section" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("linenum", rect, [{ label: isZh ? "无行号" : "No Line Numbers" }, { label: isZh ? "连续编号" : "Continuous" }, { label: isZh ? "每页重新编号" : "Restart Each Page" }, { label: isZh ? "每节重新编号" : "Restart Each Section" }])}
+          dropdownOpen={openDropdown === "linenum"}
         />
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <RibbonButton
+        <RibbonMenuButton
           icon={<Minus size={18} />}
           label={isZh ? "分隔符" : "Break"}
-          onDropdown={(e) =>
-            openDropdown(e, [
+          onClick={(rect) =>
+            handleOpenDropdown("break", rect, [
               { label: isZh ? "分页符" : "Page Break", sublabel: "Ctrl+Enter" },
               { label: isZh ? "分栏符" : "Column Break" },
               { label: isZh ? "分节符（下一页）" : "Section Break (Next Page)" },
@@ -251,39 +115,44 @@ const WordLayoutTab: React.FC<WordLayoutTabProps> = ({ isZh }) => {
               { label: isZh ? "分节符（奇数页）" : "Section Break (Odd Page)" },
             ])
           }
-          showDropdown
+          dropdownOpen={openDropdown === "break"}
         />
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <RibbonButton icon={<LayoutTemplate size={18} />} label={isZh ? "套模板" : "Template"} />
-        <RibbonButton
+        <RibbonMenuButton icon={<LayoutTemplate size={18} />} label={isZh ? "套模板" : "Template"} onClick={() => {}} />
+        <RibbonMenuButton
           icon={<LayoutTemplate size={18} />}
           label={isZh ? "封面" : "Cover"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "传统型封面" : "Traditional Cover" }, { label: isZh ? "现代型封面" : "Modern Cover" }, { label: isZh ? "简洁型封面" : "Simple Cover" }, { label: isZh ? "商务型封面" : "Business Cover" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("cover", rect, [{ label: isZh ? "传统型封面" : "Traditional Cover" }, { label: isZh ? "现代型封面" : "Modern Cover" }, { label: isZh ? "简洁型封面" : "Simple Cover" }, { label: isZh ? "商务型封面" : "Business Cover" }])}
+          dropdownOpen={openDropdown === "cover"}
         />
-        <RibbonButton
+        <RibbonMenuButton
           icon={<Palette size={18} />}
           label={isZh ? "背景" : "Background"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "无背景" : "No Background" }, { label: isZh ? "纯色背景" : "Solid Color" }, { label: isZh ? "图片背景" : "Picture Background" }, { label: isZh ? "渐变背景" : "Gradient Background" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("background", rect, [{ label: isZh ? "无背景" : "No Background" }, { label: isZh ? "纯色背景" : "Solid Color" }, { label: isZh ? "图片背景" : "Picture Background" }, { label: isZh ? "渐变背景" : "Gradient Background" }])}
+          dropdownOpen={openDropdown === "background"}
         />
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <RibbonButton icon={<FileText size={18} />} label={isZh ? "空白页" : "Blank"} onDropdown={(e) => openDropdown(e, [{ label: isZh ? "插入空白页" : "Insert Blank Page" }, { label: isZh ? "插入分页符" : "Insert Page Break" }])} showDropdown />
-        <RibbonButton icon={<TableOfContents size={18} />} label={isZh ? "目录页" : "TOC"} onDropdown={(e) => openDropdown(e, [{ label: isZh ? "自动目录" : "Automatic TOC" }, { label: isZh ? "手动目录" : "Manual TOC" }, { label: isZh ? "自定义目录" : "Custom TOC" }])} showDropdown />
-        <RibbonButton icon={<Navigation size={18} />} label={isZh ? "章节导航" : "Nav"} />
-        <RibbonButton icon={<Type size={18} />} label={isZh ? "页眉页脚" : "Header"} />
-        <RibbonButton
+        <RibbonMenuButton icon={<FileText size={18} />} label={isZh ? "空白页" : "Blank"} onClick={(rect) => handleOpenDropdown("blank", rect, [{ label: isZh ? "插入空白页" : "Insert Blank Page" }, { label: isZh ? "插入分页符" : "Insert Page Break" }])} dropdownOpen={openDropdown === "blank"} />
+        <RibbonMenuButton
+          icon={<TableOfContents size={18} />}
+          label={isZh ? "目录页" : "TOC"}
+          onClick={(rect) => handleOpenDropdown("toc", rect, [{ label: isZh ? "自动目录" : "Automatic TOC" }, { label: isZh ? "手动目录" : "Manual TOC" }, { label: isZh ? "自定义目录" : "Custom TOC" }])}
+          dropdownOpen={openDropdown === "toc"}
+        />
+        <RibbonMenuButton icon={<Navigation size={18} />} label={isZh ? "章节导航" : "Nav"} onClick={() => {}} />
+        <RibbonMenuButton icon={<Type size={18} />} label={isZh ? "页眉页脚" : "Header"} onClick={() => {}} />
+        <RibbonMenuButton
           icon={<FileText size={18} />}
           label={isZh ? "页码" : "Page #"}
-          onDropdown={(e) => openDropdown(e, [{ label: isZh ? "页面顶端" : "Top of Page" }, { label: isZh ? "页面底端" : "Bottom of Page" }, { label: isZh ? "页边距" : "Page Margins" }, { label: isZh ? "当前位置" : "Current Position" }])}
-          showDropdown
+          onClick={(rect) => handleOpenDropdown("pagenum", rect, [{ label: isZh ? "页面顶端" : "Top of Page" }, { label: isZh ? "页面底端" : "Bottom of Page" }, { label: isZh ? "页边距" : "Page Margins" }, { label: isZh ? "当前位置" : "Current Position" }])}
+          dropdownOpen={openDropdown === "pagenum"}
         />
       </RibbonGroup>
-      <DropdownMenu state={dropdown} onClose={closeDropdown} />
+      <RibbonDropdown open={openDropdown !== null} x={dropdownPos.x} y={dropdownPos.y} items={dropdownItems} onClose={() => setOpenDropdown(null)} />
     </>
   );
 };

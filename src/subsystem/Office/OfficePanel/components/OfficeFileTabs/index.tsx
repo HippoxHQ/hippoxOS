@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText, X, FolderOpen, FileSpreadsheet, FileImage, Presentation, ChevronLeft, ChevronRight } from "lucide-react";
-import { onOfficeLoadCurrentTaskFileList, onOfficeSelectFile, dispatchOfficeSelectFile } from "../../OfficeWindowEventManager";
-import { officeFileCommands } from "../../../../command/Office/File";
-import { OfficeFileKind, OfficeFileEntry } from "../../../../command/Office/types";
-import { officeEditorStateManager } from "../../global";
-import OfficeExcel from "../files/OfficeExcel";
-import OfficePDFFile from "../files/OfficePDFFile";
-import OfficePPTFile from "../files/OfficePPTFile";
-import OfficeWordFile from "../files/OfficeWordFile";
-import OfficeMdFile from "../files/OfficeMdFile";
-import OfficeTexFile from "../files/OfficeTexFile";
+import { officeFileCommands } from "../../../../../command/Office/File";
+import { OfficeFileKind, OfficeFileEntry } from "../../../../../command/Office/types";
+import { officeEditorStateManager } from "../../../global";
+import { onOfficeLoadCurrentTaskFileList, onOfficeSelectFile, dispatchOfficeSelectFile } from "../../../OfficeWindowEventManager";
+import OfficeExcel from "../../files/OfficeExcel";
+import OfficeMdFile from "../../files/OfficeMdFile";
+import OfficePDFFile from "../../files/OfficePDFFile";
+import OfficePPTFile from "../../files/OfficePPTFile";
+import OfficeTexFile from "../../files/OfficeTexFile";
+import OfficeWordFile from "../../files/OfficeWordFile";
 export interface OfficeFileTabsProps {
   /** i18n translator */
   t?: (key: string, params?: Record<string, string | number>) => string;

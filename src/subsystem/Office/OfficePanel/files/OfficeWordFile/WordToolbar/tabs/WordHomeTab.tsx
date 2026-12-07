@@ -1,7 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Bold, Italic, Underline, Strikethrough, Subscript, Superscript, AlignLeft, AlignCenter, AlignRight, AlignJustify, IndentDecrease, IndentIncrease, List, ListOrdered, Paintbrush, ClipboardPaste, Type, Eraser, Search, Replace, Grid3x3, ChevronDown } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Bold, Italic, Underline, Strikethrough, Subscript, Superscript, AlignLeft, AlignCenter, AlignRight, AlignJustify, IndentDecrease, IndentIncrease, List, ListOrdered, Paintbrush, ClipboardPaste, Type, Eraser, Search, Replace, Grid3x3 } from "lucide-react";
 import { subscribeWordFileState, getCurrentBlock, setFontFamily, setFontSize, toggleBold, toggleItalic, toggleUnderline, toggleStrikethrough, toggleSubscript, toggleSuperscript, setColor, setHighlight, setAlignment } from "../../OfficeWordFileState";
 import { WordDropdown } from "../../WordDropdown";
+import { RibbonDropdownItem, RibbonDropdown } from "../../../../components/RibbonDropdown";
+import { RibbonSplitButton } from "../../../../components/RibbonSplitButton";
+import { RibbonColorPicker } from "../../../../components/RibbonColorPicker";
 export interface WordHomeTabProps {
   isZh: boolean;
 }
@@ -45,202 +48,6 @@ const STYLE_OPTIONS = [
   { value: "heading3", label: "标题 3" },
   { value: "quote", label: "引用" },
 ];
-/** Standard color palette. */
-const STANDARD_COLORS = ["#000000", "#444444", "#666666", "#999999", "#CCCCCC", "#FFFFFF", "#FF0000", "#FF6600", "#FF9900", "#FFCC00", "#FFFF00", "#CCFF00", "#00FF00", "#00CC66", "#00CCCC", "#0099FF", "#0066FF", "#0000FF", "#6600FF", "#9900FF", "#CC00FF", "#FF00FF", "#FF0099", "#FF0066"];
-/** Theme color palette. */
-const THEME_COLORS = ["#C00000", "#FF0000", "#FFC000", "#FFD966", "#70AD47", "#00B050", "#00B0F0", "#0070C0", "#002060", "#7030A0", "#C55A11", "#843C0C"];
-/** Color picker popup component. */
-const ColorPickerPopup: React.FC<{
-  isOpen: boolean;
-  onClose: () => void;
-  onSelect: (color: string) => void;
-  currentColor: string;
-  isZh: boolean;
-}> = ({ isOpen, onClose, onSelect, currentColor, isZh }) => {
-  const popupRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen, onClose]);
-  if (!isOpen) return null;
-  return (
-    <div
-      ref={popupRef}
-      style={{
-        position: "absolute",
-        top: "100%",
-        left: 0,
-        marginTop: "4px",
-        background: "var(--bg-secondary)",
-        border: "1px solid var(--border-color)",
-        borderRadius: "6px",
-        boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
-        zIndex: 1400,
-        padding: "12px",
-        width: "240px",
-      }}
-    >
-      <div style={{ marginBottom: "10px" }}>
-        <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "6px" }}>{isZh ? "标准色" : "Standard Colors"}</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "4px" }}>
-          {STANDARD_COLORS.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => {
-                onSelect(color);
-                onClose();
-              }}
-              style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "4px",
-                border: currentColor === color ? "2px solid var(--accent-color)" : "1px solid var(--border-color)",
-                background: color,
-                cursor: "pointer",
-                padding: 0,
-              }}
-              title={color}
-            />
-          ))}
-        </div>
-      </div>
-      <div style={{ marginBottom: "10px" }}>
-        <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "6px" }}>{isZh ? "主题色" : "Theme Colors"}</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "4px" }}>
-          {THEME_COLORS.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => {
-                onSelect(color);
-                onClose();
-              }}
-              style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "4px",
-                border: currentColor === color ? "2px solid var(--accent-color)" : "1px solid var(--border-color)",
-                background: color,
-                cursor: "pointer",
-                padding: 0,
-              }}
-              title={color}
-            />
-          ))}
-        </div>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "8px", borderTop: "1px solid var(--border-color)", paddingTop: "10px" }}>
-        <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{isZh ? "自定义:" : "Custom:"}</span>
-        <input type="color" value={currentColor} onChange={(e) => onSelect(e.target.value)} style={{ width: "40px", height: "28px", border: "1px solid var(--border-color)", borderRadius: "4px", cursor: "pointer" }} />
-        <button
-          type="button"
-          onClick={() => {
-            onSelect("");
-            onClose();
-          }}
-          style={{
-            padding: "4px 12px",
-            fontSize: "13px",
-            border: "1px solid var(--border-color)",
-            borderRadius: "4px",
-            background: "var(--bg-primary)",
-            color: "var(--text-primary)",
-            cursor: "pointer",
-          }}
-        >
-          {isZh ? "无填充" : "No Fill"}
-        </button>
-      </div>
-    </div>
-  );
-};
-/** Split button with icon and dropdown arrow. */
-const SplitButton: React.FC<{
-  icon: React.ReactNode;
-  label?: string;
-  active?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-  onDropdownClick?: () => void;
-  showDropdown?: boolean;
-  dropdownOpen?: boolean;
-}> = ({ icon, label, active, disabled, onClick, onDropdownClick, showDropdown, dropdownOpen }) => (
-  <div style={{ display: "flex", alignItems: "stretch", position: "relative" }}>
-    <button
-      type="button"
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "2px",
-        minWidth: label ? "40px" : "28px",
-        height: "44px",
-        padding: "3px 5px",
-        borderRadius: "4px 0 0 4px",
-        border: "1px solid transparent",
-        borderRight: showDropdown ? "none" : undefined,
-        background: active ? "var(--hover-bg)" : "transparent",
-        color: disabled ? "var(--text-tertiary)" : "var(--text-primary)",
-        cursor: disabled ? "not-allowed" : "pointer",
-        fontSize: "11px",
-        lineHeight: 1,
-        opacity: disabled ? 0.4 : 1,
-      }}
-      onMouseEnter={(e) => {
-        if (!disabled && !active) e.currentTarget.style.background = "var(--hover-bg)";
-      }}
-      onMouseLeave={(e) => {
-        if (!active) e.currentTarget.style.background = "transparent";
-      }}
-    >
-      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{icon}</span>
-      {label && <span style={{ whiteSpace: "nowrap" }}>{label}</span>}
-    </button>
-    {showDropdown && (
-      <button
-        type="button"
-        onClick={onDropdownClick}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "16px",
-          height: "44px",
-          padding: 0,
-          borderRadius: "0 4px 4px 0",
-          border: "1px solid transparent",
-          borderLeft: "1px solid var(--border-color)",
-          background: dropdownOpen ? "var(--hover-bg)" : "transparent",
-          color: "var(--text-tertiary)",
-          cursor: "pointer",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = "var(--hover-bg)";
-          e.currentTarget.style.color = "var(--text-primary)";
-        }}
-        onMouseLeave={(e) => {
-          if (!dropdownOpen) {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.color = "var(--text-tertiary)";
-          }
-        }}
-      >
-        <ChevronDown size={10} />
-      </button>
-    )}
-  </div>
-);
 /** A single ribbon button. */
 const RibbonButton: React.FC<{
   icon: React.ReactNode;
@@ -292,8 +99,11 @@ const RibbonGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => <
  */
 const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
   const [, setForceUpdate] = useState(0);
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  const [highlightPickerOpen, setHighlightPickerOpen] = useState(false);
+  const [openPicker, setOpenPicker] = useState<string | null>(null);
+  const [pickerPos, setPickerPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [dropdownItems, setDropdownItems] = useState<RibbonDropdownItem[]>([]);
   /** Subscribe to state changes for button active states. */
   useEffect(() => {
     const unsubscribe = subscribeWordFileState(() => {
@@ -309,11 +119,32 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
   const fontSize = firstRun?.fontSize || 14;
   const color = firstRun?.color || "#222222";
   const highlight = firstRun?.highlight || "";
+  const handleOpenDropdown = (id: string, rect: DOMRect, items: RibbonDropdownItem[]) => {
+    setOpenDropdown(id);
+    setDropdownPos({ x: rect.left, y: rect.bottom + 4 });
+    setDropdownItems(items);
+    setOpenPicker(null);
+  };
+  const handleOpenPicker = (id: string, rect: DOMRect) => {
+    setOpenPicker(id);
+    setPickerPos({ x: rect.left, y: rect.bottom + 4 });
+    setOpenDropdown(null);
+  };
+  const closeAll = () => {
+    setOpenPicker(null);
+    setOpenDropdown(null);
+  };
   return (
     <>
       <RibbonGroup>
         <RibbonButton icon={<Paintbrush size={16} />} label={isZh ? "格式刷" : "Format"} />
-        <SplitButton icon={<ClipboardPaste size={16} />} label={isZh ? "粘贴" : "Paste"} showDropdown onClick={() => {}} onDropdownClick={() => {}} />
+        <RibbonSplitButton
+          icon={<ClipboardPaste size={16} />}
+          label={isZh ? "粘贴" : "Paste"}
+          onApply={() => {}}
+          onSelect={(rect) => handleOpenDropdown("paste", rect, [{ label: isZh ? "保留源格式" : "Keep Source Formatting" }, { label: isZh ? "合并格式" : "Merge Formatting" }, { label: isZh ? "只保留文本" : "Keep Text Only" }, { label: isZh ? "选择性粘贴" : "Paste Special" }])}
+          dropdownOpen={openDropdown === "paste"}
+        />
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
@@ -322,7 +153,7 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
         <RibbonButton icon={<Type size={16} />} label="A+" onClick={() => setFontSize(fontSize + 1)} />
         <RibbonButton icon={<Type size={13} />} label="A-" onClick={() => setFontSize(Math.max(1, fontSize - 1))} />
         <div style={{ position: "relative" }}>
-          <SplitButton
+          <RibbonSplitButton
             icon={
               <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
                 <Type size={16} style={{ color: color }} />
@@ -330,15 +161,13 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
               </span>
             }
             label={isZh ? "文字颜色" : "Color"}
-            showDropdown
-            dropdownOpen={colorPickerOpen}
-            onClick={() => setColorPickerOpen(!colorPickerOpen)}
-            onDropdownClick={() => setColorPickerOpen(!colorPickerOpen)}
+            onApply={() => setColor(color)}
+            onSelect={(rect) => handleOpenPicker("color", rect)}
+            dropdownOpen={openPicker === "color"}
           />
-          <ColorPickerPopup isOpen={colorPickerOpen} onClose={() => setColorPickerOpen(false)} onSelect={(c) => setColor(c)} currentColor={color} isZh={isZh} />
         </div>
         <div style={{ position: "relative" }}>
-          <SplitButton
+          <RibbonSplitButton
             icon={
               <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
                 <Type size={16} />
@@ -346,27 +175,63 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
               </span>
             }
             label={isZh ? "高亮" : "Highlight"}
-            showDropdown
-            dropdownOpen={highlightPickerOpen}
-            onClick={() => setHighlightPickerOpen(!highlightPickerOpen)}
-            onDropdownClick={() => setHighlightPickerOpen(!highlightPickerOpen)}
+            onApply={() => setHighlight(highlight)}
+            onSelect={(rect) => handleOpenPicker("highlight", rect)}
+            dropdownOpen={openPicker === "highlight"}
           />
-          <ColorPickerPopup isOpen={highlightPickerOpen} onClose={() => setHighlightPickerOpen(false)} onSelect={(c) => setHighlight(c)} currentColor={highlight} isZh={isZh} />
         </div>
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
         <RibbonButton icon={<Bold size={16} />} active={firstRun?.bold} onClick={toggleBold} />
         <RibbonButton icon={<Italic size={16} />} active={firstRun?.italic} onClick={toggleItalic} />
-        <SplitButton icon={<Underline size={16} />} active={firstRun?.underline} showDropdown onClick={toggleUnderline} onDropdownClick={() => {}} />
-        <SplitButton icon={<Strikethrough size={16} />} active={firstRun?.strikethrough} showDropdown onClick={toggleStrikethrough} onDropdownClick={() => {}} />
-        <SplitButton icon={<Superscript size={16} />} active={firstRun?.superscript} showDropdown onClick={toggleSuperscript} onDropdownClick={() => {}} />
+        <RibbonSplitButton
+          icon={<Underline size={16} />}
+          active={firstRun?.underline}
+          onApply={toggleUnderline}
+          onSelect={(rect) =>
+            handleOpenDropdown("underline", rect, [
+              { label: isZh ? "单下划线" : "Single Underline" },
+              { label: isZh ? "双下划线" : "Double Underline" },
+              { label: isZh ? "点线下划线" : "Dotted Underline" },
+              { label: isZh ? "虚线下划线" : "Dashed Underline" },
+              { label: isZh ? "波浪线下划线" : "Wavy Underline" },
+            ])
+          }
+          dropdownOpen={openDropdown === "underline"}
+        />
+        <RibbonSplitButton
+          icon={<Strikethrough size={16} />}
+          active={firstRun?.strikethrough}
+          onApply={toggleStrikethrough}
+          onSelect={(rect) => handleOpenDropdown("strike", rect, [{ label: isZh ? "删除线" : "Strikethrough" }, { label: isZh ? "双删除线" : "Double Strikethrough" }])}
+          dropdownOpen={openDropdown === "strike"}
+        />
+        <RibbonSplitButton
+          icon={<Superscript size={16} />}
+          active={firstRun?.superscript}
+          onApply={toggleSuperscript}
+          onSelect={(rect) => handleOpenDropdown("script", rect, [{ label: isZh ? "上标" : "Superscript" }, { label: isZh ? "下标" : "Subscript" }])}
+          dropdownOpen={openDropdown === "script"}
+        />
         <RibbonButton icon={<Subscript size={16} />} active={firstRun?.subscript} onClick={toggleSubscript} />
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <SplitButton icon={<List size={16} />} label={isZh ? "项目符号" : "Bullet"} showDropdown onClick={() => {}} onDropdownClick={() => {}} />
-        <SplitButton icon={<ListOrdered size={16} />} label={isZh ? "编号" : "Number"} showDropdown onClick={() => {}} onDropdownClick={() => {}} />
+        <RibbonSplitButton
+          icon={<List size={16} />}
+          label={isZh ? "项目符号" : "Bullet"}
+          onApply={() => {}}
+          onSelect={(rect) => handleOpenDropdown("bullet", rect, [{ label: isZh ? "圆点符号" : "Bullet" }, { label: isZh ? "方块符号" : "Square Bullet" }, { label: isZh ? "箭头符号" : "Arrow Bullet" }, { label: isZh ? "定义新项目符号" : "Define New Bullet" }])}
+          dropdownOpen={openDropdown === "bullet"}
+        />
+        <RibbonSplitButton
+          icon={<ListOrdered size={16} />}
+          label={isZh ? "编号" : "Number"}
+          onApply={() => {}}
+          onSelect={(rect) => handleOpenDropdown("number", rect, [{ label: isZh ? "数字编号" : "Numbered" }, { label: isZh ? "字母编号" : "Alphabetical" }, { label: isZh ? "罗马数字编号" : "Roman Numeral" }, { label: isZh ? "定义新编号格式" : "Define New Number Format" }])}
+          dropdownOpen={openDropdown === "number"}
+        />
         <RibbonButton icon={<IndentDecrease size={16} />} label={isZh ? "减少缩进" : "Outdent"} />
         <RibbonButton icon={<IndentIncrease size={16} />} label={isZh ? "增加缩进" : "Indent"} />
       </RibbonGroup>
@@ -384,10 +249,27 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <SplitButton icon={<Search size={16} />} label={isZh ? "查找" : "Find"} showDropdown onClick={() => {}} onDropdownClick={() => {}} />
-        <SplitButton icon={<Replace size={16} />} label={isZh ? "替换" : "Replace"} showDropdown onClick={() => {}} onDropdownClick={() => {}} />
-        <SplitButton icon={<Grid3x3 size={16} />} label={isZh ? "选择" : "Select"} showDropdown onClick={() => {}} onDropdownClick={() => {}} />
+        <RibbonSplitButton icon={<Search size={16} />} label={isZh ? "查找" : "Find"} onApply={() => {}} onSelect={(rect) => handleOpenDropdown("find", rect, [{ label: isZh ? "查找" : "Find" }, { label: isZh ? "高级查找" : "Advanced Find" }])} dropdownOpen={openDropdown === "find"} />
+        <RibbonSplitButton
+          icon={<Replace size={16} />}
+          label={isZh ? "替换" : "Replace"}
+          onApply={() => {}}
+          onSelect={(rect) => handleOpenDropdown("replace", rect, [{ label: isZh ? "替换" : "Replace" }, { label: isZh ? "高级替换" : "Advanced Replace" }])}
+          dropdownOpen={openDropdown === "replace"}
+        />
+        <RibbonSplitButton
+          icon={<Grid3x3 size={16} />}
+          label={isZh ? "选择" : "Select"}
+          onApply={() => {}}
+          onSelect={(rect) => handleOpenDropdown("select", rect, [{ label: isZh ? "选择全部" : "Select All" }, { label: isZh ? "选择格式相似文本" : "Select Text with Similar Formatting" }])}
+          dropdownOpen={openDropdown === "select"}
+        />
       </RibbonGroup>
+      <div style={{ position: "fixed", left: pickerPos.x, top: pickerPos.y, zIndex: 1400 }}>
+        <RibbonColorPicker open={openPicker === "color"} onClose={() => setOpenPicker(null)} onSelect={(c) => setColor(c)} currentColor={color} isZh={isZh} />
+        <RibbonColorPicker open={openPicker === "highlight"} onClose={() => setOpenPicker(null)} onSelect={(c) => setHighlight(c)} currentColor={highlight} isZh={isZh} />
+      </div>
+      <RibbonDropdown open={openDropdown !== null} x={dropdownPos.x} y={dropdownPos.y} items={dropdownItems} onClose={() => setOpenDropdown(null)} />
     </>
   );
 };
