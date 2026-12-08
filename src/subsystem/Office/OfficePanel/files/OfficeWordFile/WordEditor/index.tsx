@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { useWordEditorState } from "./hooks/useWordEditorState";
-import { WordParagraphBlock, WordRun, SelectionState, splitRunsForRange } from "./wordEditorUtils";
+import { WordParagraphBlock, SelectionState, splitRunsForRange } from "./wordEditorUtils";
 import { dispatchOfficeWordSelectBlock, dispatchOfficeWordSelectLine, OFFICE_WORD_EVENTS } from "../../../../WindowEvent/OfficeWordWindowEventManager";
 /** Word editor props. */
 export interface WordEditorProps {
@@ -286,10 +286,35 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
       if (e.key === "Backspace") {
         const sel = window.getSelection();
         if (sel && sel.isCollapsed) {
-          const node = sel.anchorNode;
-          if (node && node.textContent === "") {
+          const selState = getCurrentSelection();
+          if (selState.blockId && selState.startOffset === 0) {
             e.preventDefault();
-            if (selectedBlockId) deleteBlock(selectedBlockId);
+            const currentBlocks = blocks;
+            const currentIndex = currentBlocks.findIndex((b) => b.id === selState.blockId);
+            if (currentIndex > 0) {
+              const currentBlock = currentBlocks[currentIndex];
+              const prevBlock = currentBlocks[currentIndex - 1];
+              if (currentBlock.type === "paragraph" && prevBlock.type === "paragraph") {
+                const currentText = currentBlock.runs.map((r) => r.text).join("");
+                if (currentText.length === 0) {
+                  deleteBlock(currentBlock.id);
+                  setTimeout(() => {
+                    const el = document.querySelector(`[data-block-id="${prevBlock.id}"]`) as HTMLElement;
+                    if (el) {
+                      el.focus();
+                      const range = document.createRange();
+                      range.selectNodeContents(el);
+                      range.collapse(false);
+                      const s = window.getSelection();
+                      if (s) {
+                        s.removeAllRanges();
+                        s.addRange(range);
+                      }
+                    }
+                  }, 0);
+                }
+              }
+            }
           }
         }
         return;
@@ -329,7 +354,7 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
     };
     editor.addEventListener("keydown", handleKeyDown);
     return () => editor.removeEventListener("keydown", handleKeyDown);
-  }, [insertParagraph, deleteBlock, selectedBlockId, handleSave, handleUndo, handleRedo, toggleBold, toggleItalic, toggleUnderline]);
+  }, [insertParagraph, deleteBlock, handleSave, handleUndo, handleRedo, toggleBold, toggleItalic, toggleUnderline, getCurrentSelection, blocks]);
   /** Track selection changes. */
   useEffect(() => {
     document.addEventListener("selectionchange", handleSelectionChange);

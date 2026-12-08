@@ -74,6 +74,9 @@ const NUMBER_STYLES = [
   { value: "alpha", label: "字母编号" },
   { value: "roman", label: "罗马数字编号" },
 ];
+/** Custom scrollbar geometry constants. */
+const SCROLLBAR_THICKNESS = 5;
+const SCROLLBAR_MIN_LENGTH = 20;
 /** A single ribbon button. */
 const RibbonButton: React.FC<{
   icon: React.ReactNode;
@@ -120,15 +123,18 @@ const RibbonButton: React.FC<{
 const RibbonDivider: React.FC = () => <div style={{ width: "1px", height: "36px", background: "var(--border-color)", margin: "0 4px", flexShrink: 0, alignSelf: "center" }} />;
 /** A ribbon group container that wraps as a unit. */
 const RibbonGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => <div style={{ display: "flex", alignItems: "center", gap: "2px", flexShrink: 0, flexWrap: "nowrap" }}>{children}</div>;
-/** Font dropdown with preview. */
+/** Font dropdown with preview and custom scrollbar. */
 const FontDropdown: React.FC<{
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
   width?: number;
-}> = ({ options, value, onChange, width = 100 }) => {
+}> = ({ options, value, onChange, width = 110 }) => {
   const [open, setOpen] = useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [metrics, setMetrics] = useState({ thumbHeight: 0, trackHeight: 0, canScroll: false });
   const selected = options.find((o) => o.value === value);
   useEffect(() => {
     if (!open) return;
@@ -140,6 +146,32 @@ const FontDropdown: React.FC<{
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || !open) return;
+    const update = () => {
+      const { scrollHeight, clientHeight } = el;
+      const trackHeight = Math.max(clientHeight, 0);
+      const canScroll = scrollHeight > clientHeight;
+      const thumbHeight = canScroll ? Math.max(Math.min((clientHeight / scrollHeight) * trackHeight, trackHeight), SCROLLBAR_MIN_LENGTH) : 0;
+      setMetrics({ thumbHeight, trackHeight: canScroll ? trackHeight : 0, canScroll });
+      setScrollTop(el.scrollTop);
+    };
+    update();
+    el.addEventListener("scroll", update);
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [open]);
+  const handleScroll = () => {
+    if (listRef.current) setScrollTop(listRef.current.scrollTop);
+  };
+  const maxScrollTop = Math.max((listRef.current?.scrollHeight ?? 0) - (listRef.current?.clientHeight ?? 0), 1);
+  const movable = Math.max(metrics.trackHeight - metrics.thumbHeight, 0);
+  const thumbTop = (scrollTop / maxScrollTop) * movable;
   return (
     <div ref={containerRef} style={{ position: "relative", width: `${width}px`, flexShrink: 0 }}>
       <button
@@ -147,17 +179,17 @@ const FontDropdown: React.FC<{
         onClick={() => setOpen((v) => !v)}
         style={{
           width: "100%",
-          height: "22px",
+          height: "24px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: "4px",
-          padding: "0 6px",
+          padding: "0 8px",
           background: "var(--bg-primary)",
           border: "1px solid var(--border-color)",
           borderRadius: "3px",
           color: "var(--text-primary)",
-          fontSize: "11px",
+          fontSize: "12px",
           cursor: "pointer",
           outline: "none",
         }}
@@ -175,44 +207,257 @@ const FontDropdown: React.FC<{
             left: 0,
             marginTop: "2px",
             minWidth: "100%",
-            maxHeight: "200px",
+            maxHeight: "220px",
             background: "var(--bg-secondary)",
             border: "1px solid var(--border-color)",
             borderRadius: "4px",
             boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
             zIndex: 1300,
-            overflowY: "auto",
-            overflowX: "hidden",
+            overflow: "hidden",
           }}
         >
-          {options.map((opt) => (
+          <div
+            ref={listRef}
+            onScroll={handleScroll}
+            style={{
+              maxHeight: "220px",
+              overflowY: "auto",
+              overflowX: "hidden",
+              paddingRight: `${SCROLLBAR_THICKNESS}px`,
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
+            className="font-dropdown-list"
+          >
+            {options.map((opt) => (
+              <div
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                style={{
+                  padding: "6px 10px",
+                  fontSize: "12px",
+                  fontFamily: opt.value,
+                  color: opt.value === value ? "var(--accent-color)" : "var(--text-primary)",
+                  background: opt.value === value ? "var(--hover-bg)" : "transparent",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+                onMouseEnter={(e) => {
+                  if (opt.value !== value) e.currentTarget.style.background = "var(--hover-bg)";
+                }}
+                onMouseLeave={(e) => {
+                  if (opt.value !== value) e.currentTarget.style.background = "transparent";
+                }}
+              >
+                {opt.label}
+              </div>
+            ))}
+          </div>
+          {metrics.canScroll && (
             <div
-              key={opt.value}
-              onClick={() => {
-                onChange(opt.value);
-                setOpen(false);
-              }}
               style={{
-                padding: "5px 8px",
-                fontSize: "11px",
-                fontFamily: opt.value,
-                color: opt.value === value ? "var(--accent-color)" : "var(--text-primary)",
-                background: opt.value === value ? "var(--hover-bg)" : "transparent",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-              onMouseEnter={(e) => {
-                if (opt.value !== value) e.currentTarget.style.background = "var(--hover-bg)";
-              }}
-              onMouseLeave={(e) => {
-                if (opt.value !== value) e.currentTarget.style.background = "transparent";
+                position: "absolute",
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: `${SCROLLBAR_THICKNESS}px`,
+                pointerEvents: "none",
               }}
             >
-              {opt.label}
+              <div
+                style={{
+                  position: "absolute",
+                  top: `${thumbTop}px`,
+                  right: 0,
+                  width: `${SCROLLBAR_THICKNESS}px`,
+                  height: `${metrics.thumbHeight}px`,
+                  background: "var(--border-color)",
+                  borderRadius: "4px",
+                }}
+              />
             </div>
-          ))}
+          )}
+          <style>{`
+            .font-dropdown-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+          `}</style>
+        </div>
+      )}
+    </div>
+  );
+};
+/** Size dropdown with font size preview and custom scrollbar. */
+const SizeDropdown: React.FC<{
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  width?: number;
+}> = ({ options, value, onChange, width = 70 }) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [metrics, setMetrics] = useState({ thumbHeight: 0, trackHeight: 0, canScroll: false });
+  const selected = options.find((o) => o.value === value);
+  /** Calculate preview font size based on option value. */
+  const getPreviewFontSize = (val: string): number => {
+    const num = parseFloat(val);
+    if (isNaN(num)) return 12;
+    return Math.max(8, Math.min(28, num));
+  };
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || !open) return;
+    const update = () => {
+      const { scrollHeight, clientHeight } = el;
+      const trackHeight = Math.max(clientHeight, 0);
+      const canScroll = scrollHeight > clientHeight;
+      const thumbHeight = canScroll ? Math.max(Math.min((clientHeight / scrollHeight) * trackHeight, trackHeight), SCROLLBAR_MIN_LENGTH) : 0;
+      setMetrics({ thumbHeight, trackHeight: canScroll ? trackHeight : 0, canScroll });
+      setScrollTop(el.scrollTop);
+    };
+    update();
+    el.addEventListener("scroll", update);
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [open]);
+  const handleScroll = () => {
+    if (listRef.current) setScrollTop(listRef.current.scrollTop);
+  };
+  const maxScrollTop = Math.max((listRef.current?.scrollHeight ?? 0) - (listRef.current?.clientHeight ?? 0), 1);
+  const movable = Math.max(metrics.trackHeight - metrics.thumbHeight, 0);
+  const thumbTop = (scrollTop / maxScrollTop) * movable;
+  return (
+    <div ref={containerRef} style={{ position: "relative", width: `${width}px`, flexShrink: 0 }}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        style={{
+          width: "100%",
+          height: "24px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "4px",
+          padding: "0 8px",
+          background: "var(--bg-primary)",
+          border: "1px solid var(--border-color)",
+          borderRadius: "3px",
+          color: "var(--text-primary)",
+          fontSize: "12px",
+          cursor: "pointer",
+          outline: "none",
+        }}
+      >
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected?.label || value}</span>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, color: "var(--text-tertiary)" }}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            marginTop: "2px",
+            minWidth: "100%",
+            maxHeight: "220px",
+            background: "var(--bg-secondary)",
+            border: "1px solid var(--border-color)",
+            borderRadius: "4px",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+            zIndex: 1300,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            ref={listRef}
+            onScroll={handleScroll}
+            style={{
+              maxHeight: "220px",
+              overflowY: "auto",
+              overflowX: "hidden",
+              paddingRight: `${SCROLLBAR_THICKNESS}px`,
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
+            className="size-dropdown-list"
+          >
+            {options.map((opt) => (
+              <div
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                style={{
+                  padding: "6px 10px",
+                  fontSize: `${getPreviewFontSize(opt.value)}px`,
+                  color: opt.value === value ? "var(--accent-color)" : "var(--text-primary)",
+                  background: opt.value === value ? "var(--hover-bg)" : "transparent",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  lineHeight: 1.4,
+                }}
+                onMouseEnter={(e) => {
+                  if (opt.value !== value) e.currentTarget.style.background = "var(--hover-bg)";
+                }}
+                onMouseLeave={(e) => {
+                  if (opt.value !== value) e.currentTarget.style.background = "transparent";
+                }}
+              >
+                {opt.label}
+              </div>
+            ))}
+          </div>
+          {metrics.canScroll && (
+            <div
+              style={{
+                position: "absolute",
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: `${SCROLLBAR_THICKNESS}px`,
+                pointerEvents: "none",
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  top: `${thumbTop}px`,
+                  right: 0,
+                  width: `${SCROLLBAR_THICKNESS}px`,
+                  height: `${metrics.thumbHeight}px`,
+                  background: "var(--border-color)",
+                  borderRadius: "4px",
+                }}
+              />
+            </div>
+          )}
+          <style>{`
+            .size-dropdown-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+          `}</style>
         </div>
       )}
     </div>
@@ -364,8 +609,8 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <FontDropdown options={FONT_OPTIONS} value={fontFamily} onChange={handleFontFamilyChange} width={100} />
-        <WordDropdown options={SIZE_OPTIONS} value={String(fontSize)} onChange={handleFontSizeChange} width={60} />
+        <FontDropdown options={FONT_OPTIONS} value={fontFamily} onChange={handleFontFamilyChange} width={110} />
+        <SizeDropdown options={SIZE_OPTIONS} value={String(fontSize)} onChange={handleFontSizeChange} width={70} />
         <RibbonButton icon={<Type size={16} />} label="A+" onClick={handleIncreaseFontSize} />
         <RibbonButton icon={<Type size={13} />} label="A-" onClick={handleDecreaseFontSize} />
         <div style={{ position: "relative" }}>
