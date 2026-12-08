@@ -24,14 +24,12 @@ export interface OfficePanelRef {
   /** Programmatically set the active tool (placeholder) */
   setActiveTool?: (tool: string) => void;
 }
-/** Left panel min width as a fraction of the container width (2:8 split). */
-const LEFT_PANEL_MIN_RATIO = 0.2;
-/** Left panel max width as a fraction of the container width (4:6 split). */
-const LEFT_PANEL_MAX_RATIO = 0.4;
-/** Default left panel width fraction (2:8 split). */
-const LEFT_PANEL_DEFAULT_RATIO = 0.2;
-/** Absolute minimum width of the left panel in pixels. */
-const LEFT_PANEL_MIN_WIDTH_PX = 240;
+/** Left panel min width in pixels. */
+const LEFT_PANEL_MIN_WIDTH_PX = 238;
+/** Left panel max width in pixels. */
+const LEFT_PANEL_MAX_WIDTH_PX = 300;
+/** Default left panel width in pixels. */
+const LEFT_PANEL_DEFAULT_WIDTH_PX = 238;
 /**
  * LLM office assistant main panel.
  */
@@ -41,24 +39,17 @@ const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: st
     setActiveTool: () => {},
   }));
   const containerRef = useRef<HTMLDivElement>(null);
-  const [leftRatio, setLeftRatio] = useState<number>(LEFT_PANEL_DEFAULT_RATIO);
+  const [leftWidth, setLeftWidth] = useState<number>(LEFT_PANEL_DEFAULT_WIDTH_PX);
   const [isResizing, setIsResizing] = useState<boolean>(false);
   const [isResizeHover, setIsResizeHover] = useState<boolean>(false);
   const isDraggingRef = useRef<boolean>(false);
   const dragStartXRef = useRef<number>(0);
-  const dragStartRatioRef = useRef<number>(LEFT_PANEL_DEFAULT_RATIO);
+  const dragStartWidthRef = useRef<number>(LEFT_PANEL_DEFAULT_WIDTH_PX);
   /**
-   * Clamp the left panel ratio, honoring the absolute minimum width in pixels.
+   * Clamp the left panel width in pixels.
    */
-  const clampRatio = useCallback((ratio: number, containerWidth: number): number => {
-    let clamped = Math.max(LEFT_PANEL_MIN_RATIO, Math.min(LEFT_PANEL_MAX_RATIO, ratio));
-    if (containerWidth > 0) {
-      const minByPx = LEFT_PANEL_MIN_WIDTH_PX / containerWidth;
-      if (clamped < minByPx && minByPx <= LEFT_PANEL_MAX_RATIO) {
-        clamped = minByPx;
-      }
-    }
-    return clamped;
+  const clampWidth = useCallback((width: number): number => {
+    return Math.max(LEFT_PANEL_MIN_WIDTH_PX, Math.min(LEFT_PANEL_MAX_WIDTH_PX, width));
   }, []);
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -67,23 +58,20 @@ const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: st
       isDraggingRef.current = true;
       setIsResizing(true);
       dragStartXRef.current = e.clientX;
-      dragStartRatioRef.current = leftRatio;
+      dragStartWidthRef.current = leftWidth;
       document.body.style.cursor = "col-resize";
       document.body.style.userSelect = "none";
     },
-    [leftRatio],
+    [leftWidth],
   );
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
-      if (!isDraggingRef.current || !containerRef.current) return;
-      const containerWidth = containerRef.current.offsetWidth;
-      if (containerWidth <= 0) return;
+      if (!isDraggingRef.current) return;
       const deltaX = e.clientX - dragStartXRef.current;
-      const deltaRatio = deltaX / containerWidth;
-      const newRatio = clampRatio(dragStartRatioRef.current + deltaRatio, containerWidth);
-      setLeftRatio(newRatio);
+      const newWidth = clampWidth(dragStartWidthRef.current + deltaX);
+      setLeftWidth(newWidth);
     },
-    [clampRatio],
+    [clampWidth],
   );
   const handleMouseUp = useCallback(() => {
     if (!isDraggingRef.current) return;
@@ -106,20 +94,16 @@ const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: st
       }
     };
   }, [handleMouseMove, handleMouseUp]);
-  // Clamp the stored ratio when the container resizes.
+  // Clamp the stored width when the container resizes.
   useEffect(() => {
     if (!containerRef.current) return;
     const observer = new ResizeObserver(() => {
-      if (containerRef.current) {
-        const w = containerRef.current.offsetWidth;
-        setLeftRatio((prev) => clampRatio(prev, w));
-      }
+      setLeftWidth((prev) => clampWidth(prev));
     });
     observer.observe(containerRef.current);
     return () => observer.disconnect();
-  }, [clampRatio]);
-  const leftWidthPercent = `${leftRatio * 100}%`;
-  const rightWidthPercent = `${(1 - leftRatio) * 100}%`;
+  }, [clampWidth]);
+  const rightWidth = `calc(100% - ${leftWidth}px)`;
   return (
     <div
       ref={containerRef}
@@ -137,8 +121,8 @@ const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: st
     >
       <div
         style={{
-          flex: `0 0 ${leftWidthPercent}`,
-          width: leftWidthPercent,
+          flex: `0 0 ${leftWidth}px`,
+          width: `${leftWidth}px`,
           minWidth: 0,
           height: "100%",
           overflow: "hidden",
@@ -164,8 +148,8 @@ const OfficePanel = forwardRef<OfficePanelRef, OfficePanelProps>(({ t = (key: st
       </div>
       <div
         style={{
-          flex: `0 0 ${rightWidthPercent}`,
-          width: rightWidthPercent,
+          flex: `0 0 ${rightWidth}`,
+          width: rightWidth,
           minWidth: 0,
           height: "100%",
           overflow: "hidden",

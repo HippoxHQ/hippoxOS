@@ -515,7 +515,7 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
             alignItems: "center",
             gap: "4px",
             height: "26px",
-            padding: "0 10px",
+            padding: "0 5px",
             fontSize: "11px",
             borderRadius: "5px",
             border: "1px solid var(--border-color)",
@@ -536,7 +536,7 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
           }}
         >
           <Plus size={13} />
-          {isZh ? "新增任务" : "Add Task"}
+          {/* {isZh ? "新增任务" : "Add"} */}
         </button>
         <div style={{ flex: 1 }} />
         <button
@@ -551,7 +551,7 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
             alignItems: "center",
             gap: "4px",
             height: "26px",
-            padding: "0 10px",
+            padding: "0 5px",
             fontSize: "11px",
             borderRadius: "5px",
             border: isBatchMode ? "1px solid var(--accent-color)" : "1px solid var(--border-color)",
@@ -585,7 +585,7 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
                 cursor: "pointer",
               }}
             >
-              {allSelected ? (isZh ? "取消全选" : "Deselect") : isZh ? "全选" : "Select All"}
+              {allSelected ? (isZh ? "取消全选" : "Deselect") : isZh ? "全选" : "All"}
             </button>
             <button
               type="button"
@@ -608,7 +608,7 @@ const OfficeTaskList: React.FC<OfficeTaskListProps> = ({ t = (key: string) => ke
               }}
             >
               <Trash2 size={12} />
-              {isZh ? "删除" : "Delete"}
+              {/* {isZh ? "删除" : "Delete"} */}
               {selectedIds.size > 0 && <span style={{ background: "var(--error-color, #e5484d)", color: "white", borderRadius: "50%", padding: "0 5px", fontSize: "9px", fontWeight: 600 }}>{selectedIds.size}</span>}
             </button>
           </>
