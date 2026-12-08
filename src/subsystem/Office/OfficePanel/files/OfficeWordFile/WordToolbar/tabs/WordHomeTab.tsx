@@ -5,7 +5,7 @@ import { WordDropdown } from "../../WordDropdown";
 import { RibbonDropdownItem, RibbonDropdown } from "../../../../components/RibbonDropdown";
 import { RibbonSplitButton } from "../../../../components/RibbonSplitButton";
 import { RibbonColorPicker } from "../../../../components/RibbonColorPicker";
-import { dispatchOfficeWordEvent, OFFICE_WORD_EVENTS } from "../../../../../OfficeWindowEventManager";
+import { dispatchOfficeWordEvent, OFFICE_WORD_EVENTS } from "../../../../../WindowEvent/OfficeWordWindowEventManager";
 export interface WordHomeTabProps {
   isZh: boolean;
 }
@@ -48,6 +48,31 @@ const STYLE_OPTIONS = [
   { value: "heading2", label: "标题 2" },
   { value: "heading3", label: "标题 3" },
   { value: "quote", label: "引用" },
+];
+/** Underline style options. */
+const UNDERLINE_STYLES = [
+  { value: "single", label: "单下划线" },
+  { value: "double", label: "双下划线" },
+  { value: "dotted", label: "点线下划线" },
+  { value: "dashed", label: "虚线下划线" },
+  { value: "wavy", label: "波浪线下划线" },
+];
+/** Strikethrough style options. */
+const STRIKETHROUGH_STYLES = [
+  { value: "single", label: "删除线" },
+  { value: "double", label: "双删除线" },
+];
+/** Bullet list style options. */
+const BULLET_STYLES = [
+  { value: "dot", label: "圆点符号" },
+  { value: "square", label: "方块符号" },
+  { value: "arrow", label: "箭头符号" },
+];
+/** Number list style options. */
+const NUMBER_STYLES = [
+  { value: "decimal", label: "数字编号" },
+  { value: "alpha", label: "字母编号" },
+  { value: "roman", label: "罗马数字编号" },
 ];
 /** A single ribbon button. */
 const RibbonButton: React.FC<{
@@ -95,6 +120,104 @@ const RibbonButton: React.FC<{
 const RibbonDivider: React.FC = () => <div style={{ width: "1px", height: "36px", background: "var(--border-color)", margin: "0 4px", flexShrink: 0, alignSelf: "center" }} />;
 /** A ribbon group container that wraps as a unit. */
 const RibbonGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => <div style={{ display: "flex", alignItems: "center", gap: "2px", flexShrink: 0, flexWrap: "nowrap" }}>{children}</div>;
+/** Font dropdown with preview. */
+const FontDropdown: React.FC<{
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  width?: number;
+}> = ({ options, value, onChange, width = 100 }) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const selected = options.find((o) => o.value === value);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  return (
+    <div ref={containerRef} style={{ position: "relative", width: `${width}px`, flexShrink: 0 }}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        style={{
+          width: "100%",
+          height: "22px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "4px",
+          padding: "0 6px",
+          background: "var(--bg-primary)",
+          border: "1px solid var(--border-color)",
+          borderRadius: "3px",
+          color: "var(--text-primary)",
+          fontSize: "11px",
+          cursor: "pointer",
+          outline: "none",
+        }}
+      >
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: value }}>{selected?.label || value}</span>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, color: "var(--text-tertiary)" }}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            marginTop: "2px",
+            minWidth: "100%",
+            maxHeight: "200px",
+            background: "var(--bg-secondary)",
+            border: "1px solid var(--border-color)",
+            borderRadius: "4px",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+            zIndex: 1300,
+            overflowY: "auto",
+            overflowX: "hidden",
+          }}
+        >
+          {options.map((opt) => (
+            <div
+              key={opt.value}
+              onClick={() => {
+                onChange(opt.value);
+                setOpen(false);
+              }}
+              style={{
+                padding: "5px 8px",
+                fontSize: "11px",
+                fontFamily: opt.value,
+                color: opt.value === value ? "var(--accent-color)" : "var(--text-primary)",
+                background: opt.value === value ? "var(--hover-bg)" : "transparent",
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+              onMouseEnter={(e) => {
+                if (opt.value !== value) e.currentTarget.style.background = "var(--hover-bg)";
+              }}
+              onMouseLeave={(e) => {
+                if (opt.value !== value) e.currentTarget.style.background = "transparent";
+              }}
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 /**
  * Home tab of the Word ribbon.
  */
@@ -144,6 +267,16 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
   /** Dispatch font size event. */
   const handleFontSizeChange = (value: string) => {
     dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.FONT_SIZE, { fontSize: Number(value) });
+  };
+  /** Increase font size by 1. */
+  const handleIncreaseFontSize = () => {
+    const newSize = Math.min(72, fontSize + 1);
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.FONT_SIZE, { fontSize: newSize });
+  };
+  /** Decrease font size by 1. */
+  const handleDecreaseFontSize = () => {
+    const newSize = Math.max(1, fontSize - 1);
+    dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.FONT_SIZE, { fontSize: newSize });
   };
   /** Dispatch bold event. */
   const handleBold = () => {
@@ -203,6 +336,16 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
   const handleStyleChange = (value: string) => {
     dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.STYLE_CHANGE, { styleId: value === "normal" ? null : value });
   };
+  /** Get underline style indicator. */
+  const getUnderlineIndicator = () => {
+    if (!underline) return "none";
+    return "single";
+  };
+  /** Get strikethrough indicator. */
+  const getStrikethroughIndicator = () => {
+    if (!strikethrough) return "none";
+    return "single";
+  };
   return (
     <>
       <RibbonGroup>
@@ -221,15 +364,15 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
       </RibbonGroup>
       <RibbonDivider />
       <RibbonGroup>
-        <WordDropdown options={FONT_OPTIONS} value={fontFamily} onChange={handleFontFamilyChange} width={100} />
+        <FontDropdown options={FONT_OPTIONS} value={fontFamily} onChange={handleFontFamilyChange} width={100} />
         <WordDropdown options={SIZE_OPTIONS} value={String(fontSize)} onChange={handleFontSizeChange} width={60} />
-        <RibbonButton icon={<Type size={16} />} label="A+" onClick={() => handleFontSizeChange(String(fontSize + 1))} />
-        <RibbonButton icon={<Type size={13} />} label="A-" onClick={() => handleFontSizeChange(String(Math.max(1, fontSize - 1)))} />
+        <RibbonButton icon={<Type size={16} />} label="A+" onClick={handleIncreaseFontSize} />
+        <RibbonButton icon={<Type size={13} />} label="A-" onClick={handleDecreaseFontSize} />
         <div style={{ position: "relative" }}>
           <RibbonSplitButton
             icon={
               <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-                <Type size={16} style={{ color: color }} />
+                <Type size={16} style={{ color: "var(--text-primary)" }} />
                 <span style={{ width: "20px", height: "3px", background: color, borderRadius: "1px" }} />
               </span>
             }
@@ -243,7 +386,7 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
           <RibbonSplitButton
             icon={
               <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-                <Type size={16} />
+                <Type size={16} style={{ color: "var(--text-primary)" }} />
                 <span style={{ width: "20px", height: "3px", background: highlight || "transparent", borderRadius: "1px", border: highlight ? "none" : "1px dashed var(--text-tertiary)" }} />
               </span>
             }
@@ -259,27 +402,43 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
         <RibbonButton icon={<Bold size={16} />} active={bold} onClick={handleBold} />
         <RibbonButton icon={<Italic size={16} />} active={italic} onClick={handleItalic} />
         <RibbonSplitButton
-          icon={<Underline size={16} />}
+          icon={
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
+              <Underline size={16} />
+              <span style={{ width: "20px", height: "2px", background: underline ? "var(--accent-color)" : "transparent", borderRadius: "1px" }} />
+            </span>
+          }
           active={underline}
           onApply={handleUnderline}
           onSelect={(rect) =>
             openDropdown === "underline"
               ? setOpenDropdown(null)
-              : handleOpenDropdown("underline", rect, [
-                  { label: isZh ? "单下划线" : "Single Underline" },
-                  { label: isZh ? "双下划线" : "Double Underline" },
-                  { label: isZh ? "点线下划线" : "Dotted Underline" },
-                  { label: isZh ? "虚线下划线" : "Dashed Underline" },
-                  { label: isZh ? "波浪线下划线" : "Wavy Underline" },
-                ])
+              : handleOpenDropdown(
+                  "underline",
+                  rect,
+                  UNDERLINE_STYLES.map((s) => ({ label: s.label, onClick: () => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.UNDERLINE, { style: s.value }) })),
+                )
           }
           dropdownOpen={openDropdown === "underline"}
         />
         <RibbonSplitButton
-          icon={<Strikethrough size={16} />}
+          icon={
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
+              <Strikethrough size={16} />
+              <span style={{ width: "20px", height: "2px", background: strikethrough ? "var(--accent-color)" : "transparent", borderRadius: "1px" }} />
+            </span>
+          }
           active={strikethrough}
           onApply={handleStrikethrough}
-          onSelect={(rect) => (openDropdown === "strike" ? setOpenDropdown(null) : handleOpenDropdown("strike", rect, [{ label: isZh ? "删除线" : "Strikethrough" }, { label: isZh ? "双删除线" : "Double Strikethrough" }]))}
+          onSelect={(rect) =>
+            openDropdown === "strike"
+              ? setOpenDropdown(null)
+              : handleOpenDropdown(
+                  "strike",
+                  rect,
+                  STRIKETHROUGH_STYLES.map((s) => ({ label: s.label, onClick: () => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.STRIKETHROUGH, { style: s.value }) })),
+                )
+          }
           dropdownOpen={openDropdown === "strike"}
         />
         <RibbonSplitButton
@@ -294,24 +453,44 @@ const WordHomeTab: React.FC<WordHomeTabProps> = ({ isZh }) => {
       <RibbonDivider />
       <RibbonGroup>
         <RibbonSplitButton
-          icon={<List size={16} />}
+          icon={
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
+              <List size={16} />
+              <span style={{ width: "20px", height: "2px", background: bulletList ? "var(--accent-color)" : "transparent", borderRadius: "1px" }} />
+            </span>
+          }
           label={isZh ? "项目符号" : "Bullet"}
           active={bulletList}
           onApply={handleBulletList}
           onSelect={(rect) =>
-            openDropdown === "bullet" ? setOpenDropdown(null) : handleOpenDropdown("bullet", rect, [{ label: isZh ? "圆点符号" : "Bullet" }, { label: isZh ? "方块符号" : "Square Bullet" }, { label: isZh ? "箭头符号" : "Arrow Bullet" }, { label: isZh ? "定义新项目符号" : "Define New Bullet" }])
+            openDropdown === "bullet"
+              ? setOpenDropdown(null)
+              : handleOpenDropdown(
+                  "bullet",
+                  rect,
+                  BULLET_STYLES.map((s) => ({ label: s.label, onClick: () => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.BULLET_LIST, { enabled: true, style: s.value }) })),
+                )
           }
           dropdownOpen={openDropdown === "bullet"}
         />
         <RibbonSplitButton
-          icon={<ListOrdered size={16} />}
+          icon={
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
+              <ListOrdered size={16} />
+              <span style={{ width: "20px", height: "2px", background: numberList ? "var(--accent-color)" : "transparent", borderRadius: "1px" }} />
+            </span>
+          }
           label={isZh ? "编号" : "Number"}
           active={numberList}
           onApply={handleNumberList}
           onSelect={(rect) =>
             openDropdown === "number"
               ? setOpenDropdown(null)
-              : handleOpenDropdown("number", rect, [{ label: isZh ? "数字编号" : "Numbered" }, { label: isZh ? "字母编号" : "Alphabetical" }, { label: isZh ? "罗马数字编号" : "Roman Numeral" }, { label: isZh ? "定义新编号格式" : "Define New Number Format" }])
+              : handleOpenDropdown(
+                  "number",
+                  rect,
+                  NUMBER_STYLES.map((s) => ({ label: s.label, onClick: () => dispatchOfficeWordEvent(OFFICE_WORD_EVENTS.NUMBER_LIST, { enabled: true, style: s.value }) })),
+                )
           }
           dropdownOpen={openDropdown === "number"}
         />

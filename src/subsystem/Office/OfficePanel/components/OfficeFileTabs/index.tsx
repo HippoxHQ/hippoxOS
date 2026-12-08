@@ -3,7 +3,7 @@ import { FileText, X, FolderOpen, FileSpreadsheet, FileImage, Presentation, Chev
 import { officeFileCommands } from "../../../../../command/Office/File";
 import { OfficeFileKind, OfficeFileEntry } from "../../../../../command/Office/types";
 import { officeEditorStateManager } from "../../../global";
-import { onOfficeLoadCurrentTaskFileList, onOfficeSelectFile, dispatchOfficeSelectFile } from "../../../OfficeWindowEventManager";
+import { onOfficeLoadCurrentTaskFileList, onOfficeSelectFile, dispatchOfficeSelectFile } from "../../../WindowEvent/OfficeWindowEventManager";
 import OfficeExcel from "../../files/OfficeExcel";
 import OfficeMdFile from "../../files/OfficeMdFile";
 import OfficePDFFile from "../../files/OfficePDFFile";

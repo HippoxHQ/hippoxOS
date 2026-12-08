@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minus, Plus, ChevronUp } from "lucide-react";
 import { ZOOM_PRESETS, getZoomPresetLabel } from "./hooks/useWordShortcuts";
-import { OFFICE_WORD_EVENTS, dispatchOfficeWordEvent } from "../../../OfficeWindowEventManager";
+import { OFFICE_WORD_EVENTS, dispatchOfficeWordEvent } from "../../../WindowEvent/OfficeWordWindowEventManager";
 /** Word status bar props. */
 export interface WordStatusBarProps {
   isZh: boolean;

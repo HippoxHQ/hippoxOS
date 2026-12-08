@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { officeFileCommands } from "../../../../../command/Office/File";
 import { OfficeFileKind } from "../../../../../command/Office/types";
 import { showToast, ToastType } from "../../../../../components/Toast";
-import { dispatchOfficeRefreshTaskList } from "../../../OfficeWindowEventManager";
+import { dispatchOfficeRefreshTaskList } from "../../../WindowEvent/OfficeWindowEventManager";
 export interface OfficeTaskContextMenuProps {
   /** Current session id. */
   sessionId: string;

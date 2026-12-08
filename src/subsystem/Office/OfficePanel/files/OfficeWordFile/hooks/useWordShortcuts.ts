@@ -1,5 +1,5 @@
 import { useEffect, useCallback } from "react";
-import { dispatchOfficeWordEvent, OFFICE_WORD_EVENTS } from "../../../../OfficeWindowEventManager";
+import { dispatchOfficeWordEvent, OFFICE_WORD_EVENTS } from "../../../../WindowEvent/OfficeWordWindowEventManager";
 /** Word shortcuts hook props. */
 export interface WordShortcutsProps {
     /** Editor container ref for zoom detection. */

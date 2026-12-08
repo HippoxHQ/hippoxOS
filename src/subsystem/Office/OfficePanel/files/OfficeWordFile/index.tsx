@@ -6,7 +6,7 @@ import { WordRuler } from "./WordRuler";
 import { WordToolbar } from "./WordToolbar";
 import { WordStatusBar } from "./WordStatusBar";
 import { useWordShortcuts } from "./hooks/useWordShortcuts";
-import { OFFICE_WORD_EVENTS } from "../../../OfficeWindowEventManager";
+import { OFFICE_WORD_EVENTS } from "../../../WindowEvent/OfficeWordWindowEventManager";
 /**
  * Props for the OfficeWordFile component.
  */

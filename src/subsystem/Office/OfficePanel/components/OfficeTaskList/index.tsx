@@ -5,7 +5,7 @@ import { officeFileCommands } from "../../../../../command/Office/File";
 import { OfficeTask } from "../../../../../command/Office/types";
 import { showDialog, DialogType } from "../../../../../components/Dialog";
 import { showToast, ToastType } from "../../../../../components/Toast";
-import { onOfficeRefreshTaskList, onOfficeSelectFile, dispatchOfficeLoadCurrentTaskFileList, dispatchOfficeRefreshTaskList, dispatchOfficeSelectFile } from "../../../OfficeWindowEventManager";
+import { onOfficeRefreshTaskList, onOfficeSelectFile, dispatchOfficeLoadCurrentTaskFileList, dispatchOfficeRefreshTaskList, dispatchOfficeSelectFile } from "../../../WindowEvent/OfficeWindowEventManager";
 import { officeEditorStateManager } from "../../../global";
 import OfficeTaskItem from "./OfficeTaskItem";
 import OfficeTaskContextMenu from "./OfficeTaskContextMenu";

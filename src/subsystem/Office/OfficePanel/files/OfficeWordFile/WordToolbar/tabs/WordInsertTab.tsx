@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { FilePlus, LayoutTemplate, Type, Table, File, Square, Palette, Workflow, Smile, Image as ImageIcon, Camera, Shapes, ChartBar, Brain, Sigma, Link, MessageSquare, Paperclip, Bookmark, Package, TextQuote } from "lucide-react";
 import { RibbonDropdownItem, RibbonDropdown } from "../../../../components/RibbonDropdown";
 import { RibbonMenuButton } from "../../../../components/RibbonMenuButton";
-import { dispatchOfficeWordEvent, OFFICE_WORD_EVENTS } from "../../../../../OfficeWindowEventManager";
+import { dispatchOfficeWordEvent, OFFICE_WORD_EVENTS } from "../../../../../WindowEvent/OfficeWordWindowEventManager";
 export interface WordInsertTabProps {
   isZh: boolean;
 }
