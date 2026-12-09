@@ -1,6 +1,7 @@
 use crate::commands::add_session_to_profile;
 use crate::commands::get_settings_dir;
 use crate::commons::FileUtils;
+use crate::subsystem::ImageEditorSessionMetadata;
 use crate::subsystem::get_imageeditor_dialog_history_dir;
 use chrono::Local;
 use std::fs;
@@ -47,6 +48,16 @@ pub fn cmd_create_imageeditor_dialog_session(
     if !FileUtils::path_exists(&session_dir) {
         FileUtils::ensure_dir(&session_dir).map_err(|e| format!("Failed to create imageeditor session directory: {}", e))?;
     }
+    // Create workspace directory for metadata
+    let workspace_dir = session_dir.join("workspace");
+    if !FileUtils::path_exists(&workspace_dir) {
+        FileUtils::ensure_dir(&workspace_dir).map_err(|e| format!("Failed to create workspace directory: {}", e))?;
+    }
+    // Create initial metadata
+    let metadata = ImageEditorSessionMetadata::new(session_id);
+    let metadata_path = workspace_dir.join("metadata.json");
+    let metadata_content = serde_json::to_string_pretty(&metadata).map_err(|e| format!("Failed to serialize metadata: {}", e))?;
+    FileUtils::write_file_string(&metadata_path, &metadata_content).map_err(|e| format!("Failed to save metadata: {}", e))?;
     let config = serde_json::json!({
         "session_id": session_id,
         "title": title,

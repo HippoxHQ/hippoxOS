@@ -3286,7 +3286,9 @@ dependencies = [
 
 [[package]]
 name = "f_excel"
-version = "0.1.0"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7935d29d32b583bf9b7587bfa1d856dfd9a0b5623dd174cdb8fdfe7455222645"
 dependencies = [
  "serde",
  "zip 9.8.2",
@@ -3294,14 +3296,18 @@ dependencies = [
 
 [[package]]
 name = "f_md"
-version = "0.1.0"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26eb6731014200e6d018737a106aae21c8a7d4d8d0cd4ac721a0c41ed068dfb9"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "f_pdf"
-version = "0.1.0"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45db153e7f81671a342c6b520d7d8350c005875b4f0cc885bf344e0346a6afac"
 dependencies = [
  "flate2",
  "image",
@@ -3310,7 +3316,9 @@ dependencies = [
 
 [[package]]
 name = "f_ppt"
-version = "0.1.1"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fdcb27c7a8ff6ba3a86f04a554d5276d2d87bfc42257705cd33fbcdd23675009"
 dependencies = [
  "serde",
  "zip 9.8.2",
@@ -3318,14 +3326,18 @@ dependencies = [
 
 [[package]]
 name = "f_tex"
-version = "0.1.0"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0acc4e768f1cb168b4666538b78e6fbb7c00e9283a45708bf6376fd7770a1561"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "f_word"
-version = "0.1.1"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "922e83c4998d553bd3c9645fd152635bc7be2542b5d7feeee9990357772c065f"
 dependencies = [
  "serde",
  "zip 9.8.2",
