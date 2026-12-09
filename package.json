@@ -1,6 +1,6 @@
 {
   "name": "HippoxOS",
-  "version": "0.6.0",
+  "version": "0.6.8",
   "private": true,
   "dependencies": {
     "@candleview/core": "^3.1.0",
@@ -39,6 +39,7 @@
     "p5": "^2.3.0",
     "p5.sound": "^0.3.0",
     "papaparse": "^5.5.4",
+    "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0",
@@ -47,8 +48,13 @@
     "recharts": "^3.8.1",
     "rehype-raw": "^7.0.0",
     "remark-gfm": "^4.0.1",
+    "slate": "^0.147.8",
+    "slate-dom": "^0.147.3",
+    "slate-history": "^0.144.0",
+    "slate-react": "^0.147.9",
     "three": "^0.185.0",
     "typescript": "^5.2.0",
+    "uuid": "^14.0.3",
     "wavesurfer.js": "^7.12.8",
     "web-vitals": "^2.1.0",
     "xterm": "^5.3.0"
@@ -81,6 +87,7 @@
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.2",
     "@types/p5": "^1.7.7",
-    "@types/papaparse": "^5.5.2"
+    "@types/papaparse": "^5.5.2",
+    "@types/qrcode": "^1.5.6"
   }
 }

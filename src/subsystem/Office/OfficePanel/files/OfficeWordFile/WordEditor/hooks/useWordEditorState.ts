@@ -23,6 +23,8 @@ export interface UseWordEditorStateReturn {
     applyRunFormatting: (patch: Partial<Omit<WordRun, "id" | "text">>) => void;
     applyParagraphFormatting: (patch: Partial<Omit<WordParagraphBlock, "type" | "id" | "runs">>) => void;
     updateParagraphText: (id: string, text: string) => void;
+    mergeParagraphWithPrevious: (id: string) => void;
+    splitParagraphAtOffset: (id: string, offset: number) => void;
     insertParagraph: () => void;
     insertTable: () => void;
     insertImage: () => void;
@@ -217,22 +219,151 @@ export function useWordEditorState(sessionId: string, taskId: string, fileId: st
     /** Update paragraph text from contentEditable. */
     const updateParagraphText = useCallback(
         (id: string, newText: string) => {
+            const block = blocksRef.current.find((b) => b.id === id);
+            if (!block || block.type !== "paragraph") return;
+            const oldText = getParagraphText(block);
+            if (oldText === newText) return;
             pushUndo();
-            const newBlocks: WordBlock[] = blocksRef.current.map((b) => {
-                if (b.type === "paragraph" && b.id === id) {
-                    const oldText = getParagraphText(b);
-                    if (oldText === newText) return b;
-                    const firstRun = b.runs[0] || createRun();
-                    const updated: WordParagraphBlock = {
-                        ...b,
-                        runs: [{ ...firstRun, text: newText }],
-                    };
-                    return updated;
-                }
-                return b;
-            });
+            const firstRun = block.runs[0] || createRun();
+            const updated: WordParagraphBlock = {
+                ...block,
+                runs: [{ ...firstRun, text: newText }],
+            };
+            const newBlocks: WordBlock[] = blocksRef.current.map((b) => (b.id === id ? updated : b));
             setBlocks(newBlocks);
             autoSave(newBlocks);
+        },
+        [pushUndo, autoSave],
+    );
+    /** Merge current paragraph into previous paragraph. */
+    const mergeParagraphWithPrevious = useCallback(
+        (id: string) => {
+            const currentBlocks = blocksRef.current;
+            const currentIndex = currentBlocks.findIndex((b) => b.id === id);
+            if (currentIndex <= 0) return;
+            const currentBlock = currentBlocks[currentIndex];
+            const prevBlock = currentBlocks[currentIndex - 1];
+            if (currentBlock.type !== "paragraph" || prevBlock.type !== "paragraph") return;
+            pushUndo();
+            const prevText = getParagraphText(prevBlock);
+            const currentText = getParagraphText(currentBlock);
+            const lastRun = prevBlock.runs[prevBlock.runs.length - 1] || createRun();
+            const mergedRuns = [
+                ...prevBlock.runs.slice(0, Math.max(0, prevBlock.runs.length - 1)),
+                { ...lastRun, text: lastRun.text + currentText },
+            ];
+            const mergedBlock: WordParagraphBlock = {
+                ...prevBlock,
+                runs: mergeRuns(mergedRuns),
+            };
+            const newBlocks: WordBlock[] = [
+                ...currentBlocks.slice(0, currentIndex - 1),
+                mergedBlock,
+                ...currentBlocks.slice(currentIndex + 1),
+            ];
+            setBlocks(newBlocks);
+            setSelectedBlockId(mergedBlock.id);
+            autoSave(newBlocks);
+            requestAnimationFrame(() => {
+                const el = document.querySelector(`[data-block-id="${mergedBlock.id}"]`) as HTMLElement;
+                if (el) {
+                    el.focus();
+                    const range = document.createRange();
+                    const textNodes: Text[] = [];
+                    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                    let node = walker.nextNode();
+                    while (node) {
+                        textNodes.push(node as Text);
+                        node = walker.nextNode();
+                    }
+                    let remaining = prevText.length;
+                    let targetNode: Node | null = null;
+                    let targetOffset = 0;
+                    for (const textNode of textNodes) {
+                        const len = textNode.textContent?.length ?? 0;
+                        if (remaining <= len) {
+                            targetNode = textNode;
+                            targetOffset = remaining;
+                            break;
+                        }
+                        remaining -= len;
+                    }
+                    if (targetNode) {
+                        range.setStart(targetNode, targetOffset);
+                        range.collapse(true);
+                        const sel = window.getSelection();
+                        if (sel) {
+                            sel.removeAllRanges();
+                            sel.addRange(range);
+                        }
+                    }
+                }
+            });
+        },
+        [pushUndo, autoSave],
+    );
+    /** Split paragraph at the given offset, moving right-side text to a new paragraph below. */
+    const splitParagraphAtOffset = useCallback(
+        (id: string, offset: number) => {
+            const currentBlocks = blocksRef.current;
+            const currentIndex = currentBlocks.findIndex((b) => b.id === id);
+            if (currentIndex < 0) return;
+            const currentBlock = currentBlocks[currentIndex];
+            if (currentBlock.type !== "paragraph") return;
+            pushUndo();
+            const { runs } = splitRunsForRange(currentBlock, offset, offset);
+            let leftRuns: WordRun[] = [];
+            let rightRuns: WordRun[] = [];
+            let currentOffset = 0;
+            for (const run of currentBlock.runs) {
+                const runStart = currentOffset;
+                const runEnd = currentOffset + run.text.length;
+                if (runEnd <= offset) {
+                    leftRuns.push({ ...run });
+                } else if (runStart >= offset) {
+                    rightRuns.push({ ...run });
+                } else {
+                    leftRuns.push({ ...run, text: run.text.substring(0, offset - runStart) });
+                    rightRuns.push({ ...run, id: genId(), text: run.text.substring(offset - runStart) });
+                }
+                currentOffset = runEnd;
+            }
+            leftRuns = mergeRuns(leftRuns);
+            rightRuns = mergeRuns(rightRuns);
+            const leftBlock: WordParagraphBlock = {
+                ...currentBlock,
+                runs: leftRuns,
+            };
+            const rightBlock: WordParagraphBlock = {
+                ...currentBlock,
+                id: genId(),
+                runs: rightRuns,
+                indentFirstLine: 0,
+                numbering: null,
+            };
+            const newBlocks: WordBlock[] = [
+                ...currentBlocks.slice(0, currentIndex),
+                leftBlock,
+                rightBlock,
+                ...currentBlocks.slice(currentIndex + 1),
+            ];
+            setBlocks(newBlocks);
+            setSelectedBlockId(rightBlock.id);
+            autoSave(newBlocks);
+            requestAnimationFrame(() => {
+                const el = document.querySelector(`[data-block-id="${rightBlock.id}"]`) as HTMLElement;
+                if (el) {
+                    el.focus();
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    range.collapse(true);
+                    const sel = window.getSelection();
+                    if (sel) {
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                    }
+                }
+            });
         },
         [pushUndo, autoSave],
     );
@@ -416,6 +547,8 @@ export function useWordEditorState(sessionId: string, taskId: string, fileId: st
         applyRunFormatting,
         applyParagraphFormatting,
         updateParagraphText,
+        mergeParagraphWithPrevious,
+        splitParagraphAtOffset,
         insertParagraph,
         insertTable,
         insertImage,

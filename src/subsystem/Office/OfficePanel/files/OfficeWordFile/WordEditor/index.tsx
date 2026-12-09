@@ -1,7 +1,327 @@
-import React, { useCallback, useEffect, useRef } from "react";
-import { useWordEditorState } from "./hooks/useWordEditorState";
-import { WordParagraphBlock, SelectionState, splitRunsForRange } from "./wordEditorUtils";
-import { dispatchOfficeWordSelectBlock, dispatchOfficeWordSelectLine, OFFICE_WORD_EVENTS } from "../../../../WindowEvent/OfficeWordWindowEventManager";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createEditor, Transforms, Editor, Element, Text, Descendant, Range } from "slate";
+import { Slate, Editable, withReact } from "slate-react";
+import { withHistory } from "slate-history";
+import { WordBlock, WordParagraphBlock, WordRun, parseFWordData, blocksToFWord, countStats, createRun, createParagraph, genId, mergeRuns } from "./wordEditorUtils";
+import { dispatchOfficeWordDirtyChange, dispatchOfficeWordStatsChange, dispatchOfficeWordStateChange, dispatchOfficeWordSelectBlock, dispatchOfficeWordSelectLine, OFFICE_WORD_EVENTS } from "../../../../WindowEvent/OfficeWordWindowEventManager";
+import { officeWordCommands } from "../../../../../../command/Office/files/word";
+// Slate custom types
+declare module "slate" {
+  interface CustomTypes {
+    Element: {
+      type: "paragraph" | "table";
+      alignment?: "left" | "center" | "right" | "justify";
+      lineSpacing?: number;
+      lineSpacingRule?: "auto" | "exact" | "atLeast";
+      spacingBefore?: number;
+      spacingAfter?: number;
+      indentLeft?: number;
+      indentRight?: number;
+      indentFirstLine?: number;
+      styleId?: string | null;
+      outlineLevel?: number | null;
+      numbering?: { level: number; numId: number } | null;
+      rows?: string[][];
+      blockId?: string;
+    };
+    Text: {
+      text: string;
+      bold?: boolean;
+      italic?: boolean;
+      underline?: boolean;
+      strikethrough?: boolean;
+      fontFamily?: string;
+      fontSize?: number;
+      color?: string;
+      highlight?: string;
+      superscript?: boolean;
+      subscript?: boolean;
+      runId?: string;
+    };
+  }
+}
+// Page dimensions
+const PAGE_WIDTH = 620;
+const PAGE_HEIGHT = 960;
+const PAGE_PADDING_TOP = 64;
+const PAGE_PADDING_BOTTOM = 64;
+const PAGE_PADDING_LEFT = 72;
+const PAGE_PADDING_RIGHT = 72;
+const PAGE_CONTENT_HEIGHT = PAGE_HEIGHT - PAGE_PADDING_TOP - PAGE_PADDING_BOTTOM;
+const LINE_HEIGHT = 28;
+// Render leaf node (text style)
+const Leaf = ({ attributes, children, leaf }: any) => {
+  return (
+    <span
+      {...attributes}
+      style={{
+        fontWeight: leaf.bold ? 700 : 400,
+        fontStyle: leaf.italic ? "italic" : "normal",
+        textDecoration: leaf.underline ? "underline" : leaf.strikethrough ? "line-through" : "none",
+        fontFamily: leaf.fontFamily || "SimSun",
+        fontSize: leaf.fontSize ? `${leaf.fontSize}px` : "14px",
+        color: leaf.color || "#222222",
+        background: leaf.highlight || "transparent",
+        verticalAlign: leaf.superscript ? "super" : leaf.subscript ? "sub" : "baseline",
+      }}
+    >
+      {children}
+    </span>
+  );
+};
+// Render block element
+const ElementComponent = ({ attributes, children, element }: any) => {
+  switch (element.type) {
+    case "paragraph":
+      return (
+        <div
+          {...attributes}
+          data-block-id={element.blockId}
+          style={{
+            textAlign: element.alignment || "left",
+            lineHeight: element.lineSpacing || 1.5,
+            paddingLeft: element.indentLeft ? `${element.indentLeft}px` : undefined,
+            paddingRight: element.indentRight ? `${element.indentRight}px` : undefined,
+            textIndent: element.indentFirstLine ? `${element.indentFirstLine}px` : undefined,
+            marginTop: element.spacingBefore ? `${element.spacingBefore}px` : undefined,
+            marginBottom: element.spacingAfter ? `${element.spacingAfter}px` : "4px",
+            position: "relative",
+            minHeight: LINE_HEIGHT,
+          }}
+        >
+          {element.numbering?.numId === 1 && <span contentEditable={false}>• </span>}
+          {element.numbering?.numId === 2 && <span contentEditable={false}>{element.numbering.level + 1}. </span>}
+          {children}
+        </div>
+      );
+    case "table":
+      return (
+        <div {...attributes} data-block-id={element.blockId} contentEditable={false} style={{ marginBottom: "8px" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <tbody>
+              {element.rows?.map((row: string[], ri: number) => (
+                <tr key={ri}>
+                  {row.map((cell: string, ci: number) => (
+                    <td key={ci} style={{ border: "1px solid #ccc", padding: "6px 8px", minWidth: "60px" }}>
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {children}
+        </div>
+      );
+    default:
+      return <div {...attributes}>{children}</div>;
+  }
+};
+// Initial empty value
+const initialValue: Descendant[] = [
+  {
+    type: "paragraph",
+    children: [{ text: "" }],
+  } as any,
+];
+// WordBlock to Slate
+const blocksToSlate = (blocks: WordBlock[]): Descendant[] => {
+  if (blocks.length === 0) return initialValue;
+  return blocks.map((block) => {
+    if (block.type === "paragraph") {
+      return {
+        type: "paragraph" as const,
+        blockId: block.id,
+        alignment: block.alignment,
+        lineSpacing: block.lineSpacing,
+        lineSpacingRule: block.lineSpacingRule,
+        spacingBefore: block.spacingBefore,
+        spacingAfter: block.spacingAfter,
+        indentLeft: block.indentLeft,
+        indentRight: block.indentRight,
+        indentFirstLine: block.indentFirstLine,
+        styleId: block.styleId,
+        outlineLevel: block.outlineLevel,
+        numbering: block.numbering,
+        children: block.runs.map((run) => ({
+          text: run.text,
+          bold: run.bold,
+          italic: run.italic,
+          underline: run.underline,
+          strikethrough: run.strikethrough,
+          fontFamily: run.fontFamily,
+          fontSize: run.fontSize,
+          color: run.color,
+          highlight: run.highlight,
+          superscript: run.superscript,
+          subscript: run.subscript,
+          runId: run.id,
+        })),
+      };
+    } else {
+      return {
+        type: "table" as const,
+        blockId: block.id,
+        rows: block.rows,
+        children: [{ text: "" }],
+      };
+    }
+  });
+};
+// Slate to WordBlock
+const slateToBlocks = (nodes: Descendant[]): WordBlock[] => {
+  return nodes.map((node) => {
+    if (Element.isElement(node) && node.type === "paragraph") {
+      const paragraphNode = node as any;
+      return {
+        type: "paragraph" as const,
+        id: paragraphNode.blockId || genId(),
+        runs: paragraphNode.children.map((child: any) => ({
+          id: child.runId || genId(),
+          text: child.text,
+          bold: child.bold || false,
+          italic: child.italic || false,
+          underline: child.underline || false,
+          strikethrough: child.strikethrough || false,
+          fontFamily: child.fontFamily || "SimSun",
+          fontSize: child.fontSize || 14,
+          color: child.color || "#222222",
+          highlight: child.highlight || "",
+          superscript: child.superscript || false,
+          subscript: child.subscript || false,
+        })),
+        alignment: paragraphNode.alignment || "left",
+        lineSpacing: paragraphNode.lineSpacing || 1.5,
+        lineSpacingRule: paragraphNode.lineSpacingRule || "auto",
+        spacingBefore: paragraphNode.spacingBefore || 0,
+        spacingAfter: paragraphNode.spacingAfter || 0,
+        indentLeft: paragraphNode.indentLeft || 0,
+        indentRight: paragraphNode.indentRight || 0,
+        indentFirstLine: paragraphNode.indentFirstLine || 0,
+        styleId: paragraphNode.styleId || null,
+        outlineLevel: paragraphNode.outlineLevel || null,
+        numbering: paragraphNode.numbering || null,
+      };
+    } else if (Element.isElement(node) && node.type === "table") {
+      const tableNode = node as any;
+      return {
+        type: "table" as const,
+        id: tableNode.blockId || genId(),
+        rows: tableNode.rows || [],
+      };
+    }
+    return createParagraph();
+  });
+};
+// Get selected block
+const getSelectedBlock = (editor: Editor): Element | null => {
+  const matches = Array.from(
+    Editor.nodes(editor, {
+      match: (n) => Element.isElement(n) && (n.type === "paragraph" || n.type === "table"),
+    }),
+  );
+  return matches.length > 0 ? (matches[0][0] as Element) : null;
+};
+// Calculate block height
+const getBlockHeight = (block: Element): number => {
+  if (block.type === "paragraph") {
+    const paragraphBlock = block as any;
+    const lineSpacing = paragraphBlock.lineSpacing || 1.5;
+    const fontSize = 14;
+    const lineHeight = fontSize * lineSpacing;
+    const text = paragraphBlock.children?.map((c: any) => c.text).join("") || "";
+    const lines = Math.max(1, Math.ceil(text.length / 40));
+    return lineHeight * lines + (paragraphBlock.spacingBefore || 0) + (paragraphBlock.spacingAfter || 0);
+  } else if (block.type === "table") {
+    const tableBlock = block as any;
+    const rows = tableBlock.rows?.length || 1;
+    return rows * LINE_HEIGHT + 8;
+  }
+  return LINE_HEIGHT;
+};
+// Group blocks into pages
+const groupIntoPages = (blocks: Element[]): Element[][] => {
+  const pages: Element[][] = [];
+  let currentPage: Element[] = [];
+  let currentHeight = 0;
+  for (const block of blocks) {
+    const blockHeight = getBlockHeight(block);
+    if (currentHeight + blockHeight > PAGE_CONTENT_HEIGHT && currentPage.length > 0) {
+      pages.push(currentPage);
+      currentPage = [];
+      currentHeight = 0;
+    }
+    currentPage.push(block);
+    currentHeight += blockHeight;
+  }
+  if (currentPage.length > 0) {
+    pages.push(currentPage);
+  }
+  return pages.length > 0 ? pages : [[createParagraph() as any]];
+};
+// Single page editor component
+// Single page editor component
+const PageEditor: React.FC<{
+  pageBlocks: Element[];
+  pageNumber: number;
+  scale: number;
+  isZh: boolean;
+  onChange: (value: Descendant[]) => void;
+  onSelectionChange: () => void;
+  editor: any;
+}> = ({ pageBlocks, pageNumber, scale, isZh, onChange, onSelectionChange, editor }) => {
+  const renderElement = useCallback((props: any) => <ElementComponent {...props} />, []);
+  const renderLeaf = useCallback((props: any) => <Leaf {...props} />, []);
+  return (
+    <div
+      style={{
+        width: `${PAGE_WIDTH * scale}px`,
+        minWidth: `${PAGE_WIDTH * scale}px`,
+        height: `${PAGE_HEIGHT * scale}px`,
+        background: "#ffffff",
+        boxShadow: "0 2px 12px rgba(0,0,0,0.15)",
+        borderRadius: "2px",
+        padding: `${PAGE_PADDING_TOP * scale}px ${PAGE_PADDING_RIGHT * scale}px ${PAGE_PADDING_BOTTOM * scale}px ${PAGE_PADDING_LEFT * scale}px`,
+        boxSizing: "border-box",
+        color: "#222222",
+        fontFamily: isZh ? "'SimSun', serif" : "'Times New Roman', serif",
+        fontSize: `${14 * scale}px`,
+        lineHeight: 1.8,
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        flexShrink: 0,
+        overflow: "hidden",
+      }}
+    >
+      {/* Page number indicator */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: `${16 * scale}px`,
+          left: "50%",
+          transform: "translateX(-50%)",
+          fontSize: `${12 * scale}px`,
+          color: "#888",
+        }}
+      >
+        {pageNumber}
+      </div>
+      <Slate editor={editor} initialValue={pageBlocks as Descendant[]} onChange={onChange}>
+        <Editable
+          renderElement={renderElement}
+          renderLeaf={renderLeaf}
+          onSelect={onSelectionChange}
+          placeholder={isZh ? "输入文字..." : "Enter text..."}
+          style={{
+            outline: "none",
+            minHeight: "100%",
+          }}
+        />
+      </Slate>
+    </div>
+  );
+};
 /** Word editor props. */
 export interface WordEditorProps {
   sessionId: string;
@@ -10,246 +330,313 @@ export interface WordEditorProps {
   isZh: boolean;
 }
 /**
- * Word document editing area with contentEditable blocks and pagination.
+ * Word document editing area with Slate.js.
  */
 export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileId, isZh }) => {
-  const {
-    blocks,
-    loading,
-    selectedBlockId,
-    selection,
-    currentPage,
-    zoom,
-    pages,
-    setSelectedBlockId,
-    setSelection,
-    setZoom,
-    setCurrentPage,
-    handleSave,
-    handleUndo,
-    handleRedo,
-    applyRunFormatting,
-    applyParagraphFormatting,
-    updateParagraphText,
-    insertParagraph,
-    insertTable,
-    insertImage,
-    insertLink,
-    updateTableCell,
-    deleteBlock,
-    clearFormatting,
-  } = useWordEditorState(sessionId, taskId, fileId);
+  const [pages, setPages] = useState<Element[][]>([initialValue as any]);
+  const [loading, setLoading] = useState(true);
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(100);
+  const saveTimeoutRef = useRef<number | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
-  const selectionRef = useRef<SelectionState>(selection);
-  selectionRef.current = selection;
-  /** Track if we just inserted a paragraph to skip blur handling. */
-  const justInsertedRef = useRef(false);
-  /** Get current selection from DOM. */
-  const getCurrentSelection = useCallback((): SelectionState => {
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) {
-      return { blockId: null, runId: null, startOffset: 0, endOffset: 0, hasSelection: false, selectedText: "" };
-    }
-    const range = sel.getRangeAt(0);
-    const startNode = range.startContainer;
-    const endNode = range.endContainer;
-    const startBlockEl = (startNode instanceof Element ? startNode : startNode.parentElement)?.closest("[data-block-id]");
-    const endBlockEl = (endNode instanceof Element ? endNode : endNode.parentElement)?.closest("[data-block-id]");
-    if (!startBlockEl || !endBlockEl) {
-      return { blockId: null, runId: null, startOffset: 0, endOffset: 0, hasSelection: false, selectedText: "" };
-    }
-    const blockId = startBlockEl.getAttribute("data-block-id");
-    if (!blockId || blockId !== endBlockEl.getAttribute("data-block-id")) {
-      return { blockId: null, runId: null, startOffset: 0, endOffset: 0, hasSelection: false, selectedText: "" };
-    }
-    const block = blocks.find((b) => b.id === blockId);
-    if (!block || block.type !== "paragraph") {
-      return { blockId: null, runId: null, startOffset: 0, endOffset: 0, hasSelection: false, selectedText: "" };
-    }
-    const getOffsetInBlock = (node: Node, offset: number): number => {
-      let totalOffset = 0;
-      const walker = document.createTreeWalker(startBlockEl, NodeFilter.SHOW_TEXT);
-      let currentNode = walker.nextNode();
-      while (currentNode) {
-        if (currentNode === node) {
-          return totalOffset + offset;
-        }
-        totalOffset += currentNode.textContent?.length ?? 0;
-        currentNode = walker.nextNode();
-      }
-      return totalOffset;
+  // Create editors for each page
+  const editors = useMemo(() => {
+    return pages.map(() => withHistory(withReact(createEditor())));
+  }, [pages.length]);
+  // Load document
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    officeWordCommands
+      .getWordData(sessionId, taskId, fileId)
+      .then((data) => {
+        if (cancelled) return;
+        const blocks = parseFWordData(data);
+        const slateValue = blocksToSlate(blocks);
+        const elements = slateValue.filter((v) => Element.isElement(v)) as Element[];
+        const groupedPages = groupIntoPages(elements);
+        setPages(groupedPages);
+        setLoading(false);
+        dispatchOfficeWordDirtyChange(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("[WordEditor] Failed to load document:", err);
+        setPages([initialValue as any]);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
     };
-    const startOffset = getOffsetInBlock(startNode, range.startOffset);
-    const endOffset = getOffsetInBlock(endNode, range.endOffset);
-    const selectedText = sel.toString();
-    const hasSelection = startOffset !== endOffset && selectedText.length > 0;
-    return { blockId, runId: null, startOffset, endOffset, hasSelection, selectedText };
-  }, [blocks]);
-  /** Handle selection change. */
-  const handleSelectionChange = useCallback(() => {
-    const sel = getCurrentSelection();
-    setSelection(sel);
-    if (sel.blockId) {
-      setSelectedBlockId(sel.blockId);
-      if (sel.hasSelection) {
-        dispatchOfficeWordSelectBlock(sel.blockId);
-      } else {
-        dispatchOfficeWordSelectLine(sel.blockId);
+  }, [sessionId, taskId, fileId]);
+  // Save document
+  const saveDocument = useCallback(
+    async (blocksToSave: WordBlock[]) => {
+      try {
+        const wordData = blocksToFWord(blocksToSave);
+        await officeWordCommands.saveWordData(sessionId, taskId, fileId, wordData);
+        dispatchOfficeWordDirtyChange(false);
+      } catch (err) {
+        console.error("[WordEditor] Save failed:", err);
       }
-    }
-  }, [getCurrentSelection, setSelection, setSelectedBlockId]);
-  /** Get current run formatting from selection or block. */
-  const getCurrentRunFormatting = useCallback(() => {
-    const sel = selectionRef.current;
-    if (sel.hasSelection && sel.blockId) {
-      const block = blocks.find((b) => b.id === sel.blockId);
-      if (block?.type === "paragraph") {
-        const { runs, startRunIndex } = splitRunsForRange(block, sel.startOffset, sel.endOffset);
-        return runs[startRunIndex] || block.runs[0];
+    },
+    [sessionId, taskId, fileId],
+  );
+  // Auto save
+  const autoSave = useCallback(
+    (allBlocks: WordBlock[]) => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = window.setTimeout(() => {
+        saveDocument(allBlocks);
+      }, 800);
+    },
+    [saveDocument],
+  );
+  // Handle page change
+  const handlePageChange = useCallback(
+    (pageIndex: number, newValue: Descendant[]) => {
+      setPages((prevPages) => {
+        const newPages = [...prevPages];
+        newPages[pageIndex] = newValue.filter((v) => Element.isElement(v)) as Element[];
+        // Flatten all blocks and regroup
+        const allBlocks: WordBlock[] = [];
+        for (const page of newPages) {
+          const blocks = slateToBlocks(page as Descendant[]);
+          allBlocks.push(...blocks);
+        }
+        // Regroup into pages
+        const slateBlocks = blocksToSlate(allBlocks);
+        const elements = slateBlocks.filter((v) => Element.isElement(v)) as Element[];
+        const groupedPages = groupIntoPages(elements);
+        // Auto save
+        autoSave(allBlocks);
+        // Update stats
+        const stats = countStats(allBlocks);
+        dispatchOfficeWordStatsChange({
+          page: pageIndex + 1,
+          totalPages: groupedPages.length,
+          wordCount: stats.wordCount,
+          charCount: stats.charCount,
+        });
+        return groupedPages;
+      });
+    },
+    [autoSave],
+  );
+  // Handle selection change
+  const handleSelectionChange = useCallback(
+    (pageIndex: number) => {
+      const editor = editors[pageIndex];
+      if (!editor) return;
+      const block = getSelectedBlock(editor);
+      if (block && block.blockId) {
+        setSelectedBlockId(block.blockId);
+        const hasSelection = editor.selection && Range.isExpanded(editor.selection);
+        if (hasSelection) {
+          dispatchOfficeWordSelectBlock(block.blockId);
+        } else {
+          dispatchOfficeWordSelectLine(block.blockId);
+        }
+        dispatchOfficeWordStateChange({
+          canUndo: editor.history?.undos?.length > 0,
+          canRedo: editor.history?.redos?.length > 0,
+          selectedBlock: block,
+        });
       }
-    }
-    const block = blocks.find((b) => b.id === (sel.blockId || selectedBlockId));
-    if (block?.type === "paragraph") {
-      return block.runs[0];
-    }
-    return null;
-  }, [blocks, selectedBlockId]);
-  /** Toggle bold. */
+    },
+    [editors],
+  );
+  // Apply text formatting to current editor
+  const applyRunFormatting = useCallback(
+    (patch: Partial<Omit<WordRun, "id" | "text">>) => {
+      // Apply to all editors (or track current editor)
+      for (const editor of editors) {
+        const { selection } = editor;
+        if (!selection) continue;
+        Transforms.setNodes(editor, { ...patch }, { match: (n) => Text.isText(n), split: true });
+      }
+    },
+    [editors],
+  );
+  // Apply paragraph formatting to current editor
+  const applyParagraphFormatting = useCallback(
+    (patch: Partial<Omit<WordParagraphBlock, "type" | "id" | "runs">>) => {
+      for (const editor of editors) {
+        const { selection } = editor;
+        if (!selection) continue;
+        Transforms.setNodes(editor, { ...patch }, { match: (n) => Element.isElement(n) && n.type === "paragraph" });
+      }
+    },
+    [editors],
+  );
+  // Toggle bold
   const toggleBold = useCallback(() => {
-    const current = getCurrentRunFormatting();
-    if (current) {
-      applyRunFormatting({ bold: !current.bold });
+    for (const editor of editors) {
+      const marks = Editor.marks(editor);
+      const isBold = marks?.bold as boolean;
+      if (isBold) {
+        Editor.removeMark(editor, "bold");
+      } else {
+        Editor.addMark(editor, "bold", true);
+      }
     }
-  }, [getCurrentRunFormatting, applyRunFormatting]);
-  /** Toggle italic. */
+  }, [editors]);
+  // Toggle italic
   const toggleItalic = useCallback(() => {
-    const current = getCurrentRunFormatting();
-    if (current) {
-      applyRunFormatting({ italic: !current.italic });
+    for (const editor of editors) {
+      const marks = Editor.marks(editor);
+      const isItalic = marks?.italic as boolean;
+      if (isItalic) {
+        Editor.removeMark(editor, "italic");
+      } else {
+        Editor.addMark(editor, "italic", true);
+      }
     }
-  }, [getCurrentRunFormatting, applyRunFormatting]);
-  /** Toggle underline. */
+  }, [editors]);
+  // Toggle underline
   const toggleUnderline = useCallback(() => {
-    const current = getCurrentRunFormatting();
-    if (current) {
-      applyRunFormatting({ underline: !current.underline });
+    for (const editor of editors) {
+      const marks = Editor.marks(editor);
+      const isUnderline = marks?.underline as boolean;
+      if (isUnderline) {
+        Editor.removeMark(editor, "underline");
+      } else {
+        Editor.addMark(editor, "underline", true);
+      }
     }
-  }, [getCurrentRunFormatting, applyRunFormatting]);
-  /** Toggle strikethrough. */
+  }, [editors]);
+  // Toggle strikethrough
   const toggleStrikethrough = useCallback(() => {
-    const current = getCurrentRunFormatting();
-    if (current) {
-      applyRunFormatting({ strikethrough: !current.strikethrough });
+    for (const editor of editors) {
+      const marks = Editor.marks(editor);
+      const isStrikethrough = marks?.strikethrough as boolean;
+      if (isStrikethrough) {
+        Editor.removeMark(editor, "strikethrough");
+      } else {
+        Editor.addMark(editor, "strikethrough", true);
+      }
     }
-  }, [getCurrentRunFormatting, applyRunFormatting]);
-  /** Toggle superscript. */
+  }, [editors]);
+  // Toggle superscript
   const toggleSuperscript = useCallback(() => {
-    const current = getCurrentRunFormatting();
-    if (current) {
-      applyRunFormatting({ superscript: !current.superscript, subscript: false });
+    for (const editor of editors) {
+      const marks = Editor.marks(editor);
+      const isSuperscript = marks?.superscript as boolean;
+      if (isSuperscript) {
+        Editor.removeMark(editor, "superscript");
+      } else {
+        Editor.removeMark(editor, "subscript");
+        Editor.addMark(editor, "superscript", true);
+      }
     }
-  }, [getCurrentRunFormatting, applyRunFormatting]);
-  /** Toggle subscript. */
+  }, [editors]);
+  // Toggle subscript
   const toggleSubscript = useCallback(() => {
-    const current = getCurrentRunFormatting();
-    if (current) {
-      applyRunFormatting({ subscript: !current.subscript, superscript: false });
+    for (const editor of editors) {
+      const marks = Editor.marks(editor);
+      const isSubscript = marks?.subscript as boolean;
+      if (isSubscript) {
+        Editor.removeMark(editor, "subscript");
+      } else {
+        Editor.removeMark(editor, "superscript");
+        Editor.addMark(editor, "subscript", true);
+      }
     }
-  }, [getCurrentRunFormatting, applyRunFormatting]);
-  /** Set alignment. */
+  }, [editors]);
+  // Set alignment
   const setAlignment = useCallback(
     (align: "left" | "center" | "right" | "justify") => {
       applyParagraphFormatting({ alignment: align });
     },
     [applyParagraphFormatting],
   );
-  /** Set font family. */
+  // Set font family
   const setFontFamily = useCallback(
     (family: string) => {
       applyRunFormatting({ fontFamily: family });
     },
     [applyRunFormatting],
   );
-  /** Set font size. */
+  // Set font size
   const setFontSize = useCallback(
     (size: number) => {
       applyRunFormatting({ fontSize: size });
     },
     [applyRunFormatting],
   );
-  /** Set text color. */
+  // Set color
   const setColor = useCallback(
     (color: string) => {
       applyRunFormatting({ color });
     },
     [applyRunFormatting],
   );
-  /** Set highlight. */
+  // Set highlight
   const setHighlight = useCallback(
     (highlight: string) => {
       applyRunFormatting({ highlight });
     },
     [applyRunFormatting],
   );
-  /** Set line spacing. */
+  // Set line spacing
   const setLineSpacing = useCallback(
     (lineSpacing: number, lineSpacingRule: "auto" | "exact" | "atLeast" = "auto") => {
       applyParagraphFormatting({ lineSpacing, lineSpacingRule });
     },
     [applyParagraphFormatting],
   );
-  /** Set spacing before. */
+  // Set spacing before
   const setSpacingBefore = useCallback(
     (spacingBefore: number) => {
       applyParagraphFormatting({ spacingBefore });
     },
     [applyParagraphFormatting],
   );
-  /** Set spacing after. */
+  // Set spacing after
   const setSpacingAfter = useCallback(
     (spacingAfter: number) => {
       applyParagraphFormatting({ spacingAfter });
     },
     [applyParagraphFormatting],
   );
-  /** Set indent left. */
+  // Set indent left
   const setIndentLeft = useCallback(
     (indentLeft: number) => {
       applyParagraphFormatting({ indentLeft });
     },
     [applyParagraphFormatting],
   );
-  /** Set indent right. */
+  // Set indent right
   const setIndentRight = useCallback(
     (indentRight: number) => {
       applyParagraphFormatting({ indentRight });
     },
     [applyParagraphFormatting],
   );
-  /** Set first line indent. */
+  // Set first line indent
   const setIndentFirstLine = useCallback(
     (indentFirstLine: number) => {
       applyParagraphFormatting({ indentFirstLine });
     },
     [applyParagraphFormatting],
   );
-  /** Set style id. */
+  // Set style id
   const setStyleId = useCallback(
     (styleId: string | null) => {
       applyParagraphFormatting({ styleId });
     },
     [applyParagraphFormatting],
   );
-  /** Set outline level. */
+  // Set outline level
   const setOutlineLevel = useCallback(
     (outlineLevel: number | null) => {
       applyParagraphFormatting({ outlineLevel });
     },
     [applyParagraphFormatting],
   );
-  /** Set bullet list. */
+  // Set bullet list
   const setBulletList = useCallback(
-    (enabled: boolean, style?: string) => {
+    (enabled: boolean) => {
       if (enabled) {
         applyParagraphFormatting({ numbering: { level: 0, numId: 1 } });
       } else {
@@ -258,9 +645,9 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
     },
     [applyParagraphFormatting],
   );
-  /** Set number list. */
+  // Set number list
   const setNumberList = useCallback(
-    (enabled: boolean, style?: string) => {
+    (enabled: boolean) => {
       if (enabled) {
         applyParagraphFormatting({ numbering: { level: 0, numId: 2 } });
       } else {
@@ -269,107 +656,161 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
     },
     [applyParagraphFormatting],
   );
-  /** Handle keyboard shortcuts. */
+  // Clear formatting
+  const clearFormatting = useCallback(() => {
+    const defaultRun = createRun();
+    for (const editor of editors) {
+      const { selection } = editor;
+      if (!selection) continue;
+      Transforms.setNodes(
+        editor,
+        {
+          bold: false,
+          italic: false,
+          underline: false,
+          strikethrough: false,
+          fontFamily: defaultRun.fontFamily,
+          fontSize: defaultRun.fontSize,
+          color: defaultRun.color,
+          highlight: "",
+          superscript: false,
+          subscript: false,
+        },
+        { match: (n) => Text.isText(n) },
+      );
+      Transforms.setNodes(
+        editor,
+        {
+          alignment: "left",
+          indentLeft: 0,
+          indentRight: 0,
+          indentFirstLine: 0,
+          spacingBefore: 0,
+          spacingAfter: 0,
+          lineSpacing: 1.5,
+          lineSpacingRule: "auto",
+          styleId: null,
+          outlineLevel: null,
+          numbering: null,
+        },
+        { match: (n) => Element.isElement(n) && n.type === "paragraph" },
+      );
+    }
+  }, [editors]);
+  // Insert paragraph
+  const insertParagraph = useCallback(() => {
+    for (const editor of editors) {
+      const { selection } = editor;
+      if (!selection) continue;
+      Transforms.splitNodes(editor, { always: true });
+      Transforms.setNodes(
+        editor,
+        {
+          type: "paragraph",
+          alignment: "left",
+          indentFirstLine: 0,
+          numbering: null,
+        },
+        { match: (n) => Element.isElement(n) && n.type === "paragraph" },
+      );
+    }
+  }, [editors]);
+  // Insert table
+  const insertTable = useCallback(() => {
+    for (const editor of editors) {
+      const { selection } = editor;
+      if (!selection) continue;
+      const blockId = genId();
+      Transforms.insertNodes(editor, {
+        type: "table",
+        blockId,
+        rows: [
+          ["", "", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+        children: [{ text: "" }],
+      });
+    }
+  }, [editors]);
+  // Insert image placeholder
+  const insertImage = useCallback(() => {
+    for (const editor of editors) {
+      Transforms.insertText(editor, "[Image]");
+    }
+  }, [editors]);
+  // Insert link placeholder
+  const insertLink = useCallback(() => {
+    for (const editor of editors) {
+      Transforms.insertText(editor, "[Link]");
+      Editor.addMark(editor, "underline", true);
+    }
+  }, [editors]);
+  // Delete block
+  const deleteBlock = useCallback(
+    (blockId: string) => {
+      for (const editor of editors) {
+        const matches = Array.from(
+          Editor.nodes(editor, {
+            at: [],
+            match: (n) => Element.isElement(n) && n.blockId === blockId,
+          }),
+        );
+        if (matches.length > 0) {
+          const match = matches[0];
+          Transforms.removeNodes(editor, { at: match[1] });
+        }
+      }
+    },
+    [editors],
+  );
+  // Undo
+  const handleUndo = useCallback(() => {
+    for (const editor of editors) {
+      editor.undo();
+    }
+  }, [editors]);
+  // Redo
+  const handleRedo = useCallback(() => {
+    for (const editor of editors) {
+      editor.redo();
+    }
+  }, [editors]);
+  // Save
+  const handleSave = useCallback(async () => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    const allBlocks: WordBlock[] = [];
+    for (const page of pages) {
+      const blocks = slateToBlocks(page as Descendant[]);
+      allBlocks.push(...blocks);
+    }
+    await saveDocument(allBlocks);
+  }, [pages, saveDocument]);
+  // Handle zoom
+  const handleZoom = useCallback((newZoom: number) => {
+    setZoom(newZoom);
+  }, []);
+  // Handle wheel for zoom
+  const handleWheel = useCallback(
+    (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -10 : 10;
+      const newZoom = Math.max(25, Math.min(400, zoom + delta));
+      handleZoom(newZoom);
+    },
+    [zoom, handleZoom],
+  );
+  // Attach wheel listener
   useEffect(() => {
-    const editor = editorRef.current;
-    if (!editor) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        justInsertedRef.current = true;
-        insertParagraph();
-        setTimeout(() => {
-          justInsertedRef.current = false;
-        }, 100);
-        return;
-      }
-      if (e.key === "Backspace") {
-        const sel = window.getSelection();
-        if (sel && sel.isCollapsed) {
-          const selState = getCurrentSelection();
-          if (selState.blockId && selState.startOffset === 0) {
-            e.preventDefault();
-            const currentBlocks = blocks;
-            const currentIndex = currentBlocks.findIndex((b) => b.id === selState.blockId);
-            if (currentIndex > 0) {
-              const currentBlock = currentBlocks[currentIndex];
-              const prevBlock = currentBlocks[currentIndex - 1];
-              if (currentBlock.type === "paragraph" && prevBlock.type === "paragraph") {
-                const currentText = currentBlock.runs.map((r) => r.text).join("");
-                if (currentText.length === 0) {
-                  deleteBlock(currentBlock.id);
-                  setTimeout(() => {
-                    const el = document.querySelector(`[data-block-id="${prevBlock.id}"]`) as HTMLElement;
-                    if (el) {
-                      el.focus();
-                      const range = document.createRange();
-                      range.selectNodeContents(el);
-                      range.collapse(false);
-                      const s = window.getSelection();
-                      if (s) {
-                        s.removeAllRanges();
-                        s.addRange(range);
-                      }
-                    }
-                  }, 0);
-                }
-              }
-            }
-          }
-        }
-        return;
-      }
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key === "s") {
-          e.preventDefault();
-          handleSave();
-          return;
-        }
-        if (e.key === "z" && !e.shiftKey) {
-          e.preventDefault();
-          handleUndo();
-          return;
-        }
-        if (e.key === "y" || (e.key === "z" && e.shiftKey)) {
-          e.preventDefault();
-          handleRedo();
-          return;
-        }
-        if (e.key === "b") {
-          e.preventDefault();
-          toggleBold();
-          return;
-        }
-        if (e.key === "i") {
-          e.preventDefault();
-          toggleItalic();
-          return;
-        }
-        if (e.key === "u") {
-          e.preventDefault();
-          toggleUnderline();
-          return;
-        }
-      }
+    const container = editorRef.current;
+    if (!container) return;
+    container.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      container.removeEventListener("wheel", handleWheel);
     };
-    editor.addEventListener("keydown", handleKeyDown);
-    return () => editor.removeEventListener("keydown", handleKeyDown);
-  }, [insertParagraph, deleteBlock, handleSave, handleUndo, handleRedo, toggleBold, toggleItalic, toggleUnderline, getCurrentSelection, blocks]);
-  /** Track selection changes. */
-  useEffect(() => {
-    document.addEventListener("selectionchange", handleSelectionChange);
-    return () => document.removeEventListener("selectionchange", handleSelectionChange);
-  }, [handleSelectionChange]);
-  /** Track current page based on scroll. */
-  const handleScroll = useCallback(() => {
-    const el = editorRef.current;
-    if (!el) return;
-    const scrollTop = el.scrollTop;
-    const pageHeight = 960 + 32;
-    const page = Math.floor(scrollTop / pageHeight) + 1;
-    setCurrentPage(page);
-  }, [setCurrentPage]);
-  /** Listen to toolbar and shortcut events. */
+  }, [handleWheel]);
+  // Listen to toolbar events
   useEffect(() => {
     const handleEvent = (e: Event) => {
       const detail = (e as CustomEvent).detail;
@@ -429,10 +870,10 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
           if (detail?.outlineLevel !== undefined) setOutlineLevel(detail.outlineLevel);
           break;
         case OFFICE_WORD_EVENTS.BULLET_LIST:
-          if (detail?.enabled !== undefined) setBulletList(detail.enabled, detail?.style);
+          if (detail?.enabled !== undefined) setBulletList(detail.enabled);
           break;
         case OFFICE_WORD_EVENTS.NUMBER_LIST:
-          if (detail?.enabled !== undefined) setNumberList(detail.enabled, detail?.style);
+          if (detail?.enabled !== undefined) setNumberList(detail.enabled);
           break;
         case OFFICE_WORD_EVENTS.CLEAR_FORMATTING:
           clearFormatting();
@@ -453,7 +894,7 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
           if (detail?.blockId) deleteBlock(detail.blockId);
           break;
         case OFFICE_WORD_EVENTS.ZOOM_CHANGE:
-          if (detail?.zoom !== undefined) setZoom(detail.zoom);
+          if (detail?.zoom !== undefined) handleZoom(detail.zoom);
           break;
       }
     };
@@ -485,9 +926,13 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
       OFFICE_WORD_EVENTS.DELETE_BLOCK,
       OFFICE_WORD_EVENTS.ZOOM_CHANGE,
     ];
-    events.forEach((eventName) => window.addEventListener(eventName, handleEvent));
+    events.forEach((eventName) => {
+      window.addEventListener(eventName, handleEvent);
+    });
     return () => {
-      events.forEach((eventName) => window.removeEventListener(eventName, handleEvent));
+      events.forEach((eventName) => {
+        window.removeEventListener(eventName, handleEvent);
+      });
     };
   }, [
     handleUndo,
@@ -518,42 +963,27 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
     insertLink,
     insertParagraph,
     deleteBlock,
-    setZoom,
+    handleZoom,
   ]);
   if (loading) {
-    return <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-tertiary)" }}>{isZh ? "加载中..." : "Loading..."}</div>;
+    return (
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "var(--text-tertiary)",
+        }}
+      >
+        {isZh ? "加载中..." : "Loading..."}
+      </div>
+    );
   }
-  /** Calculate page width with zoom. */
-  const pageWidth = 620 * (zoom / 100);
-  const pageHeight = 960 * (zoom / 100);
-  /** Render runs with formatting. */
-  const renderRuns = (block: WordParagraphBlock) => {
-    return block.runs.map((run) => {
-      if (run.text.length === 0) return null;
-      return (
-        <span
-          key={run.id}
-          data-run-id={run.id}
-          style={{
-            fontWeight: run.bold ? 700 : 400,
-            fontStyle: run.italic ? "italic" : "normal",
-            textDecoration: run.underline ? "underline" : run.strikethrough ? "line-through" : "none",
-            fontFamily: run.fontFamily,
-            fontSize: `${run.fontSize * (zoom / 100)}px`,
-            color: run.color,
-            background: run.highlight ? run.highlight : "transparent",
-            verticalAlign: run.superscript ? "super" : run.subscript ? "sub" : undefined,
-          }}
-        >
-          {run.text}
-        </span>
-      );
-    });
-  };
+  const scale = zoom / 100;
   return (
     <div
       ref={editorRef}
-      onScroll={handleScroll}
       style={{
         flex: 1,
         minHeight: 0,
@@ -564,137 +994,13 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        justifyContent: "flex-start",
         gap: "16px",
-        flexWrap: "nowrap",
       }}
     >
       {pages.map((pageBlocks, pageIdx) => (
-        <div
-          key={pageIdx}
-          style={{
-            width: `${pageWidth}px`,
-            minWidth: `${pageWidth}px`,
-            height: `${pageHeight}px`,
-            background: "#ffffff",
-            boxShadow: "0 2px 12px rgba(0,0,0,0.15)",
-            borderRadius: "2px",
-            padding: `${64 * (zoom / 100)}px ${72 * (zoom / 100)}px`,
-            boxSizing: "border-box",
-            color: "#222222",
-            fontFamily: isZh ? "'SimSun', serif" : "'Times New Roman', serif",
-            fontSize: `${14 * (zoom / 100)}px`,
-            lineHeight: 1.8,
-            outline: "none",
-            position: "relative",
-            display: "flex",
-            flexDirection: "column",
-            flexShrink: 0,
-            overflow: "hidden",
-          }}
-        >
-          {/* Page number indicator */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: `${16 * (zoom / 100)}px`,
-              left: "50%",
-              transform: "translateX(-50%)",
-              fontSize: `${12 * (zoom / 100)}px`,
-              color: "#888",
-            }}
-          >
-            {pageIdx + 1}
-          </div>
-          {pageBlocks.map((block) => {
-            if (block.type === "paragraph") {
-              return (
-                <div
-                  key={block.id}
-                  data-block-id={block.id}
-                  contentEditable
-                  suppressContentEditableWarning
-                  onFocus={() => {
-                    setSelectedBlockId(block.id);
-                    dispatchOfficeWordSelectLine(block.id);
-                  }}
-                  onBlur={(e) => {
-                    if (justInsertedRef.current) return;
-                    const text = e.currentTarget.textContent || "";
-                    updateParagraphText(block.id, text);
-                  }}
-                  onClick={() => {
-                    setSelectedBlockId(block.id);
-                    dispatchOfficeWordSelectLine(block.id);
-                  }}
-                  onKeyUp={handleSelectionChange}
-                  onMouseUp={handleSelectionChange}
-                  style={{
-                    textAlign: block.alignment,
-                    minHeight: `${1.5 * (zoom / 100)}em`,
-                    outline: "none",
-                    cursor: "text",
-                    marginBottom: `${4 * (zoom / 100)}px`,
-                    border: selectedBlockId === block.id ? "1px dashed var(--accent-color)" : "1px solid transparent",
-                    padding: `${2 * (zoom / 100)}px ${4 * (zoom / 100)}px`,
-                    borderRadius: "2px",
-                    lineHeight: block.lineSpacing,
-                    paddingLeft: block.indentLeft > 0 ? `${block.indentLeft * (zoom / 100)}px` : undefined,
-                    paddingRight: block.indentRight > 0 ? `${block.indentRight * (zoom / 100)}px` : undefined,
-                    textIndent: block.indentFirstLine > 0 ? `${block.indentFirstLine * (zoom / 100)}px` : undefined,
-                    marginTop: block.spacingBefore > 0 ? `${block.spacingBefore * (zoom / 100)}px` : undefined,
-                  }}
-                >
-                  {block.numbering?.numId === 1 && "• "}
-                  {block.numbering?.numId === 2 && `${block.numbering.level + 1}. `}
-                  {renderRuns(block)}
-                </div>
-              );
-            }
-            return (
-              <div
-                key={block.id}
-                data-block-id={block.id}
-                onClick={() => {
-                  setSelectedBlockId(block.id);
-                  dispatchOfficeWordSelectBlock(block.id);
-                }}
-                style={{
-                  marginBottom: `${8 * (zoom / 100)}px`,
-                  border: selectedBlockId === block.id ? "2px solid var(--accent-color)" : "1px solid var(--border-color)",
-                  borderRadius: "2px",
-                  overflow: "hidden",
-                }}
-              >
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: `${15 * (zoom / 100)}px` }}>
-                  <tbody>
-                    {block.rows.map((row, ri) => (
-                      <tr key={ri}>
-                        {row.map((cell, ci) => (
-                          <td
-                            key={ci}
-                            contentEditable
-                            suppressContentEditableWarning
-                            onBlur={(e) => updateTableCell(block.id, ri, ci, e.currentTarget.textContent || "")}
-                            style={{
-                              border: "1px solid #ccc",
-                              padding: `${6 * (zoom / 100)}px ${8 * (zoom / 100)}px`,
-                              minWidth: `${60 * (zoom / 100)}px`,
-                              outline: "none",
-                            }}
-                          >
-                            {cell}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            );
-          })}
-        </div>
+        <PageEditor key={pageIdx} pageBlocks={pageBlocks} pageNumber={pageIdx + 1} scale={scale} isZh={isZh} editor={editors[pageIdx]} onChange={(newValue) => handlePageChange(pageIdx, newValue)} onSelectionChange={() => handleSelectionChange(pageIdx)} />
       ))}
     </div>
   );
 };
+export default WordEditor;
