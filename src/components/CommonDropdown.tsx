@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { ChevronDown } from "lucide-react";
+import { CustomVerticalScrollbar } from "./CustomVerticalScrollbar";
 export interface CommonDropdownOption {
   value: string;
   label: string;
@@ -11,26 +12,13 @@ interface CommonDropdownProps {
   disabled?: boolean;
   onChange: (value: string) => void;
   height?: number;
-  /**
-   * Optional fixed width for the trigger. Defaults to 130px to match the
-   * ExportPanel dropdown.
-   */
   width?: number;
-  /**
-   * Optional title attribute for the trigger button.
-   */
   title?: string;
-  /**
-   * Optional minimum width for the menu. Defaults to 200px.
-   */
   menuMinWidth?: number;
-  /**
-   * Optional maximum width for the menu. Defaults to 260px.
-   */
   menuMaxWidth?: number;
 }
 /**
- * CommonDropdown
+ * CommonDropdown with custom vertical scrollbar in the menu.
  */
 export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, disabled, onChange, height = 30, width = 130, title, menuMinWidth = 200, menuMaxWidth = 260 }) => {
   const [open, setOpen] = useState(false);
@@ -38,40 +26,7 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number; ready: boolean } | null>(null);
-  const instanceIdRef = useRef<string>(`common-dropdown-${Math.random().toString(36).slice(2, 11)}`);
-  const instanceClass = instanceIdRef.current;
   const selected = options.find((o) => o.value === value) || options[0];
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const styleId = `${instanceClass}-style`;
-    if (!document.getElementById(styleId)) {
-      const styleEl = document.createElement("style");
-      styleEl.id = styleId;
-      styleEl.textContent = `
-        .${instanceClass}::-webkit-scrollbar {
-          width: 6px;
-          height: 0;
-        }
-        .${instanceClass}::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .${instanceClass}::-webkit-scrollbar-thumb {
-          background: var(--border-color);
-          border-radius: 3px;
-        }
-        .${instanceClass}::-webkit-scrollbar-thumb:hover {
-          background: var(--scrollbar-thumb);
-        }
-      `;
-      document.head.appendChild(styleEl);
-    }
-    return () => {
-      const existing = document.getElementById(styleId);
-      if (existing && existing.parentNode) {
-        existing.parentNode.removeChild(existing);
-      }
-    };
-  }, [instanceClass]);
   /**
    * Measure the menu and compute its final position.
    */
@@ -84,9 +39,7 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
     const viewportHeight = window.innerHeight;
     const MARGIN = 8;
     const GAP = 4;
-    // Left-align: menu left edge == trigger left edge.
     let left = triggerRect.left;
-    // Keep the menu inside the viewport horizontally.
     if (left + menuWidth > viewportWidth - MARGIN) {
       left = viewportWidth - menuWidth - MARGIN;
     }
@@ -146,7 +99,6 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
     const handleScroll = (e: Event) => {
       const target = e.target as Node | null;
       if (target && menuRef.current && menuRef.current.contains(target)) {
-        // Scroll happened inside the dropdown menu - keep it open.
         return;
       }
       setOpen(false);
@@ -251,7 +203,6 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
       {open && menuPosition && (
         <div
           ref={menuRef}
-          className={instanceClass}
           role="listbox"
           style={{
             position: "fixed",
@@ -259,8 +210,6 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
             minWidth: `${menuMinWidth}px`,
             maxWidth: `${menuMaxWidth}px`,
             maxHeight: "240px",
-            overflowY: "auto",
-            overflowX: "hidden",
             background: "var(--bg-secondary)",
             border: "1px solid var(--border-color)",
             borderRadius: "4px",
@@ -269,71 +218,94 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
             top: menuPosition.top,
             left: menuPosition.left,
             visibility: menuPosition.ready ? "visible" : "hidden",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
-          {options.map((opt) => {
-            const isSelected = opt.value === value;
-            return (
-              <div
-                key={opt.value}
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => handleSelect(opt.value)}
-                title={opt.label}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                  padding: "6px 10px",
-                  fontSize: "12px",
-                  color: isSelected ? "var(--accent-color)" : "var(--text-primary)",
-                  background: isSelected ? "rgba(0, 150, 255, 0.08)" : "transparent",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-                onMouseEnter={(e) => {
-                  if (!isSelected) {
-                    e.currentTarget.style.background = "var(--hover-bg)";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isSelected) {
-                    e.currentTarget.style.background = "transparent";
-                  }
-                }}
-              >
-                <span
+          <div
+            className="common-dropdown-options-scroll"
+            style={{
+              flex: 1,
+              overflowY: "auto",
+              overflowX: "hidden",
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+              maxHeight: "232px",
+              position: "relative",
+            }}
+          >
+            {options.map((opt) => {
+              const isSelected = opt.value === value;
+              return (
+                <div
+                  key={opt.value}
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelect(opt.value)}
+                  title={opt.label}
                   style={{
-                    flex: 1,
-                    minWidth: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
+                    padding: "6px 10px",
+                    fontSize: "12px",
+                    color: isSelected ? "var(--accent-color)" : "var(--text-primary)",
+                    background: isSelected ? "rgba(0, 150, 255, 0.08)" : "transparent",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    textAlign: "left",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = "var(--hover-bg)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = "transparent";
+                    }
                   }}
                 >
-                  {opt.label}
-                </span>
-                {opt.subLabel && (
                   <span
                     style={{
-                      flexShrink: 0,
-                      fontSize: "10px",
-                      color: isSelected ? "var(--accent-color)" : "var(--text-tertiary)",
-                      fontVariantNumeric: "tabular-nums",
+                      flex: 1,
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      textAlign: "left",
                     }}
                   >
-                    {opt.subLabel}
+                    {opt.label}
                   </span>
-                )}
-              </div>
-            );
-          })}
+                  {opt.subLabel && (
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        fontSize: "10px",
+                        color: isSelected ? "var(--accent-color)" : "var(--text-tertiary)",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {opt.subLabel}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <CustomVerticalScrollbar scrollRef={{ current: menuRef.current?.querySelector(".common-dropdown-options-scroll") as HTMLDivElement }} />
         </div>
       )}
+      <style>{`
+        .common-dropdown-options-scroll::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
+        }
+      `}</style>
     </div>
   );
 };

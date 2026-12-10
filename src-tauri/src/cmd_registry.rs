@@ -1318,6 +1318,7 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_add_image_editor_layer,
         subsystem::cmd_remove_image_editor_layer,
         subsystem::cmd_update_image_editor_layer,
+        subsystem::cmd_set_image_editor_layer_geometry,
         subsystem::cmd_create_image_editor_group,
         subsystem::cmd_add_layer_to_group,
         subsystem::cmd_remove_layer_from_group,
@@ -1327,6 +1328,8 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_load_image_editor_group,
         subsystem::cmd_load_image_editor_groups,
         subsystem::cmd_load_image_editor_layers,
+        subsystem::cmd_load_image_editor_layers_flat,
+        subsystem::cmd_composite_session_image,
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]
