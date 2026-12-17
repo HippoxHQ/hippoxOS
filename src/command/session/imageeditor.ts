@@ -19,6 +19,48 @@ export const imageEditorSessionCommands = {
             workflowMode,
         });
     },
+    async createImageEditorSessionWithConfig(
+        sessionId: string,
+        title: string,
+        description: string,
+        initialChat: ChatMessage[],
+        initialTerminal: any[],
+        workflowMode?: string,
+        canvasWidth?: number,
+        canvasHeight?: number,
+        background?: string,
+    ): Promise<string> {
+        return await invoke('cmd_create_imageeditor_dialog_session_with_config', {
+            sessionId,
+            title,
+            description,
+            initialChatContent: JSON.stringify(initialChat, null, 2),
+            initialTerminalContent: JSON.stringify(initialTerminal, null, 2),
+            workflowMode,
+            canvasWidth,
+            canvasHeight,
+            background,
+        });
+    },
+    async createImageEditorSessionWithImage(
+        sessionId: string,
+        title: string,
+        description: string,
+        initialChat: ChatMessage[],
+        initialTerminal: any[],
+        workflowMode?: string,
+        imagePath?: string,
+    ): Promise<string> {
+        return await invoke('cmd_create_imageeditor_dialog_session_with_image', {
+            sessionId,
+            title,
+            description,
+            initialChatContent: JSON.stringify(initialChat, null, 2),
+            initialTerminalContent: JSON.stringify(initialTerminal, null, 2),
+            workflowMode,
+            imagePath,
+        });
+    },
     async listImageEditorSessions(): Promise<any[]> {
         return await invoke('cmd_list_imageeditor_dialog_sessions');
     },

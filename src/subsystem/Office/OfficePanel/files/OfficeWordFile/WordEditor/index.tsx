@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createEditor, Transforms, Editor, Element, Text, Descendant, Range } from "slate";
-import { Slate, Editable, withReact } from "slate-react";
+import { Slate, Editable, withReact, ReactEditor } from "slate-react";
 import { withHistory } from "slate-history";
 import { WordBlock, WordParagraphBlock, WordRun, parseFWordData, blocksToFWord, countStats, createRun, createParagraph, genId, mergeRuns } from "./wordEditorUtils";
 import { dispatchOfficeWordDirtyChange, dispatchOfficeWordStatsChange, dispatchOfficeWordStateChange, dispatchOfficeWordSelectBlock, dispatchOfficeWordSelectLine, OFFICE_WORD_EVENTS } from "../../../../WindowEvent/OfficeWordWindowEventManager";
@@ -222,16 +222,86 @@ const getSelectedBlock = (editor: Editor): Element | null => {
   );
   return matches.length > 0 ? (matches[0][0] as Element) : null;
 };
+// Measure text width with a canvas context
+let measureCanvas: HTMLCanvasElement | null = null;
+const getMeasureContext = (): CanvasRenderingContext2D | null => {
+  if (typeof document === "undefined") return null;
+  if (!measureCanvas) {
+    measureCanvas = document.createElement("canvas");
+  }
+  return measureCanvas.getContext("2d");
+};
+const measureTextWidth = (text: string, fontFamily: string, fontSize: number, bold: boolean, italic: boolean): number => {
+  const ctx = getMeasureContext();
+  if (!ctx) return text.length * fontSize;
+  ctx.font = `${italic ? "italic " : ""}${bold ? "700" : "400"} ${fontSize}px ${fontFamily || "SimSun"}`;
+  return ctx.measureText(text).width;
+};
+// Calculate paragraph line count by measuring text width
+const getParagraphLineCount = (paragraphBlock: any): number => {
+  const children: any[] = paragraphBlock.children || [];
+  const lineSpacing = paragraphBlock.lineSpacing || 1.5;
+  const spacingBefore = paragraphBlock.spacingBefore || 0;
+  const spacingAfter = paragraphBlock.spacingAfter || 0;
+  const indentLeft = paragraphBlock.indentLeft || 0;
+  const indentRight = paragraphBlock.indentRight || 0;
+  const indentFirstLine = paragraphBlock.indentFirstLine || 0;
+  const availableWidth = PAGE_WIDTH - PAGE_PADDING_LEFT - PAGE_PADDING_RIGHT - indentLeft - indentRight;
+  if (availableWidth <= 0) return 1;
+  const runs: { text: string; width: number; fontSize: number }[] = [];
+  for (const child of children) {
+    const text = child.text || "";
+    if (!text) continue;
+    const fontSize = child.fontSize || 14;
+    const fontFamily = child.fontFamily || "SimSun";
+    const bold = !!child.bold;
+    const italic = !!child.italic;
+    const width = measureTextWidth(text, fontFamily, fontSize, bold, italic);
+    runs.push({ text, width, fontSize });
+  }
+  if (runs.length === 0) return 1;
+  let lineCount = 1;
+  let currentLineWidth = indentFirstLine;
+  let currentLineMaxFontSize = runs[0].fontSize;
+  for (const run of runs) {
+    if (run.width > availableWidth) {
+      const charWidth = run.width / Math.max(run.text.length, 1);
+      const charsPerLine = Math.max(Math.floor((availableWidth - currentLineWidth) / charWidth), 1);
+      if (currentLineWidth > 0) {
+        lineCount += 1;
+        currentLineWidth = 0;
+        currentLineMaxFontSize = run.fontSize;
+      }
+      const remainingChars = run.text.length;
+      const fullLines = Math.floor(remainingChars / Math.max(Math.floor(availableWidth / charWidth), 1));
+      lineCount += fullLines;
+      const lastLineChars = remainingChars - fullLines * Math.max(Math.floor(availableWidth / charWidth), 1);
+      currentLineWidth = lastLineChars * charWidth;
+      currentLineMaxFontSize = run.fontSize;
+      continue;
+    }
+    if (currentLineWidth + run.width > availableWidth) {
+      lineCount += 1;
+      currentLineWidth = run.width;
+      currentLineMaxFontSize = run.fontSize;
+    } else {
+      currentLineWidth += run.width;
+      currentLineMaxFontSize = Math.max(currentLineMaxFontSize, run.fontSize);
+    }
+  }
+  return lineCount;
+};
 // Calculate block height
 const getBlockHeight = (block: Element): number => {
   if (block.type === "paragraph") {
     const paragraphBlock = block as any;
     const lineSpacing = paragraphBlock.lineSpacing || 1.5;
-    const fontSize = 14;
-    const lineHeight = fontSize * lineSpacing;
-    const text = paragraphBlock.children?.map((c: any) => c.text).join("") || "";
-    const lines = Math.max(1, Math.ceil(text.length / 40));
-    return lineHeight * lines + (paragraphBlock.spacingBefore || 0) + (paragraphBlock.spacingAfter || 0);
+    const spacingBefore = paragraphBlock.spacingBefore || 0;
+    const spacingAfter = paragraphBlock.spacingAfter || 0;
+    const lineCount = getParagraphLineCount(paragraphBlock);
+    const baseLineHeight = 14 * lineSpacing;
+    const totalHeight = lineCount * baseLineHeight + spacingBefore + spacingAfter;
+    return Math.max(totalHeight, LINE_HEIGHT);
   } else if (block.type === "table") {
     const tableBlock = block as any;
     const rows = tableBlock.rows?.length || 1;
@@ -239,7 +309,7 @@ const getBlockHeight = (block: Element): number => {
   }
   return LINE_HEIGHT;
 };
-// Group blocks into pages
+// Group blocks into pages for backend data structure
 const groupIntoPages = (blocks: Element[]): Element[][] => {
   const pages: Element[][] = [];
   let currentPage: Element[] = [];
@@ -259,7 +329,22 @@ const groupIntoPages = (blocks: Element[]): Element[][] => {
   }
   return pages.length > 0 ? pages : [[createParagraph() as any]];
 };
-// Single page editor component
+// Calculate visual page breaks for single editor rendering
+const calculatePageBreaks = (blocks: Element[]): Set<number> => {
+  const breakIndices = new Set<number>();
+  let currentHeight = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    const blockHeight = getBlockHeight(block);
+    if (currentHeight + blockHeight > PAGE_CONTENT_HEIGHT && currentHeight > 0) {
+      breakIndices.add(i);
+      currentHeight = blockHeight;
+    } else {
+      currentHeight += blockHeight;
+    }
+  }
+  return breakIndices;
+};
 // Single page editor component
 const PageEditor: React.FC<{
   pageBlocks: Element[];
@@ -339,10 +424,14 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
   const [zoom, setZoom] = useState(100);
   const saveTimeoutRef = useRef<number | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
+  const editorsRef = useRef<any[]>([]);
   // Create editors for each page
   const editors = useMemo(() => {
     return pages.map(() => withHistory(withReact(createEditor())));
   }, [pages.length]);
+  useEffect(() => {
+    editorsRef.current = editors;
+  }, [editors]);
   // Load document
   useEffect(() => {
     let cancelled = false;
@@ -418,6 +507,19 @@ export const WordEditor: React.FC<WordEditorProps> = ({ sessionId, taskId, fileI
           wordCount: stats.wordCount,
           charCount: stats.charCount,
         });
+        setTimeout(() => {
+          const lastPageIndex = groupedPages.length - 1;
+          const targetEditor = editorsRef.current[lastPageIndex];
+          if (targetEditor) {
+            try {
+              const point = Editor.end(targetEditor, []);
+              Transforms.select(targetEditor, point);
+              ReactEditor.focus(targetEditor);
+            } catch {
+              // ignore focus errors
+            }
+          }
+        }, 0);
         return groupedPages;
       });
     },

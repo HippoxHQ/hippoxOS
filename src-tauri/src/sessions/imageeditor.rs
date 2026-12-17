@@ -1,8 +1,8 @@
 use crate::commands::add_session_to_profile;
 use crate::commands::get_settings_dir;
 use crate::commons::FileUtils;
-use crate::subsystem::ImageEditorSessionMetadata;
 use crate::subsystem::get_imageeditor_dialog_history_dir;
+use crate::subsystem::ImageEditorSessionMetadata;
 use chrono::Local;
 use std::fs;
 fn get_config_path() -> std::path::PathBuf {
@@ -75,6 +75,97 @@ pub fn cmd_create_imageeditor_dialog_session(
     FileUtils::write_file_string(&terminal_path, initial_terminal_content).map_err(|e| format!("Failed to save terminal history: {}", e))?;
     let _ = add_session_to_profile(session_id, chrono::Utc::now().timestamp_millis() as u64);
     Ok(FileUtils::to_string_lossy(&session_dir))
+}
+#[tauri::command]
+pub fn cmd_create_imageeditor_dialog_session_with_config(
+    session_id: &str,
+    title: &str,
+    description: &str,
+    initial_chat_content: &str,
+    initial_terminal_content: &str,
+    workflow_mode: Option<String>,
+    canvas_width: Option<f64>,
+    canvas_height: Option<f64>,
+    background: Option<String>,
+) -> Result<String, String> {
+    let dir = get_imageeditor_dialog_history_dir();
+    if !FileUtils::path_exists(&dir) {
+        FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create imageeditor dialog history directory: {}", e))?;
+    }
+    let session_dir = dir.join(session_id);
+    if !FileUtils::path_exists(&session_dir) {
+        FileUtils::ensure_dir(&session_dir).map_err(|e| format!("Failed to create imageeditor session directory: {}", e))?;
+    }
+    // Create workspace directory for metadata
+    let workspace_dir = session_dir.join("workspace");
+    if !FileUtils::path_exists(&workspace_dir) {
+        FileUtils::ensure_dir(&workspace_dir).map_err(|e| format!("Failed to create workspace directory: {}", e))?;
+    }
+    // Create initial metadata with custom canvas size
+    let mut metadata = ImageEditorSessionMetadata::new(session_id);
+    if let Some(w) = canvas_width {
+        metadata.canvas_width = w;
+    }
+    if let Some(h) = canvas_height {
+        metadata.canvas_height = h;
+    }
+    // Create background layer if background color provided
+    if let Some(bg_color) = background {
+        if bg_color != "transparent" {
+            let layer_id = uuid::Uuid::new_v4().to_string();
+            let mut layer = crate::subsystem::ImageEditorLayer::new(&layer_id, "bg");
+            layer.background_color = Some(bg_color.clone());
+            layer.pixel_x = 0.0;
+            layer.pixel_y = 0.0;
+            layer.pixel_width = metadata.canvas_width;
+            layer.pixel_height = metadata.canvas_height;
+            layer.percent_x = 0.0;
+            layer.percent_y = 0.0;
+            layer.percent_width = 100.0;
+            layer.percent_height = 100.0;
+            metadata.layers.insert(layer_id.clone(), layer);
+            metadata.add_layer_to_stack(&layer_id);
+        }
+    }
+    let metadata_path = workspace_dir.join("metadata.json");
+    let metadata_content = serde_json::to_string_pretty(&metadata).map_err(|e| format!("Failed to serialize metadata: {}", e))?;
+    FileUtils::write_file_string(&metadata_path, &metadata_content).map_err(|e| format!("Failed to save metadata: {}", e))?;
+    let config = serde_json::json!({
+        "session_id": session_id,
+        "title": title,
+        "description": description,
+        "created_at": Local::now().to_rfc3339(),
+        "updated_at": Local::now().to_rfc3339(),
+        "workflow_mode": workflow_mode.unwrap_or_else(|| "ReAct".to_string()),
+    });
+    let config_path = session_dir.join("config.json");
+    let config_content = serde_json::to_string_pretty(&config).map_err(|e| format!("Failed to serialize config: {}", e))?;
+    FileUtils::write_file_string(&config_path, &config_content).map_err(|e| format!("Failed to save config: {}", e))?;
+    let chat_path = session_dir.join("chat.json");
+    FileUtils::write_file_string(&chat_path, initial_chat_content).map_err(|e| format!("Failed to save chat history: {}", e))?;
+    let terminal_path = session_dir.join("terminal.json");
+    FileUtils::write_file_string(&terminal_path, initial_terminal_content).map_err(|e| format!("Failed to save terminal history: {}", e))?;
+    let _ = add_session_to_profile(session_id, chrono::Utc::now().timestamp_millis() as u64);
+    Ok(FileUtils::to_string_lossy(&session_dir))
+}
+#[tauri::command]
+pub fn cmd_create_imageeditor_dialog_session_with_image(
+    session_id: &str,
+    title: &str,
+    description: &str,
+    initial_chat_content: &str,
+    initial_terminal_content: &str,
+    workflow_mode: Option<String>,
+    image_path: String,
+) -> Result<String, String> {
+    // Create session with default config
+    let result =
+        cmd_create_imageeditor_dialog_session(session_id, title, description, initial_chat_content, initial_terminal_content, workflow_mode)?;
+    // Upload image as element in a new layer
+    if !image_path.is_empty() {
+        let _ = crate::subsystem::upload_image_as_element(session_id, "Layer 1", "Layer 1", &image_path);
+    }
+    Ok(result)
 }
 #[tauri::command]
 pub fn cmd_list_imageeditor_dialog_sessions() -> Result<Vec<serde_json::Value>, String> {
