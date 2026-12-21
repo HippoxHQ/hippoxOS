@@ -156,7 +156,7 @@ const SystemTrayWindow: React.FC = () => {
     }
   };
   /**
-   * Kept for backward compatibility and for callers that still want an inline download flow. 
+   * Kept for backward compatibility and for callers that still want an inline download flow.
    */
   const handleDownloadAndInstall = async () => {
     if (!versionInfo?.download_url) {

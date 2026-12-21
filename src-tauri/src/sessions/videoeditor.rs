@@ -8,10 +8,7 @@ use crate::subsystem::nle::get_downloads_root_dir;
 use crate::subsystem::nle::material::{register_material, UploadResult};
 use crate::subsystem::nle::track::calculate_max_track_time;
 use crate::subsystem::nle::track::table::TrackTable;
-use crate::subsystem::nle::{
-    emit_refresh_timeline_and_player, load_session_config, load_session_metadata, save_session_config, save_session_metadata, save_session_tracks,
-    update_download_material_mapping, update_session_track_stack, MaterialType, SessionMetadata, TrackTableMap,
-};
+use crate::subsystem::nle::{emit_refresh_timeline_and_player, load_session_config, load_session_metadata, save_session_config, save_session_metadata, save_session_tracks, update_download_material_mapping, update_session_track_stack, MaterialType, SessionMetadata, TrackTableMap};
 use crate::subsystem::NLEEditMode;
 use chrono::{Duration, Local};
 use log::{debug, error, info, warn};
@@ -59,11 +56,7 @@ async fn process_video_file_background(app_handle: tauri::AppHandle, session_id:
         // Extract download_content_id if the file is from the downloads directory
         let downloads_dir = get_downloads_root_dir();
         let downloads_dir_str = downloads_dir.to_string_lossy().to_string();
-        let download_content_id = if path.starts_with(&downloads_dir_str) {
-            path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string())
-        } else {
-            None
-        };
+        let download_content_id = if path.starts_with(&downloads_dir_str) { path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string()) } else { None };
         debug!("process_video_file_background - download_content_id: {:?}", download_content_id);
         let upload_result = match register_material(&app, sid.clone(), path.clone(), download_content_id.clone(), None, None) {
             Ok(r) => {
@@ -121,11 +114,7 @@ async fn process_audio_files_background(app_handle: tauri::AppHandle, session_id
                 continue;
             }
             // Extract download_content_id if the file is from the downloads directory
-            let download_content_id = if audio_path.starts_with(&downloads_dir_str) {
-                audio_path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string())
-            } else {
-                None
-            };
+            let download_content_id = if audio_path.starts_with(&downloads_dir_str) { audio_path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string()) } else { None };
             match register_material(&app, sid.clone(), audio_path.clone(), download_content_id.clone(), None, None) {
                 Ok(upload_result) => {
                     let material_id = upload_result.id;
@@ -133,10 +122,7 @@ async fn process_audio_files_background(app_handle: tauri::AppHandle, session_id
                     // Update download material mapping if applicable
                     if let Some(task_id) = download_content_id {
                         let _ = update_download_material_mapping(&task_id, &sid, &material_id);
-                        debug!(
-                            "process_audio_files_background - Updated download material mapping: task_id={}, material_id={}",
-                            task_id, material_id
-                        );
+                        debug!("process_audio_files_background - Updated download material mapping: task_id={}, material_id={}", task_id, material_id);
                     }
                     // No track block is added automatically.
                     info!("process_audio_files_background - Audio material added (no track): {}", material_id);
@@ -185,11 +171,7 @@ async fn process_image_files_background(app_handle: tauri::AppHandle, session_id
                 continue;
             }
             // Extract download_content_id if the file is from the downloads directory
-            let download_content_id = if image_path.starts_with(&downloads_dir_str) {
-                image_path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string())
-            } else {
-                None
-            };
+            let download_content_id = if image_path.starts_with(&downloads_dir_str) { image_path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string()) } else { None };
             match register_material(&app, sid.clone(), image_path.clone(), download_content_id.clone(), None, None) {
                 Ok(upload_result) => {
                     let material_id = upload_result.id;
@@ -197,10 +179,7 @@ async fn process_image_files_background(app_handle: tauri::AppHandle, session_id
                     // Update download material mapping if applicable
                     if let Some(task_id) = download_content_id {
                         let _ = update_download_material_mapping(&task_id, &sid, &material_id);
-                        debug!(
-                            "process_image_files_background - Updated download material mapping: task_id={}, material_id={}",
-                            task_id, material_id
-                        );
+                        debug!("process_image_files_background - Updated download material mapping: task_id={}, material_id={}", task_id, material_id);
                     }
                     // No track block is added automatically.
                     info!("process_image_files_background - Image material added (no track): {}", material_id);
@@ -249,11 +228,7 @@ async fn process_text_files_background(app_handle: tauri::AppHandle, session_id:
                 continue;
             }
             // Extract download_content_id if the file is from the downloads directory
-            let download_content_id = if text_path.starts_with(&downloads_dir_str) {
-                text_path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string())
-            } else {
-                None
-            };
+            let download_content_id = if text_path.starts_with(&downloads_dir_str) { text_path.strip_prefix(&downloads_dir_str).and_then(|p| p.split(std::path::MAIN_SEPARATOR).nth(1)).map(|s| s.to_string()) } else { None };
             match register_material(&app, sid.clone(), text_path.clone(), download_content_id.clone(), None, None) {
                 Ok(upload_result) => {
                     let material_id = upload_result.id;
@@ -420,17 +395,11 @@ pub fn cmd_create_video_dialog_session(
     nle_edit_mode: String,
     is_infinite_canvas_project: Option<bool>,
 ) -> Result<String, String> {
-    debug!(
-        "cmd_create_video_dialog_session - START: session_id={}, title={}, nle_edit_mode={}, is_infinite_canvas_project={:?}",
-        session_id, title, nle_edit_mode, is_infinite_canvas_project
-    );
+    debug!("cmd_create_video_dialog_session - START: session_id={}, title={}, nle_edit_mode={}, is_infinite_canvas_project={:?}", session_id, title, nle_edit_mode, is_infinite_canvas_project);
     // Parse the required editing mode. Unknown values fall back to video.
     let nle_edit_mode = NLEEditMode::from_str(&nle_edit_mode);
     // CALCULATE FILE COUNT FIRST - BEFORE ANY MOVES
-    let file_count = (video_source_path.is_some() as u8)
-        + (audio_source_paths.as_ref().map_or(0, |v| if v.is_empty() { 0 } else { 1 }) as u8)
-        + (image_source_paths.as_ref().map_or(0, |v| if v.is_empty() { 0 } else { 1 }) as u8)
-        + (text_source_paths.as_ref().map_or(0, |v| if v.is_empty() { 0 } else { 1 }) as u8);
+    let file_count = (video_source_path.is_some() as u8) + (audio_source_paths.as_ref().map_or(0, |v| if v.is_empty() { 0 } else { 1 }) as u8) + (image_source_paths.as_ref().map_or(0, |v| if v.is_empty() { 0 } else { 1 }) as u8) + (text_source_paths.as_ref().map_or(0, |v| if v.is_empty() { 0 } else { 1 }) as u8);
     // Create the session directory structure
     let dir = get_video_editing_system_dialog_history_dir();
     if !FileUtils::path_exists(&dir) {
@@ -582,12 +551,7 @@ pub fn cmd_create_video_dialog_session(
     let terminal_path = session_dir.join("terminal.json");
     debug!("cmd_create_video_dialog_session - Saving terminal history to: {:?}", terminal_path);
     FileUtils::write_file(&terminal_path, initial_terminal_content.as_bytes()).map_err(|e| format!("Failed to save terminal history: {:?}", e))?;
-    info!(
-        "cmd_create_video_dialog_session - Session created: session_id={}, file_count={}, is_infinite_canvas_project={:?}",
-        session_id,
-        file_count,
-        session_metadata.get_is_infinite_canvas_project()
-    );
+    info!("cmd_create_video_dialog_session - Session created: session_id={}, file_count={}, is_infinite_canvas_project={:?}", session_id, file_count, session_metadata.get_is_infinite_canvas_project());
     debug!("cmd_create_video_dialog_session - DONE: session_dir={:?}", session_dir);
     let _ = add_session_to_profile(session_id, chrono::Utc::now().timestamp_millis() as u64);
     Ok(session_dir.to_string_lossy().to_string())
@@ -626,15 +590,9 @@ pub fn cmd_list_video_dialog_sessions(nle_edit_mode: String) -> Result<Vec<serde
                     // Filter by editing mode. Legacy configs without the field
                     // are treated as "video" so old projects remain visible in
                     // the video editor.
-                    let session_edit_mode =
-                        config.get("nle_edit_mode").and_then(|v| v.as_str()).map(NLEEditMode::from_str).unwrap_or(NLEEditMode::Video);
+                    let session_edit_mode = config.get("nle_edit_mode").and_then(|v| v.as_str()).map(NLEEditMode::from_str).unwrap_or(NLEEditMode::Video);
                     if session_edit_mode != nle_edit_mode {
-                        debug!(
-                            "cmd_list_video_dialog_sessions - Skipping session {} (mode {:?} != requested {:?})",
-                            path.file_name().unwrap_or_default().to_string_lossy(),
-                            session_edit_mode,
-                            nle_edit_mode
-                        );
+                        debug!("cmd_list_video_dialog_sessions - Skipping session {} (mode {:?} != requested {:?})", path.file_name().unwrap_or_default().to_string_lossy(), session_edit_mode, nle_edit_mode);
                         continue;
                     }
                     if let Some(obj) = config.as_object_mut() {
@@ -1050,8 +1008,7 @@ pub struct RemoveTrackRequest {
 pub fn cmd_get_video_session_tracks(session_id: &str) -> Result<Vec<serde_json::Value>, String> {
     debug!("cmd_get_video_session_tracks - START: session_id={}", session_id);
     let metadata = load_session_metadata(session_id)?;
-    let tracks: Vec<serde_json::Value> =
-        metadata.tracks.values().map(|track| serde_json::to_value(track).unwrap_or(serde_json::Value::Null)).collect();
+    let tracks: Vec<serde_json::Value> = metadata.tracks.values().map(|track| serde_json::to_value(track).unwrap_or(serde_json::Value::Null)).collect();
     debug!("cmd_get_video_session_tracks - DONE: found {} tracks", tracks.len());
     Ok(tracks)
 }

@@ -1,5 +1,5 @@
-use log::{debug, error};
 use crate::commands::paths::{get_app_root_dir, SUB_SYSTEM_PATH};
+use log::{debug, error};
 /// Api Client subsystem root directory name
 const API_CLIENT_DIR_NAME: &str = "ApiClient";
 /// Api Client dialog history directory name

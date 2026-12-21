@@ -41,21 +41,7 @@ impl ScheduledTaskExecutionResult {
     /// Create a new execution result from a task
     pub fn new(task: &ScheduledTask, input: String) -> Self {
         let now = chrono::Utc::now().timestamp() as u64;
-        Self {
-            id: task.id.clone(),
-            name: task.name.clone(),
-            task_type: format!("{:?}", task.action_type).to_lowercase(),
-            input,
-            status: "running".to_string(),
-            final_output: None,
-            error: None,
-            created_at: now,
-            started_at: Some(now),
-            completed_at: None,
-            duration_ms: None,
-            input_token_count: 0,
-            output_token_count: 0,
-        }
+        Self { id: task.id.clone(), name: task.name.clone(), task_type: format!("{:?}", task.action_type).to_lowercase(), input, status: "running".to_string(), final_output: None, error: None, created_at: now, started_at: Some(now), completed_at: None, duration_ms: None, input_token_count: 0, output_token_count: 0 }
     }
     /// Mark the execution as completed successfully
     pub fn complete(&mut self, output: String, input_tokens: u64, output_tokens: u64) {
@@ -103,13 +89,8 @@ impl ScheduledTaskExecutor {
             return Err(format!("Task directory not found: {}", task_id));
         }
         let task = load_task_config(task_id)?.ok_or_else(|| format!("Task config not found: {}", task_id))?;
-        let natural_language_content = if task.action_type == crate::commands::scheduled_tasks::ActionType::NaturalLanguage {
-            load_natural_language_content(task_id)?.map(|n| n.content)
-        } else {
-            None
-        };
-        let skill_md_content =
-            if task.action_type == crate::commands::scheduled_tasks::ActionType::SkillFile { load_skill_md_content(task_id)? } else { None };
+        let natural_language_content = if task.action_type == crate::commands::scheduled_tasks::ActionType::NaturalLanguage { load_natural_language_content(task_id)?.map(|n| n.content) } else { None };
+        let skill_md_content = if task.action_type == crate::commands::scheduled_tasks::ActionType::SkillFile { load_skill_md_content(task_id)? } else { None };
         Ok(Self { task, task_dir, natural_language_content, skill_md_content })
     }
     /// Get the content to be executed
@@ -129,15 +110,9 @@ impl ScheduledTaskExecutor {
     /// * `Err(String)` if task cannot be executed (no content, no hippox instance)
     pub async fn execute(&self) -> Result<ScheduledTaskExecutionResult, String> {
         let start_time = std::time::Instant::now();
-        let content =
-            self.get_content().ok_or_else(|| format!("No content found for task: {} (action_type: {:?})", self.task.id, self.task.action_type))?;
+        let content = self.get_content().ok_or_else(|| format!("No content found for task: {} (action_type: {:?})", self.task.id, self.task.action_type))?;
         let hippox = get_default_hippox_with_chat_model().await?;
-        let prompt = format!(
-            "[Scheduled Task]\nTask Name: {}\nTask ID: {}\n\nContent:\n{}\n\nPlease execute this task and provide the result.",
-            self.task.name,
-            self.task.id,
-            content.clone()
-        );
+        let prompt = format!("[Scheduled Task]\nTask Name: {}\nTask ID: {}\n\nContent:\n{}\n\nPlease execute this task and provide the result.", self.task.name, self.task.id, content.clone());
         // Create result object
         let mut result = ScheduledTaskExecutionResult::new(&self.task, content.clone());
         // disabled drivers
@@ -159,35 +134,13 @@ impl ScheduledTaskExecutor {
             HippoxResult { data: Some(output), input_tokens, output_tokens, .. } => {
                 // Append the "llm" record (with token usage) to the ledger.
                 // Scheduled tasks are attributed to the General subsystem.
-                append_record(ChatStatisticsRecord::llm(
-                    &self.task.id,
-                    "",
-                    SubSystemEnum::General,
-                    ChatSource::ScheduledTask,
-                    &output,
-                    &model,
-                    "",
-                    &workflow_mode,
-                    input_tokens,
-                    output_tokens,
-                ));
+                append_record(ChatStatisticsRecord::llm(&self.task.id, "", SubSystemEnum::General, ChatSource::ScheduledTask, &output, &model, "", &workflow_mode, input_tokens, output_tokens));
                 result.complete(output, input_tokens, output_tokens);
             }
             HippoxResult { error: Some(err), input_tokens, output_tokens, .. } => {
                 // Even on failure, record the "llm" side with whatever tokens the provider reported, so the ledger stays complete.
                 // Scheduled tasks are attributed to the General subsystem.
-                append_record(ChatStatisticsRecord::llm(
-                    &self.task.id,
-                    "",
-                    SubSystemEnum::General,
-                    ChatSource::ScheduledTask,
-                    "",
-                    &model,
-                    "",
-                    &workflow_mode,
-                    input_tokens,
-                    output_tokens,
-                ));
+                append_record(ChatStatisticsRecord::llm(&self.task.id, "", SubSystemEnum::General, ChatSource::ScheduledTask, "", &model, "", &workflow_mode, input_tokens, output_tokens));
                 result.fail(err, input_tokens, output_tokens);
             }
             _ => {

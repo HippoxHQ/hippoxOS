@@ -20,11 +20,7 @@ export const useTaskExpansion = (allTasks: TaskInfo[], activeTasks: TaskInfo[]) 
   useEffect(() => {
     activeTasks.forEach((task) => {
       if (!autoExpandedRef.current.has(task.task_id)) {
-        if (
-          task.status === TaskStatusEnum.Failed ||
-          task.status === TaskStatusEnum.Running ||
-          task.status === TaskStatusEnum.Completed
-        ) {
+        if (task.status === TaskStatusEnum.Failed || task.status === TaskStatusEnum.Running || task.status === TaskStatusEnum.Completed) {
           autoExpandedRef.current.add(task.task_id);
           setExpandedTasks((prev) => new Set(prev).add(task.task_id));
         }
@@ -39,9 +35,7 @@ export const useTaskExpansion = (allTasks: TaskInfo[], activeTasks: TaskInfo[]) 
       } else {
         newSet.add(taskId);
       }
-      const allTasksExpanded = allTasksRef.current.every((task) =>
-        newSet.has(task.task_id),
-      );
+      const allTasksExpanded = allTasksRef.current.every((task) => newSet.has(task.task_id));
       setAllExpanded(allTasksExpanded);
       return newSet;
     });

@@ -27,15 +27,7 @@ pub struct OfficeTask {
 impl OfficeTask {
     pub fn new(id: &str, title: &str) -> Self {
         let now = Local::now().to_rfc3339();
-        Self {
-            id: id.to_string(),
-            title: title.to_string(),
-            file_stack: Vec::new(),
-            files: HashMap::new(),
-            is_delete: false,
-            created_at: now.clone(),
-            updated_at: now,
-        }
+        Self { id: id.to_string(), title: title.to_string(), file_stack: Vec::new(), files: HashMap::new(), is_delete: false, created_at: now.clone(), updated_at: now }
     }
     pub fn update_timestamp(&mut self) {
         self.updated_at = Local::now().to_rfc3339();

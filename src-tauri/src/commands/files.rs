@@ -100,9 +100,7 @@ pub async fn cmd_save_file_dialog(options: Option<serde_json::Value>) -> Result<
         }
         if let Some(filters) = opts.get("filters").and_then(|v| v.as_array()) {
             for filter in filters {
-                if let (Some(name), Some(extensions)) =
-                    (filter.get("name").and_then(|v| v.as_str()), filter.get("extensions").and_then(|v| v.as_array()))
-                {
+                if let (Some(name), Some(extensions)) = (filter.get("name").and_then(|v| v.as_str()), filter.get("extensions").and_then(|v| v.as_array())) {
                     let exts: Vec<&str> = extensions.iter().filter_map(|e| e.as_str()).collect();
                     if !exts.is_empty() {
                         dialog = dialog.add_filter(name, &exts);
@@ -142,17 +140,7 @@ pub async fn cmd_read_directory(path: String) -> Result<Vec<FileInfo>, String> {
     let dir_entries = FileUtils::read_dir_entries(dir).map_err(|e| format!("Failed to read directory: {}", format_file_error(&e)))?;
     for entry in dir_entries {
         let metadata = entry.metadata().map_err(|e| format!("Failed to read metadata: {}", e))?;
-        entries.push(FileInfo {
-            name: entry.file_name().to_string_lossy().to_string(),
-            path: entry.path().to_string_lossy().to_string(),
-            is_directory: metadata.is_dir(),
-            size: if metadata.is_file() { Some(metadata.len()) } else { None },
-            modified: metadata.modified().ok().and_then(|t| {
-                t.duration_since(std::time::UNIX_EPOCH)
-                    .ok()
-                    .and_then(|d| chrono::DateTime::from_timestamp(d.as_secs() as i64, 0).map(|dt| dt.to_rfc3339()))
-            }),
-        });
+        entries.push(FileInfo { name: entry.file_name().to_string_lossy().to_string(), path: entry.path().to_string_lossy().to_string(), is_directory: metadata.is_dir(), size: if metadata.is_file() { Some(metadata.len()) } else { None }, modified: metadata.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok().and_then(|d| chrono::DateTime::from_timestamp(d.as_secs() as i64, 0).map(|dt| dt.to_rfc3339()))) });
     }
     entries.sort_by(|a, b| {
         if a.is_directory && !b.is_directory {
@@ -235,17 +223,7 @@ pub async fn cmd_get_file_info(path: String) -> Result<FileInfoDetail, String> {
         _ => "application/octet-stream",
     }
     .to_string();
-    Ok(FileInfoDetail {
-        name: path.file_name().unwrap_or_default().to_string_lossy().to_string(),
-        path: path.to_string_lossy().to_string(),
-        size: metadata.len(),
-        mime_type,
-        modified: metadata.modified().ok().and_then(|t| {
-            t.duration_since(std::time::UNIX_EPOCH)
-                .ok()
-                .and_then(|d| chrono::DateTime::from_timestamp(d.as_secs() as i64, 0).map(|dt| dt.to_rfc3339()))
-        }),
-    })
+    Ok(FileInfoDetail { name: path.file_name().unwrap_or_default().to_string_lossy().to_string(), path: path.to_string_lossy().to_string(), size: metadata.len(), mime_type, modified: metadata.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok().and_then(|d| chrono::DateTime::from_timestamp(d.as_secs() as i64, 0).map(|dt| dt.to_rfc3339()))) })
 }
 /// Save CSV file (uses FileUtils)
 #[tauri::command]

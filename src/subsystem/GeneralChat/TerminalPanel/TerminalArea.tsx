@@ -204,18 +204,7 @@ const TerminalArea: React.FC<TerminalAreaProps> = ({ logs, onClearLogs, t, curre
   return (
     <div className="terminal-area-container" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <style>{globalStyles}</style>
-      <PanelHeader
-        activeTasks={activeTasks}
-        allExpanded={allExpanded}
-        onToggleAllTasks={toggleAllTasks}
-        onButtonMouseEnter={handleButtonMouseEnter}
-        onButtonMouseLeave={handleButtonMouseLeave}
-        buttonRef={buttonRef as React.RefObject<HTMLDivElement>}
-        t={t}
-        isCollapsed={isCollapsed}
-        togglePanel={togglePanel}
-        collapseIcon={collapseIcon}
-      />
+      <PanelHeader activeTasks={activeTasks} allExpanded={allExpanded} onToggleAllTasks={toggleAllTasks} onButtonMouseEnter={handleButtonMouseEnter} onButtonMouseLeave={handleButtonMouseLeave} buttonRef={buttonRef as React.RefObject<HTMLDivElement>} t={t} isCollapsed={isCollapsed} togglePanel={togglePanel} collapseIcon={collapseIcon} />
       <div
         className="terminal-content-wrapper"
         style={{

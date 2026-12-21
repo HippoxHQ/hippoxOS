@@ -59,8 +59,7 @@ impl BinanceFetcher {
                 continue;
             }
             let timestamp = arr[0].as_i64().unwrap_or(0);
-            let date =
-                chrono::DateTime::from_timestamp_millis(timestamp).map(|dt| dt.format("%Y-%m-%d").to_string()).unwrap_or_else(|| "".to_string());
+            let date = chrono::DateTime::from_timestamp_millis(timestamp).map(|dt| dt.format("%Y-%m-%d").to_string()).unwrap_or_else(|| "".to_string());
             let open = arr[1].as_str().and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
             let high = arr[2].as_str().and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
             let low = arr[3].as_str().and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
@@ -88,13 +87,7 @@ impl BinanceFetcher {
             let quote_volume = item.get("quoteVolume").and_then(|v| v.as_str()).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
             if last_price > 0.0 && quote_volume > 10000.0 {
                 let pair = format!("{}/USDT", symbol.replace("USDT", ""));
-                tickers.push(BinanceTickerData {
-                    symbol: symbol.clone(),
-                    pair,
-                    current_price: last_price,
-                    change_24h: price_change_percent,
-                    volume: quote_volume,
-                });
+                tickers.push(BinanceTickerData { symbol: symbol.clone(), pair, current_price: last_price, change_24h: price_change_percent, volume: quote_volume });
             }
         }
         Ok(tickers)

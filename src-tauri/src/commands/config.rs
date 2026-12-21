@@ -1,16 +1,8 @@
 use crate::{
     commands::{get_settings_dir, AudioInstance, ImageInstance, VideoInstance},
     commons::FileUtils,
-    hippox_core::{
-        create_hippox_instance, remove_container_instance_from_core, remove_database_instance_from_core, remove_network_instance_from_core,
-        remove_notification_instance_from_core, sync_all_to_hippox_core, sync_container_instance_to_core, sync_database_instance_to_core,
-        sync_network_instance_to_core, sync_notification_instance_to_core, ContainerInstance, DatabaseInstance, LlmInstance, NetworkInstance,
-        NotificationInstance,
-    },
-    workspace::{
-        add_workspace, delete_workspace, get_all_workspaces, get_default_workspace, load_workspace_config, set_default_workspace, update_workspace,
-        WorkspaceConfigData, WorkspaceInstance,
-    },
+    hippox_core::{create_hippox_instance, remove_container_instance_from_core, remove_database_instance_from_core, remove_network_instance_from_core, remove_notification_instance_from_core, sync_all_to_hippox_core, sync_container_instance_to_core, sync_database_instance_to_core, sync_network_instance_to_core, sync_notification_instance_to_core, ContainerInstance, DatabaseInstance, LlmInstance, NetworkInstance, NotificationInstance},
+    workspace::{add_workspace, delete_workspace, get_all_workspaces, get_default_workspace, load_workspace_config, set_default_workspace, update_workspace, WorkspaceConfigData, WorkspaceInstance},
 };
 use hippox::Hippox;
 use once_cell::sync::Lazy;
@@ -93,19 +85,7 @@ pub struct LlmInstanceForFrontend {
 }
 impl From<&LlmInstance> for LlmInstanceForFrontend {
     fn from(instance: &LlmInstance) -> Self {
-        Self {
-            id: instance.id.clone().unwrap_or_default(),
-            name: instance.name.clone(),
-            provider: instance.provider.clone(),
-            api_key: instance.api_key.clone(),
-            api_base: instance.api_base.clone(),
-            default_model: instance.default_model.clone(),
-            models: instance.models.clone(),
-            created_at: instance.created_at.clone().unwrap_or_default(),
-            updated_at: instance.updated_at.clone().unwrap_or_default(),
-            extra: instance.extra.clone(),
-            is_default: None,
-        }
+        Self { id: instance.id.clone().unwrap_or_default(), name: instance.name.clone(), provider: instance.provider.clone(), api_key: instance.api_key.clone(), api_base: instance.api_base.clone(), default_model: instance.default_model.clone(), models: instance.models.clone(), created_at: instance.created_at.clone().unwrap_or_default(), updated_at: instance.updated_at.clone().unwrap_or_default(), extra: instance.extra.clone(), is_default: None }
     }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -216,23 +196,9 @@ impl Default for AppConfig {
             theme: "dark".to_string(),
             llm_instances: instances,
             default_llm_instance_id: default_id,
-            workspace: WorkspaceConfig {
-                skills_dir: "~/.hippox/skills".to_string(),
-                logs_path: "~/.hippox/logs".to_string(),
-                data_path: "~/.hippox/data".to_string(),
-                temp_path: "~/.hippox/tmp".to_string(),
-                backup_path: "~/.hippox/backup".to_string(),
-                max_log_size: 100,
-                max_backup_count: 10,
-            },
+            workspace: WorkspaceConfig { skills_dir: "~/.hippox/skills".to_string(), logs_path: "~/.hippox/logs".to_string(), data_path: "~/.hippox/data".to_string(), temp_path: "~/.hippox/tmp".to_string(), backup_path: "~/.hippox/backup".to_string(), max_log_size: 100, max_backup_count: 10 },
             engine: EngineConfig::default(),
-            system: SystemConfig {
-                auto_update: true,
-                telemetry: false,
-                log_level: "info".to_string(),
-                max_concurrent_tasks: 10,
-                request_timeout: 30,
-            },
+            system: SystemConfig { auto_update: true, telemetry: false, log_level: "info".to_string(), max_concurrent_tasks: 10, request_timeout: 30 },
             workspace_config: WorkspaceConfigData::default(),
             disabled_drivers: Vec::new(),
             max_tokens: DEFAULT_MAX_TOKENS,
@@ -268,21 +234,7 @@ pub async fn cmd_save_container_instance(request: SaveContainerInstanceRequest) 
     let now = chrono::Local::now().to_rfc3339();
     let is_new = request.id.is_none();
     let instance_id = request.id.clone().unwrap_or_else(|| Uuid::new_v4().to_string());
-    let instance = ContainerInstance {
-        id: instance_id.clone(),
-        name: request.name.clone(),
-        description: request.description.clone(),
-        instance_type: request.instance_type.clone(),
-        host: request.host.clone(),
-        api_version: request.api_version.clone(),
-        tls_verify: request.tls_verify,
-        kubeconfig: request.kubeconfig.clone(),
-        context: request.context.clone(),
-        namespace: request.namespace.clone(),
-        enabled: request.enabled,
-        created_at: if is_new { now.clone() } else { now.clone() },
-        updated_at: now,
-    };
+    let instance = ContainerInstance { id: instance_id.clone(), name: request.name.clone(), description: request.description.clone(), instance_type: request.instance_type.clone(), host: request.host.clone(), api_version: request.api_version.clone(), tls_verify: request.tls_verify, kubeconfig: request.kubeconfig.clone(), context: request.context.clone(), namespace: request.namespace.clone(), enabled: request.enabled, created_at: if is_new { now.clone() } else { now.clone() }, updated_at: now };
     if let Some(existing_id) = &request.id {
         if let Some(existing) = config.engine.container_instances.iter_mut().find(|i| i.id == *existing_id) {
             *existing = instance.clone();
@@ -353,22 +305,8 @@ pub async fn cmd_save_database_instance(request: SaveDatabaseInstanceRequest) ->
     let now = chrono::Local::now().to_rfc3339();
     let is_new = request.id.is_none();
     let instance_id = request.id.clone().unwrap_or_else(|| Uuid::new_v4().to_string());
-    let instance = DatabaseInstance {
-        id: instance_id.clone(),
-        name: request.name.clone(),
-        description: request.description.clone(),
-        instance_type: request.instance_type.clone(),
-        host: request.host.clone(),
-        port: request.port,
-        database: request.database.clone(),
-        username: request.username.clone(),
-        password: request.password.clone(),
-        redis_db: request.redis_db,
-        sqlite_path: request.sqlite_path.clone(),
-        enabled: request.enabled,
-        created_at: if is_new { now.clone() } else { now.clone() },
-        updated_at: now,
-    };
+    let instance =
+        DatabaseInstance { id: instance_id.clone(), name: request.name.clone(), description: request.description.clone(), instance_type: request.instance_type.clone(), host: request.host.clone(), port: request.port, database: request.database.clone(), username: request.username.clone(), password: request.password.clone(), redis_db: request.redis_db, sqlite_path: request.sqlite_path.clone(), enabled: request.enabled, created_at: if is_new { now.clone() } else { now.clone() }, updated_at: now };
     if let Some(existing_id) = &request.id {
         if let Some(existing) = config.engine.database_instances.iter_mut().find(|i| i.id == *existing_id) {
             *existing = instance.clone();
@@ -439,22 +377,8 @@ pub async fn cmd_save_network_instance(request: SaveNetworkInstanceRequest) -> R
     let now = chrono::Local::now().to_rfc3339();
     let is_new = request.id.is_none();
     let instance_id = request.id.clone().unwrap_or_else(|| Uuid::new_v4().to_string());
-    let instance = NetworkInstance {
-        id: instance_id.clone(),
-        name: request.name.clone(),
-        description: request.description.clone(),
-        instance_type: request.instance_type.clone(),
-        host: request.host.clone(),
-        port: request.port,
-        encoding: request.encoding.clone(),
-        broadcast: request.broadcast,
-        username: request.username.clone(),
-        password: request.password.clone(),
-        remote_dir: request.remote_dir.clone(),
-        enabled: request.enabled,
-        created_at: if is_new { now.clone() } else { now.clone() },
-        updated_at: now,
-    };
+    let instance =
+        NetworkInstance { id: instance_id.clone(), name: request.name.clone(), description: request.description.clone(), instance_type: request.instance_type.clone(), host: request.host.clone(), port: request.port, encoding: request.encoding.clone(), broadcast: request.broadcast, username: request.username.clone(), password: request.password.clone(), remote_dir: request.remote_dir.clone(), enabled: request.enabled, created_at: if is_new { now.clone() } else { now.clone() }, updated_at: now };
     if let Some(existing_id) = &request.id {
         if let Some(existing) = config.engine.network_instances.iter_mut().find(|i| i.id == *existing_id) {
             *existing = instance.clone();

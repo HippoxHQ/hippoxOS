@@ -1,8 +1,6 @@
 use crate::commands::{
-    get_app_root_dir, get_cache_dir, get_codeeditor_dialog_history_dir, get_data_dir, get_external_cache_audio_dir,
-    get_external_cache_image_material_dir, get_external_cache_sfx_dir, get_external_cache_sticker_dir, get_external_cache_video_material_dir,
-    get_finance_dialog_history_dir, get_general_history_dir, get_log_dir, get_map_dialog_history_dir, get_notifications_dir,
-    get_sandbox3d_dialog_history_dir, get_scheduled_tasks_dir, get_settings_dir, get_skill_history_dir, get_skills_dir, get_skills_market_dir,
+    get_app_root_dir, get_cache_dir, get_codeeditor_dialog_history_dir, get_data_dir, get_external_cache_audio_dir, get_external_cache_image_material_dir, get_external_cache_sfx_dir, get_external_cache_sticker_dir, get_external_cache_video_material_dir, get_finance_dialog_history_dir, get_general_history_dir, get_log_dir, get_map_dialog_history_dir, get_notifications_dir, get_sandbox3d_dialog_history_dir, get_scheduled_tasks_dir, get_settings_dir, get_skill_history_dir, get_skills_dir,
+    get_skills_market_dir,
 };
 use crate::commons::FileUtils;
 use crate::subsystem::get_video_editing_system_dialog_history_dir;
@@ -116,21 +114,12 @@ pub fn init_default_session_if_empty() -> Result<(), String> {
     if !FileUtils::path_exists(&dir) {
         FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create dialog history directory: {}", e))?;
     }
-    let has_sessions = FileUtils::read_dir_entries(&dir)
-        .map_err(|e| format!("Failed to read dialog history dir: {}", e))?
-        .into_iter()
-        .any(|entry| entry.path().is_dir());
+    let has_sessions = FileUtils::read_dir_entries(&dir).map_err(|e| format!("Failed to read dialog history dir: {}", e))?.into_iter().any(|entry| entry.path().is_dir());
     if !has_sessions {
-        let language = crate::commons::get_setting_with_default("language", serde_json::json!("en"))
-            .map(|v| v.as_str().unwrap_or("en").to_string())
-            .unwrap_or_else(|_| "en".to_string());
+        let language = crate::commons::get_setting_with_default("language", serde_json::json!("en")).map(|v| v.as_str().unwrap_or("en").to_string()).unwrap_or_else(|_| "en".to_string());
         let title = if language == "zh" { "默认对话" } else { "Default Session" };
         let description = if language == "zh" { "Hippox AI 运行时默认对话" } else { "Hippox AI Runtime default session" };
-        let welcome_text = if language == "zh" {
-            "你好，我是 Hippox AI 运行时。我有自主决策能力，可以执行技能并实时反馈。有什么可以帮你的？"
-        } else {
-            "Hello, I am Hippox AI Runtime. I have autonomous decision-making capabilities and can execute skills with real-time feedback. How can I help you?"
-        };
+        let welcome_text = if language == "zh" { "你好，我是 Hippox AI 运行时。我有自主决策能力，可以执行技能并实时反馈。有什么可以帮你的？" } else { "Hello, I am Hippox AI Runtime. I have autonomous decision-making capabilities and can execute skills with real-time feedback. How can I help you?" };
         let session_id = format!("session_{}", chrono::Local::now().timestamp_millis());
         let session_dir = dir.join(&session_id);
         FileUtils::ensure_dir(&session_dir).map_err(|e| format!("Failed to create session directory: {}", e))?;
@@ -150,11 +139,9 @@ pub fn init_default_session_if_empty() -> Result<(), String> {
             "updated_at": chrono::Local::now().to_rfc3339(),
         });
         let config_path = session_dir.join("config.json");
-        FileUtils::write_file_string(&config_path, &serde_json::to_string_pretty(&config).unwrap())
-            .map_err(|e| format!("Failed to save config: {}", e))?;
+        FileUtils::write_file_string(&config_path, &serde_json::to_string_pretty(&config).unwrap()).map_err(|e| format!("Failed to save config: {}", e))?;
         let chat_path = session_dir.join("chat.json");
-        FileUtils::write_file_string(&chat_path, &serde_json::to_string_pretty(&welcome_message).unwrap())
-            .map_err(|e| format!("Failed to save chat: {}", e))?;
+        FileUtils::write_file_string(&chat_path, &serde_json::to_string_pretty(&welcome_message).unwrap()).map_err(|e| format!("Failed to save chat: {}", e))?;
         let terminal_path = session_dir.join("terminal.json");
         FileUtils::write_file_string(&terminal_path, "[]").map_err(|e| format!("Failed to save terminal: {}", e))?;
     }

@@ -63,63 +63,23 @@ async fn check_single_llm_health(instance_id: &str, instance: &LlmInstance, lang
     let hippox = match hippox_result {
         Ok(h) => h,
         Err(e) => {
-            return HealthCheckResult {
-                instance_id: instance_id_clone,
-                instance_name,
-                status: HealthStatus::Offline,
-                message: Some(format!("Failed to get Hippox instance: {}", e)),
-                latency_ms: None,
-            };
+            return HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Offline, message: Some(format!("Failed to get Hippox instance: {}", e)), latency_ms: None };
         }
     };
     let check_result = timeout(Duration::from_secs(HEALTH_CHECK_TIMEOUT_SECS), send_health_check_message(&hippox, language)).await;
     let latency_ms = start_time.elapsed().as_millis() as u64;
     match check_result {
         Ok(Ok(response)) => {
-            let is_error = response.contains("error")
-                || response.to_lowercase().contains("error")
-                || response.contains("401")
-                || response.contains("403")
-                || response.contains("429")
-                || response.contains("500")
-                || response.contains("502")
-                || response.contains("503")
-                || response.to_lowercase().contains("unauthorized")
-                || response.to_lowercase().contains("authentication")
-                || response.to_lowercase().contains("invalid");
+            let is_error = response.contains("error") || response.to_lowercase().contains("error") || response.contains("401") || response.contains("403") || response.contains("429") || response.contains("500") || response.contains("502") || response.contains("503") || response.to_lowercase().contains("unauthorized") || response.to_lowercase().contains("authentication") || response.to_lowercase().contains("invalid");
             if is_error {
                 let error_msg = if response.len() > 200 { format!("{}...", &response[..200]) } else { response };
-                HealthCheckResult {
-                    instance_id: instance_id_clone,
-                    instance_name,
-                    status: HealthStatus::Offline,
-                    message: Some(error_msg),
-                    latency_ms: Some(latency_ms),
-                }
+                HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Offline, message: Some(error_msg), latency_ms: Some(latency_ms) }
             } else {
-                HealthCheckResult {
-                    instance_id: instance_id_clone,
-                    instance_name,
-                    status: HealthStatus::Online,
-                    message: None,
-                    latency_ms: Some(latency_ms),
-                }
+                HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Online, message: None, latency_ms: Some(latency_ms) }
             }
         }
-        Ok(Err(e)) => HealthCheckResult {
-            instance_id: instance_id_clone,
-            instance_name,
-            status: HealthStatus::Offline,
-            message: Some(e),
-            latency_ms: Some(latency_ms),
-        },
-        Err(_) => HealthCheckResult {
-            instance_id: instance_id_clone,
-            instance_name,
-            status: HealthStatus::Offline,
-            message: Some("Health check timeout".to_string()),
-            latency_ms: Some(latency_ms),
-        },
+        Ok(Err(e)) => HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Offline, message: Some(e), latency_ms: Some(latency_ms) },
+        Err(_) => HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Offline, message: Some("Health check timeout".to_string()), latency_ms: Some(latency_ms) },
     }
 }
 async fn send_health_check_message(hippox: &Hippox, language: &str) -> Result<String, String> {
@@ -173,26 +133,10 @@ fn parse_audio_provider(provider: &str) -> Option<AudioModelProvider> {
 fn heartbeat_to_result(instance_id: String, instance_name: String, latency_ms: u64, response: Result<String, String>) -> HealthCheckResult {
     match response {
         Ok(text) => {
-            let is_error = text.to_lowercase().contains("error")
-                || text.to_lowercase().contains("unreachable")
-                || text.contains("401")
-                || text.contains("403")
-                || text.contains("429")
-                || text.contains("500")
-                || text.contains("502")
-                || text.contains("503")
-                || text.to_lowercase().contains("unauthorized")
-                || text.to_lowercase().contains("authentication")
-                || text.to_lowercase().contains("invalid");
+            let is_error = text.to_lowercase().contains("error") || text.to_lowercase().contains("unreachable") || text.contains("401") || text.contains("403") || text.contains("429") || text.contains("500") || text.contains("502") || text.contains("503") || text.to_lowercase().contains("unauthorized") || text.to_lowercase().contains("authentication") || text.to_lowercase().contains("invalid");
             if is_error {
                 let error_msg = if text.len() > 200 { format!("{}...", &text[..200]) } else { text };
-                HealthCheckResult {
-                    instance_id,
-                    instance_name,
-                    status: HealthStatus::Offline,
-                    message: Some(error_msg),
-                    latency_ms: Some(latency_ms),
-                }
+                HealthCheckResult { instance_id, instance_name, status: HealthStatus::Offline, message: Some(error_msg), latency_ms: Some(latency_ms) }
             } else {
                 HealthCheckResult { instance_id, instance_name, status: HealthStatus::Online, message: None, latency_ms: Some(latency_ms) }
             }
@@ -227,19 +171,11 @@ pub async fn cmd_check_all_image_health() -> Result<Vec<HealthCheckResult>, Stri
             let provider_enum = match parse_image_provider(&provider) {
                 Some(p) => p,
                 None => {
-                    return HealthCheckResult {
-                        instance_id: instance_id_clone,
-                        instance_name,
-                        status: HealthStatus::Offline,
-                        message: Some(format!("Unknown image provider: {}", provider)),
-                        latency_ms: None,
-                    };
+                    return HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Offline, message: Some(format!("Unknown image provider: {}", provider)), latency_ms: None };
                 }
             };
             let base_url_opt = if api_base.trim().is_empty() { None } else { Some(api_base.clone()) };
-            let check_result =
-                timeout(Duration::from_secs(HEALTH_CHECK_TIMEOUT_SECS), hippox_clone.heartbeat_image(provider_enum, Some(api_key), base_url_opt))
-                    .await;
+            let check_result = timeout(Duration::from_secs(HEALTH_CHECK_TIMEOUT_SECS), hippox_clone.heartbeat_image(provider_enum, Some(api_key), base_url_opt)).await;
             let latency_ms = start_time.elapsed().as_millis() as u64;
             let response = match check_result {
                 Ok(r) => r.into_result().map_err(|err| err.to_string()),
@@ -288,19 +224,11 @@ pub async fn cmd_check_all_video_health() -> Result<Vec<HealthCheckResult>, Stri
             let provider_enum = match parse_video_provider(&provider) {
                 Some(p) => p,
                 None => {
-                    return HealthCheckResult {
-                        instance_id: instance_id_clone,
-                        instance_name,
-                        status: HealthStatus::Offline,
-                        message: Some(format!("Unknown video provider: {}", provider)),
-                        latency_ms: None,
-                    };
+                    return HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Offline, message: Some(format!("Unknown video provider: {}", provider)), latency_ms: None };
                 }
             };
             let base_url_opt = if api_base.trim().is_empty() { None } else { Some(api_base.clone()) };
-            let check_result =
-                timeout(Duration::from_secs(HEALTH_CHECK_TIMEOUT_SECS), hippox_clone.heartbeat_video(provider_enum, Some(api_key), base_url_opt))
-                    .await;
+            let check_result = timeout(Duration::from_secs(HEALTH_CHECK_TIMEOUT_SECS), hippox_clone.heartbeat_video(provider_enum, Some(api_key), base_url_opt)).await;
             let latency_ms = start_time.elapsed().as_millis() as u64;
             let response = match check_result {
                 Ok(r) => r.into_result().map_err(|err| err.to_string()),
@@ -349,19 +277,11 @@ pub async fn cmd_check_all_audio_health() -> Result<Vec<HealthCheckResult>, Stri
             let provider_enum = match parse_audio_provider(&provider) {
                 Some(p) => p,
                 None => {
-                    return HealthCheckResult {
-                        instance_id: instance_id_clone,
-                        instance_name,
-                        status: HealthStatus::Offline,
-                        message: Some(format!("Unknown audio provider: {}", provider)),
-                        latency_ms: None,
-                    };
+                    return HealthCheckResult { instance_id: instance_id_clone, instance_name, status: HealthStatus::Offline, message: Some(format!("Unknown audio provider: {}", provider)), latency_ms: None };
                 }
             };
             let base_url_opt = if api_base.trim().is_empty() { None } else { Some(api_base.clone()) };
-            let check_result =
-                timeout(Duration::from_secs(HEALTH_CHECK_TIMEOUT_SECS), hippox_clone.heartbeat_audio(provider_enum, Some(api_key), base_url_opt))
-                    .await;
+            let check_result = timeout(Duration::from_secs(HEALTH_CHECK_TIMEOUT_SECS), hippox_clone.heartbeat_audio(provider_enum, Some(api_key), base_url_opt)).await;
             let latency_ms = start_time.elapsed().as_millis() as u64;
             let response = match check_result {
                 Ok(r) => r.into_result().map_err(|err| err.to_string()),

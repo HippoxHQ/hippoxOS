@@ -197,15 +197,7 @@ const ScheduledTasksStatus: React.FC<ScheduledTasksStatusProps> = ({ isOpen, onC
       let text = freqText[config.config.frequency] || config.config.frequency;
       if (config.config.frequency === "weekly" && config.config.day_of_week?.length) {
         const dayNames = config.config.day_of_week.map((d: number) => {
-          const weekDays = [
-            t("scheduled.sunShort"),
-            t("scheduled.monShort"),
-            t("scheduled.tueShort"),
-            t("scheduled.wedShort"),
-            t("scheduled.thuShort"),
-            t("scheduled.friShort"),
-            t("scheduled.satShort"),
-          ];
+          const weekDays = [t("scheduled.sunShort"), t("scheduled.monShort"), t("scheduled.tueShort"), t("scheduled.wedShort"), t("scheduled.thuShort"), t("scheduled.friShort"), t("scheduled.satShort")];
           return weekDays[d] || d;
         });
         text += ` ${dayNames.join(",")}`;
@@ -716,13 +708,7 @@ const ScheduledTasksStatus: React.FC<ScheduledTasksStatusProps> = ({ isOpen, onC
                     }}
                     title={task.completed ? t("scheduled.completed") : task.enabled ? t("scheduled.disableTooltip") : t("scheduled.enableTooltip")}
                   >
-                    {task.completed ? (
-                      <span style={{ fontSize: "14px", color: "#8b5cf6" }}>✓</span>
-                    ) : task.enabled ? (
-                      <span style={{ fontSize: "14px", color: "#10b981" }}>▶</span>
-                    ) : (
-                      <span style={{ fontSize: "14px", color: "#6b7280" }}>⏸</span>
-                    )}
+                    {task.completed ? <span style={{ fontSize: "14px", color: "#8b5cf6" }}>✓</span> : task.enabled ? <span style={{ fontSize: "14px", color: "#10b981" }}>▶</span> : <span style={{ fontSize: "14px", color: "#6b7280" }}>⏸</span>}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div

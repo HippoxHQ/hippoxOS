@@ -68,16 +68,7 @@ pub struct OfficeFileEntry {
 impl OfficeFileEntry {
     pub fn new(id: &str, name: &str, kind: OfficeFileKind) -> Self {
         let now = Local::now().to_rfc3339();
-        Self {
-            id: id.to_string(),
-            name: name.to_string(),
-            kind,
-            path: None,
-            directory: None,
-            is_delete: false,
-            created_at: now.clone(),
-            updated_at: now,
-        }
+        Self { id: id.to_string(), name: name.to_string(), kind, path: None, directory: None, is_delete: false, created_at: now.clone(), updated_at: now }
     }
     pub fn update_timestamp(&mut self) {
         self.updated_at = Local::now().to_rfc3339();
@@ -104,15 +95,7 @@ pub struct OfficeSessionMetadata {
 impl OfficeSessionMetadata {
     pub fn new(session_id: &str, title: &str, description: &str) -> Self {
         let now = Local::now().to_rfc3339();
-        Self {
-            session_id: session_id.to_string(),
-            title: title.to_string(),
-            description: description.to_string(),
-            created_at: now.clone(),
-            updated_at: now,
-            tasks: HashMap::new(),
-            task_stack: Vec::new(),
-        }
+        Self { session_id: session_id.to_string(), title: title.to_string(), description: description.to_string(), created_at: now.clone(), updated_at: now, tasks: HashMap::new(), task_stack: Vec::new() }
     }
     pub fn update_timestamp(&mut self) {
         self.updated_at = Local::now().to_rfc3339();

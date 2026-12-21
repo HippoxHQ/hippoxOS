@@ -39,31 +39,9 @@ interface DataBaseClientPageProps {
 /**
  * Main DataBaseClient Page Component
  */
-const DataBaseClientPage: React.FC<DataBaseClientPageProps> = ({
-  t = (key: string) => key,
-  isFunctionPanelMaximized = false,
-  onCloseSkillsManager,
-  theme = "dark",
-  i18n = "en",
-  mapData,
-  onMapLoad,
-  onMapClick,
-  onMapMoveEnd,
-  onFileClick,
-  language = "en",
-  onDragOverInputChange,
-  executionLogs,
-  onClearLogs,
-  initSessionId = null,
-}) => {
+const DataBaseClientPage: React.FC<DataBaseClientPageProps> = ({ t = (key: string) => key, isFunctionPanelMaximized = false, onCloseSkillsManager, theme = "dark", i18n = "en", mapData, onMapLoad, onMapClick, onMapMoveEnd, onFileClick, language = "en", onDragOverInputChange, executionLogs, onClearLogs, initSessionId = null }) => {
   // Session management
-  const {
-    currentSessionId: dataBaseClientSessionId,
-    handleSendMessage: dataBaseClientHandleSendMessage,
-    handleSwitchSession: dataBaseClientHandleSwitchSession,
-    handleNewSession: dataBaseClientHandleNewSession,
-    shouldShowWelcome: dataBaseClientShouldShowWelcome,
-  } = useDataBaseClientSession(language as "zh" | "en", true);
+  const { currentSessionId: dataBaseClientSessionId, handleSendMessage: dataBaseClientHandleSendMessage, handleSwitchSession: dataBaseClientHandleSwitchSession, handleNewSession: dataBaseClientHandleNewSession, shouldShowWelcome: dataBaseClientShouldShowWelcome } = useDataBaseClientSession(language as "zh" | "en", true);
   // Panel state
   const [chatPanelWidth, setChatPanelWidth] = useState<number>(CHAT_PANEL_DEFAULT_WIDTH);
   const [chatPanelCollapsed, setChatPanelCollapsed] = useState<boolean>(false);

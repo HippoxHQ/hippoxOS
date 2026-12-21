@@ -1,9 +1,6 @@
 //! Word document operations: contract layer over the f_word engine.
 use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
-use f_word::{
-    FBlock, FBody, FLineSpacingRule, FParagraph, FParagraphAlignment, FParagraphProperties, FRun, FRunProperties, FTable, FTableCell, FTableRow,
-    FWord,
-};
+use f_word::{FBlock, FBody, FLineSpacingRule, FParagraph, FParagraphAlignment, FParagraphProperties, FRun, FRunProperties, FTable, FTableCell, FTableRow, FWord};
 use log::debug;
 /// Get the Word document data of a file inside a task.
 pub fn get_word_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FWord, String> {
@@ -91,22 +88,7 @@ pub fn set_paragraph_alignment(session_id: &str, task_id: &str, file_id: &str, i
     save_word_data(session_id, task_id, file_id, word)
 }
 /// Set the run formatting of the paragraph at the given block index.
-pub fn set_run_formatting(
-    session_id: &str,
-    task_id: &str,
-    file_id: &str,
-    index: usize,
-    bold: Option<bool>,
-    italic: Option<bool>,
-    underline: Option<bool>,
-    strike: Option<bool>,
-    font_family: Option<String>,
-    size: Option<u32>,
-    color: Option<String>,
-    highlight: Option<String>,
-    superscript: Option<bool>,
-    subscript: Option<bool>,
-) -> Result<(), String> {
+pub fn set_run_formatting(session_id: &str, task_id: &str, file_id: &str, index: usize, bold: Option<bool>, italic: Option<bool>, underline: Option<bool>, strike: Option<bool>, font_family: Option<String>, size: Option<u32>, color: Option<String>, highlight: Option<String>, superscript: Option<bool>, subscript: Option<bool>) -> Result<(), String> {
     debug!("set_run_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
     let mut word = get_word_data(session_id, task_id, file_id)?;
     if index >= word.body.blocks.len() {
@@ -155,21 +137,7 @@ pub fn set_run_formatting(
     save_word_data(session_id, task_id, file_id, word)
 }
 /// Set the paragraph formatting of the paragraph at the given block index.
-pub fn set_paragraph_formatting(
-    session_id: &str,
-    task_id: &str,
-    file_id: &str,
-    index: usize,
-    indent_left: Option<i32>,
-    indent_right: Option<i32>,
-    indent_first_line: Option<i32>,
-    spacing_before: Option<i32>,
-    spacing_after: Option<i32>,
-    line_spacing: Option<i32>,
-    line_spacing_rule: Option<FLineSpacingRule>,
-    style_id: Option<String>,
-    outline_level: Option<u32>,
-) -> Result<(), String> {
+pub fn set_paragraph_formatting(session_id: &str, task_id: &str, file_id: &str, index: usize, indent_left: Option<i32>, indent_right: Option<i32>, indent_first_line: Option<i32>, spacing_before: Option<i32>, spacing_after: Option<i32>, line_spacing: Option<i32>, line_spacing_rule: Option<FLineSpacingRule>, style_id: Option<String>, outline_level: Option<u32>) -> Result<(), String> {
     debug!("set_paragraph_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
     let mut word = get_word_data(session_id, task_id, file_id)?;
     if index >= word.body.blocks.len() {
@@ -213,28 +181,7 @@ pub fn set_paragraph_formatting(
 pub fn append_table(session_id: &str, task_id: &str, file_id: &str, rows: Vec<Vec<String>>) -> Result<(), String> {
     debug!("append_table - START: session_id={}, task_id={}, file_id={}, rows={}", session_id, task_id, file_id, rows.len());
     let mut word = get_word_data(session_id, task_id, file_id)?;
-    let table_rows: Vec<FTableRow> = rows
-        .into_iter()
-        .map(|cells| FTableRow {
-            cells: cells
-                .into_iter()
-                .map(|text| FTableCell {
-                    grid_span: 1,
-                    vertical_merge: None,
-                    properties: Default::default(),
-                    paragraphs: vec![FParagraph {
-                        runs: vec![FRun { text, properties: FRunProperties::default(), raw_xml: None }],
-                        properties: FParagraphProperties::default(),
-                        hyperlinks: Vec::new(),
-                        raw_xml: None,
-                    }],
-                    tables: Vec::new(),
-                })
-                .collect(),
-            properties: Default::default(),
-            raw_xml: None,
-        })
-        .collect();
+    let table_rows: Vec<FTableRow> = rows.into_iter().map(|cells| FTableRow { cells: cells.into_iter().map(|text| FTableCell { grid_span: 1, vertical_merge: None, properties: Default::default(), paragraphs: vec![FParagraph { runs: vec![FRun { text, properties: FRunProperties::default(), raw_xml: None }], properties: FParagraphProperties::default(), hyperlinks: Vec::new(), raw_xml: None }], tables: Vec::new() }).collect(), properties: Default::default(), raw_xml: None }).collect();
     let table = FTable { rows: table_rows, properties: Default::default(), grid_columns: Vec::new(), raw_xml: None };
     word.body.blocks.push(FBlock::Table(table));
     save_word_data(session_id, task_id, file_id, word)

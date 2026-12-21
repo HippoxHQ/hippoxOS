@@ -2,10 +2,7 @@ use crate::{
     commands::{get_hippox_instance, save_config_to_file, LlmInstanceForFrontend, ModelConfig, APP_CONFIG},
     hippox_core::LlmInstance,
 };
-use hippox::{
-    AudioLLMOptions, AudioModelProvider, AudioTaskInfo, ChatModelProvider, ImageLLMOptions, ImageModelProvider, ImageTaskInfo, VideoLLMOptions,
-    VideoModelProvider, VideoTaskInfo,
-};
+use hippox::{AudioLLMOptions, AudioModelProvider, AudioTaskInfo, ChatModelProvider, ImageLLMOptions, ImageModelProvider, ImageTaskInfo, VideoLLMOptions, VideoModelProvider, VideoTaskInfo};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -73,19 +70,7 @@ pub async fn cmd_add_llm_instance(request: AddLlmInstanceRequest) -> Result<Stri
     let now = chrono::Local::now().to_rfc3339();
     let is_first_instance = config.llm_instances.is_empty();
     let should_be_default = if is_first_instance { true } else { request.is_default.unwrap_or(false) };
-    let new_instance = LlmInstance {
-        id: Some(id.clone()),
-        name: request.name,
-        provider: request.provider,
-        api_key: request.api_key,
-        api_base: request.api_base,
-        default_model: request.default_model,
-        models: request.models,
-        created_at: Some(now.clone()),
-        updated_at: Some(now),
-        extra: request.extra,
-        is_default: Some(should_be_default),
-    };
+    let new_instance = LlmInstance { id: Some(id.clone()), name: request.name, provider: request.provider, api_key: request.api_key, api_base: request.api_base, default_model: request.default_model, models: request.models, created_at: Some(now.clone()), updated_at: Some(now), extra: request.extra, is_default: Some(should_be_default) };
     config.llm_instances.insert(id.clone(), new_instance);
     if should_be_default {
         config.default_llm_instance_id = id.clone();
@@ -205,9 +190,7 @@ pub struct ExtraConfigField {
     pub required: bool,
 }
 fn get_language() -> String {
-    crate::commons::get_setting_with_default("language", serde_json::json!("en"))
-        .map(|v| v.as_str().unwrap_or("en").to_string())
-        .unwrap_or_else(|_| "en".to_string())
+    crate::commons::get_setting_with_default("language", serde_json::json!("en")).map(|v| v.as_str().unwrap_or("en").to_string()).unwrap_or_else(|_| "en".to_string())
 }
 /// Returns all supported LLM models.
 #[tauri::command]
@@ -222,16 +205,7 @@ pub fn cmd_get_all_models() -> Vec<ModelInfo> {
         // each provider is good at without reading external docs.
         let provider_description = if is_zh { provider.description_zh() } else { provider.description() };
         for (model_id, display_name, recommended) in provider.models() {
-            result.push(ModelInfo {
-                id: model_id,
-                name: display_name,
-                provider: provider_id.clone(),
-                provider_name: provider_name.clone(),
-                description: provider_description.to_string(),
-                streaming: true,
-                context_length: None,
-                recommended,
-            });
+            result.push(ModelInfo { id: model_id, name: display_name, provider: provider_id.clone(), provider_name: provider_name.clone(), description: provider_description.to_string(), streaming: true, context_length: None, recommended });
         }
     }
     result
@@ -242,21 +216,8 @@ pub fn cmd_get_all_providers() -> Vec<ProviderInfo> {
     ChatModelProvider::all()
         .into_iter()
         .map(|provider| {
-            let extra_config_fields = provider
-                .extra_config_fields()
-                .into_iter()
-                .map(|(key, name, placeholder, required)| ExtraConfigField { key, name, placeholder, required })
-                .collect();
-            ProviderInfo {
-                id: provider.id().to_string(),
-                name: provider.to_string(),
-                icon: provider.icon().to_string(),
-                requires_api_key: provider.requires_api_key(),
-                requires_extra_config: provider.needs_extra_config(),
-                extra_config_fields,
-                description: provider.description().to_string(),
-                description_zh: provider.description_zh().to_string(),
-            }
+            let extra_config_fields = provider.extra_config_fields().into_iter().map(|(key, name, placeholder, required)| ExtraConfigField { key, name, placeholder, required }).collect();
+            ProviderInfo { id: provider.id().to_string(), name: provider.to_string(), icon: provider.icon().to_string(), requires_api_key: provider.requires_api_key(), requires_extra_config: provider.needs_extra_config(), extra_config_fields, description: provider.description().to_string(), description_zh: provider.description_zh().to_string() }
         })
         .collect()
 }
@@ -279,16 +240,7 @@ pub fn cmd_get_all_image_models() -> Vec<ModelInfo> {
         let provider_name = provider.to_string();
         for (model_id, display_name, recommended) in provider.models() {
             let description = if is_zh { format!("{} 文生图模型", display_name) } else { format!("{} text-to-image model", display_name) };
-            result.push(ModelInfo {
-                id: model_id,
-                name: display_name,
-                provider: provider_id.clone(),
-                provider_name: provider_name.clone(),
-                description,
-                streaming: false,
-                context_length: None,
-                recommended,
-            });
+            result.push(ModelInfo { id: model_id, name: display_name, provider: provider_id.clone(), provider_name: provider_name.clone(), description, streaming: false, context_length: None, recommended });
         }
     }
     result
@@ -296,19 +248,7 @@ pub fn cmd_get_all_image_models() -> Vec<ModelInfo> {
 /// Returns all supported image generation providers.
 #[tauri::command]
 pub fn cmd_get_all_image_providers() -> Vec<ProviderInfo> {
-    ImageModelProvider::all()
-        .into_iter()
-        .map(|provider| ProviderInfo {
-            id: provider.to_string(),
-            name: provider.to_string(),
-            icon: "🖼️".to_string(),
-            requires_api_key: true,
-            requires_extra_config: false,
-            extra_config_fields: vec![],
-            description: provider.description().to_string(),
-            description_zh: provider.description_zh().to_string(),
-        })
-        .collect()
+    ImageModelProvider::all().into_iter().map(|provider| ProviderInfo { id: provider.to_string(), name: provider.to_string(), icon: "🖼️".to_string(), requires_api_key: true, requires_extra_config: false, extra_config_fields: vec![], description: provider.description().to_string(), description_zh: provider.description_zh().to_string() }).collect()
 }
 /// Returns image models filtered by provider.
 #[tauri::command]
@@ -331,16 +271,7 @@ pub fn cmd_get_all_video_models() -> Vec<ModelInfo> {
         let provider_name = provider.to_string();
         for (model_id, display_name, recommended) in provider.models() {
             let description = if is_zh { format!("{} 文生视频模型", display_name) } else { format!("{} text-to-video model", display_name) };
-            result.push(ModelInfo {
-                id: model_id,
-                name: display_name,
-                provider: provider_id.clone(),
-                provider_name: provider_name.clone(),
-                description,
-                streaming: false,
-                context_length: None,
-                recommended,
-            });
+            result.push(ModelInfo { id: model_id, name: display_name, provider: provider_id.clone(), provider_name: provider_name.clone(), description, streaming: false, context_length: None, recommended });
         }
     }
     result
@@ -348,19 +279,7 @@ pub fn cmd_get_all_video_models() -> Vec<ModelInfo> {
 /// Returns all supported video generation providers.
 #[tauri::command]
 pub fn cmd_get_all_video_providers() -> Vec<ProviderInfo> {
-    VideoModelProvider::all()
-        .into_iter()
-        .map(|provider| ProviderInfo {
-            id: provider.to_string(),
-            name: provider.to_string(),
-            icon: "🎬".to_string(),
-            requires_api_key: true,
-            requires_extra_config: false,
-            extra_config_fields: vec![],
-            description: provider.description().to_string(),
-            description_zh: provider.description_zh().to_string(),
-        })
-        .collect()
+    VideoModelProvider::all().into_iter().map(|provider| ProviderInfo { id: provider.to_string(), name: provider.to_string(), icon: "🎬".to_string(), requires_api_key: true, requires_extra_config: false, extra_config_fields: vec![], description: provider.description().to_string(), description_zh: provider.description_zh().to_string() }).collect()
 }
 /// Returns video models filtered by provider.
 #[tauri::command]
@@ -385,16 +304,7 @@ pub fn cmd_get_all_audio_models() -> Vec<ModelInfo> {
         // each provider is good at without reading external docs.
         let provider_description = if is_zh { provider.description_zh() } else { provider.description() };
         for (model_id, display_name, recommended) in provider.models() {
-            result.push(ModelInfo {
-                id: model_id,
-                name: display_name,
-                provider: provider_id.clone(),
-                provider_name: provider_name.clone(),
-                description: provider_description.to_string(),
-                streaming: false,
-                context_length: None,
-                recommended,
-            });
+            result.push(ModelInfo { id: model_id, name: display_name, provider: provider_id.clone(), provider_name: provider_name.clone(), description: provider_description.to_string(), streaming: false, context_length: None, recommended });
         }
     }
     result
@@ -402,19 +312,7 @@ pub fn cmd_get_all_audio_models() -> Vec<ModelInfo> {
 /// Returns all supported audio generation providers.
 #[tauri::command]
 pub fn cmd_get_all_audio_providers() -> Vec<ProviderInfo> {
-    AudioModelProvider::all()
-        .into_iter()
-        .map(|provider| ProviderInfo {
-            id: provider.to_string(),
-            name: provider.to_string(),
-            icon: "🔊".to_string(),
-            requires_api_key: true,
-            requires_extra_config: false,
-            extra_config_fields: vec![],
-            description: provider.description().to_string(),
-            description_zh: provider.description_zh().to_string(),
-        })
-        .collect()
+    AudioModelProvider::all().into_iter().map(|provider| ProviderInfo { id: provider.to_string(), name: provider.to_string(), icon: "🔊".to_string(), requires_api_key: true, requires_extra_config: false, extra_config_fields: vec![], description: provider.description().to_string(), description_zh: provider.description_zh().to_string() }).collect()
 }
 /// Returns audio models filtered by provider.
 #[tauri::command]
@@ -460,19 +358,7 @@ pub struct ImageInstanceForFrontend {
 }
 impl From<&ImageInstance> for ImageInstanceForFrontend {
     fn from(instance: &ImageInstance) -> Self {
-        Self {
-            id: instance.id.clone().unwrap_or_default(),
-            name: instance.name.clone(),
-            provider: instance.provider.clone(),
-            api_key: instance.api_key.clone(),
-            api_base: instance.api_base.clone(),
-            default_model: instance.default_model.clone(),
-            models: instance.models.clone(),
-            created_at: instance.created_at.clone().unwrap_or_default(),
-            updated_at: instance.updated_at.clone().unwrap_or_default(),
-            extra: instance.extra.clone(),
-            is_default: None,
-        }
+        Self { id: instance.id.clone().unwrap_or_default(), name: instance.name.clone(), provider: instance.provider.clone(), api_key: instance.api_key.clone(), api_base: instance.api_base.clone(), default_model: instance.default_model.clone(), models: instance.models.clone(), created_at: instance.created_at.clone().unwrap_or_default(), updated_at: instance.updated_at.clone().unwrap_or_default(), extra: instance.extra.clone(), is_default: None }
     }
 }
 /// Request payload for adding an image generation instance.
@@ -496,19 +382,7 @@ pub async fn cmd_add_image_instance(request: AddImageInstanceRequest) -> Result<
     let now = chrono::Local::now().to_rfc3339();
     let is_first_instance = config.image_instances.is_empty();
     let should_be_default = if is_first_instance { true } else { request.is_default.unwrap_or(false) };
-    let new_instance = ImageInstance {
-        id: Some(id.clone()),
-        name: request.name,
-        provider: request.provider,
-        api_key: request.api_key,
-        api_base: request.api_base,
-        default_model: request.default_model,
-        models: request.models,
-        created_at: Some(now.clone()),
-        updated_at: Some(now),
-        extra: request.extra,
-        is_default: Some(should_be_default),
-    };
+    let new_instance = ImageInstance { id: Some(id.clone()), name: request.name, provider: request.provider, api_key: request.api_key, api_base: request.api_base, default_model: request.default_model, models: request.models, created_at: Some(now.clone()), updated_at: Some(now), extra: request.extra, is_default: Some(should_be_default) };
     config.image_instances.insert(id.clone(), new_instance);
     if should_be_default {
         config.default_image_instance_id = id.clone();
@@ -640,19 +514,7 @@ pub struct VideoInstanceForFrontend {
 }
 impl From<&VideoInstance> for VideoInstanceForFrontend {
     fn from(instance: &VideoInstance) -> Self {
-        Self {
-            id: instance.id.clone().unwrap_or_default(),
-            name: instance.name.clone(),
-            provider: instance.provider.clone(),
-            api_key: instance.api_key.clone(),
-            api_base: instance.api_base.clone(),
-            default_model: instance.default_model.clone(),
-            models: instance.models.clone(),
-            created_at: instance.created_at.clone().unwrap_or_default(),
-            updated_at: instance.updated_at.clone().unwrap_or_default(),
-            extra: instance.extra.clone(),
-            is_default: None,
-        }
+        Self { id: instance.id.clone().unwrap_or_default(), name: instance.name.clone(), provider: instance.provider.clone(), api_key: instance.api_key.clone(), api_base: instance.api_base.clone(), default_model: instance.default_model.clone(), models: instance.models.clone(), created_at: instance.created_at.clone().unwrap_or_default(), updated_at: instance.updated_at.clone().unwrap_or_default(), extra: instance.extra.clone(), is_default: None }
     }
 }
 /// Request payload for adding a video generation instance.
@@ -676,19 +538,7 @@ pub async fn cmd_add_video_instance(request: AddVideoInstanceRequest) -> Result<
     let now = chrono::Local::now().to_rfc3339();
     let is_first_instance = config.video_instances.is_empty();
     let should_be_default = if is_first_instance { true } else { request.is_default.unwrap_or(false) };
-    let new_instance = VideoInstance {
-        id: Some(id.clone()),
-        name: request.name,
-        provider: request.provider,
-        api_key: request.api_key,
-        api_base: request.api_base,
-        default_model: request.default_model,
-        models: request.models,
-        created_at: Some(now.clone()),
-        updated_at: Some(now),
-        extra: request.extra,
-        is_default: Some(should_be_default),
-    };
+    let new_instance = VideoInstance { id: Some(id.clone()), name: request.name, provider: request.provider, api_key: request.api_key, api_base: request.api_base, default_model: request.default_model, models: request.models, created_at: Some(now.clone()), updated_at: Some(now), extra: request.extra, is_default: Some(should_be_default) };
     config.video_instances.insert(id.clone(), new_instance);
     if should_be_default {
         config.default_video_instance_id = id.clone();
@@ -820,19 +670,7 @@ pub struct AudioInstanceForFrontend {
 }
 impl From<&AudioInstance> for AudioInstanceForFrontend {
     fn from(instance: &AudioInstance) -> Self {
-        Self {
-            id: instance.id.clone().unwrap_or_default(),
-            name: instance.name.clone(),
-            provider: instance.provider.clone(),
-            api_key: instance.api_key.clone(),
-            api_base: instance.api_base.clone(),
-            default_model: instance.default_model.clone(),
-            models: instance.models.clone(),
-            created_at: instance.created_at.clone().unwrap_or_default(),
-            updated_at: instance.updated_at.clone().unwrap_or_default(),
-            extra: instance.extra.clone(),
-            is_default: None,
-        }
+        Self { id: instance.id.clone().unwrap_or_default(), name: instance.name.clone(), provider: instance.provider.clone(), api_key: instance.api_key.clone(), api_base: instance.api_base.clone(), default_model: instance.default_model.clone(), models: instance.models.clone(), created_at: instance.created_at.clone().unwrap_or_default(), updated_at: instance.updated_at.clone().unwrap_or_default(), extra: instance.extra.clone(), is_default: None }
     }
 }
 /// Request payload for adding an audio generation instance.
@@ -856,19 +694,7 @@ pub async fn cmd_add_audio_instance(request: AddAudioInstanceRequest) -> Result<
     let now = chrono::Local::now().to_rfc3339();
     let is_first_instance = config.audio_instances.is_empty();
     let should_be_default = if is_first_instance { true } else { request.is_default.unwrap_or(false) };
-    let new_instance = AudioInstance {
-        id: Some(id.clone()),
-        name: request.name,
-        provider: request.provider,
-        api_key: request.api_key,
-        api_base: request.api_base,
-        default_model: request.default_model,
-        models: request.models,
-        created_at: Some(now.clone()),
-        updated_at: Some(now),
-        extra: request.extra,
-        is_default: Some(should_be_default),
-    };
+    let new_instance = AudioInstance { id: Some(id.clone()), name: request.name, provider: request.provider, api_key: request.api_key, api_base: request.api_base, default_model: request.default_model, models: request.models, created_at: Some(now.clone()), updated_at: Some(now), extra: request.extra, is_default: Some(should_be_default) };
     config.audio_instances.insert(id.clone(), new_instance);
     if should_be_default {
         config.default_audio_instance_id = id.clone();
@@ -1141,13 +967,7 @@ pub async fn cmd_get_default_audio_model() -> Result<String, String> {
 /// * `options`            - Optional generation options.
 /// * `base_url`           - Optional custom base URL override.
 #[tauri::command]
-pub async fn cmd_submit_image_task(
-    hippox_instance_id: String,
-    provider: ImageModelProvider,
-    prompt: String,
-    options: Option<ImageLLMOptions>,
-    base_url: Option<String>,
-) -> Result<ImageTaskInfo, String> {
+pub async fn cmd_submit_image_task(hippox_instance_id: String, provider: ImageModelProvider, prompt: String, options: Option<ImageLLMOptions>, base_url: Option<String>) -> Result<ImageTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let model = get_default_image_model_id().await.unwrap_or_default();
     let result = hippox.submit_image_task_info(provider, String::new(), prompt, options, base_url, Some(model)).await;
@@ -1155,43 +975,21 @@ pub async fn cmd_submit_image_task(
 }
 /// Poll an image generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_poll_image_task(
-    hippox_instance_id: String,
-    provider: ImageModelProvider,
-    provider_task_id: String,
-    base_url: Option<String>,
-    task_id: String,
-    prompt: String,
-    created_at: u64,
-) -> Result<ImageTaskInfo, String> {
+pub async fn cmd_poll_image_task(hippox_instance_id: String, provider: ImageModelProvider, provider_task_id: String, base_url: Option<String>, task_id: String, prompt: String, created_at: u64) -> Result<ImageTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let result = hippox.poll_image_task_info(provider, String::new(), provider_task_id, base_url, task_id, prompt, created_at).await;
     result.into_result().map_err(|e| e.to_string())
 }
 /// Cancel an image generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_cancel_image_task(
-    hippox_instance_id: String,
-    provider: ImageModelProvider,
-    provider_task_id: Option<String>,
-    base_url: Option<String>,
-    task_id: String,
-    prompt: String,
-    created_at: u64,
-) -> Result<ImageTaskInfo, String> {
+pub async fn cmd_cancel_image_task(hippox_instance_id: String, provider: ImageModelProvider, provider_task_id: Option<String>, base_url: Option<String>, task_id: String, prompt: String, created_at: u64) -> Result<ImageTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let result = hippox.cancel_image_task_info(provider, String::new(), provider_task_id, base_url, task_id, prompt, created_at).await;
     result.into_result().map_err(|e| e.to_string())
 }
 /// Submit a video generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_submit_video_task(
-    hippox_instance_id: String,
-    provider: VideoModelProvider,
-    prompt: String,
-    options: Option<VideoLLMOptions>,
-    base_url: Option<String>,
-) -> Result<VideoTaskInfo, String> {
+pub async fn cmd_submit_video_task(hippox_instance_id: String, provider: VideoModelProvider, prompt: String, options: Option<VideoLLMOptions>, base_url: Option<String>) -> Result<VideoTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let model = get_default_video_model_id().await.unwrap_or_default();
     let result = hippox.submit_video_task_info(provider, String::new(), prompt, options, base_url, Some(model)).await;
@@ -1199,43 +997,21 @@ pub async fn cmd_submit_video_task(
 }
 /// Poll a video generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_poll_video_task(
-    hippox_instance_id: String,
-    provider: VideoModelProvider,
-    provider_task_id: String,
-    base_url: Option<String>,
-    task_id: String,
-    prompt: String,
-    created_at: u64,
-) -> Result<VideoTaskInfo, String> {
+pub async fn cmd_poll_video_task(hippox_instance_id: String, provider: VideoModelProvider, provider_task_id: String, base_url: Option<String>, task_id: String, prompt: String, created_at: u64) -> Result<VideoTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let result = hippox.poll_video_task_info(provider, String::new(), provider_task_id, base_url, task_id, prompt, created_at).await;
     result.into_result().map_err(|e| e.to_string())
 }
 /// Cancel a video generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_cancel_video_task(
-    hippox_instance_id: String,
-    provider: VideoModelProvider,
-    provider_task_id: Option<String>,
-    base_url: Option<String>,
-    task_id: String,
-    prompt: String,
-    created_at: u64,
-) -> Result<VideoTaskInfo, String> {
+pub async fn cmd_cancel_video_task(hippox_instance_id: String, provider: VideoModelProvider, provider_task_id: Option<String>, base_url: Option<String>, task_id: String, prompt: String, created_at: u64) -> Result<VideoTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let result = hippox.cancel_video_task_info(provider, String::new(), provider_task_id, base_url, task_id, prompt, created_at).await;
     result.into_result().map_err(|e| e.to_string())
 }
 /// Submit an audio generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_submit_audio_task(
-    hippox_instance_id: String,
-    provider: AudioModelProvider,
-    prompt: String,
-    options: Option<AudioLLMOptions>,
-    base_url: Option<String>,
-) -> Result<AudioTaskInfo, String> {
+pub async fn cmd_submit_audio_task(hippox_instance_id: String, provider: AudioModelProvider, prompt: String, options: Option<AudioLLMOptions>, base_url: Option<String>) -> Result<AudioTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let model = get_default_audio_model_id().await.unwrap_or_default();
     let result = hippox.submit_audio_task_info(provider, String::new(), prompt, options, base_url, Some(model)).await;
@@ -1243,30 +1019,14 @@ pub async fn cmd_submit_audio_task(
 }
 /// Poll an audio generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_poll_audio_task(
-    hippox_instance_id: String,
-    provider: AudioModelProvider,
-    provider_task_id: String,
-    base_url: Option<String>,
-    task_id: String,
-    prompt: String,
-    created_at: u64,
-) -> Result<AudioTaskInfo, String> {
+pub async fn cmd_poll_audio_task(hippox_instance_id: String, provider: AudioModelProvider, provider_task_id: String, base_url: Option<String>, task_id: String, prompt: String, created_at: u64) -> Result<AudioTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let result = hippox.poll_audio_task_info(provider, String::new(), provider_task_id, base_url, task_id, prompt, created_at).await;
     result.into_result().map_err(|e| e.to_string())
 }
 /// Cancel an audio generation task through the `Hippox` gateway.
 #[tauri::command]
-pub async fn cmd_cancel_audio_task(
-    hippox_instance_id: String,
-    provider: AudioModelProvider,
-    provider_task_id: Option<String>,
-    base_url: Option<String>,
-    task_id: String,
-    prompt: String,
-    created_at: u64,
-) -> Result<AudioTaskInfo, String> {
+pub async fn cmd_cancel_audio_task(hippox_instance_id: String, provider: AudioModelProvider, provider_task_id: Option<String>, base_url: Option<String>, task_id: String, prompt: String, created_at: u64) -> Result<AudioTaskInfo, String> {
     let hippox = get_hippox_instance(&hippox_instance_id).await?;
     let result = hippox.cancel_audio_task_info(provider, String::new(), provider_task_id, base_url, task_id, prompt, created_at).await;
     result.into_result().map_err(|e| e.to_string())
@@ -1295,12 +1055,7 @@ pub async fn get_default_image_model_id() -> Result<String, String> {
     if !instance.default_model.is_empty() {
         return Ok(instance.default_model.clone());
     }
-    instance
-        .models
-        .iter()
-        .find(|m| m.is_default)
-        .map(|m| m.name.clone())
-        .ok_or_else(|| format!("Default model not set for image instance: {}", default_id))
+    instance.models.iter().find(|m| m.is_default).map(|m| m.name.clone()).ok_or_else(|| format!("Default model not set for image instance: {}", default_id))
 }
 /// Returns the default model id of the default video instance.
 pub async fn get_default_video_model_id() -> Result<String, String> {
@@ -1313,12 +1068,7 @@ pub async fn get_default_video_model_id() -> Result<String, String> {
     if !instance.default_model.is_empty() {
         return Ok(instance.default_model.clone());
     }
-    instance
-        .models
-        .iter()
-        .find(|m| m.is_default)
-        .map(|m| m.name.clone())
-        .ok_or_else(|| format!("Default model not set for video instance: {}", default_id))
+    instance.models.iter().find(|m| m.is_default).map(|m| m.name.clone()).ok_or_else(|| format!("Default model not set for video instance: {}", default_id))
 }
 /// Returns the default model id of the default audio instance.
 pub async fn get_default_audio_model_id() -> Result<String, String> {
@@ -1331,12 +1081,7 @@ pub async fn get_default_audio_model_id() -> Result<String, String> {
     if !instance.default_model.is_empty() {
         return Ok(instance.default_model.clone());
     }
-    instance
-        .models
-        .iter()
-        .find(|m| m.is_default)
-        .map(|m| m.name.clone())
-        .ok_or_else(|| format!("Default model not set for audio instance: {}", default_id))
+    instance.models.iter().find(|m| m.is_default).map(|m| m.name.clone()).ok_or_else(|| format!("Default model not set for audio instance: {}", default_id))
 }
 /// Check if a default chat (LLM) instance is configured.
 #[tauri::command]

@@ -30,16 +30,7 @@ fn save_pinned_sessions_to_config(pinned_sessions: &[String]) -> Result<(), Stri
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_create_sandbox3d_dialog_session(
-    session_id: &str,
-    title: &str,
-    description: &str,
-    initial_chat_content: &str,
-    initial_terminal_content: &str,
-    workflow_mode: Option<String>,
-    scene_path: Option<String>,
-    scene_name: Option<String>,
-) -> Result<String, String> {
+pub fn cmd_create_sandbox3d_dialog_session(session_id: &str, title: &str, description: &str, initial_chat_content: &str, initial_terminal_content: &str, workflow_mode: Option<String>, scene_path: Option<String>, scene_name: Option<String>) -> Result<String, String> {
     let dir = get_sandbox3d_dialog_history_dir();
     if !FileUtils::path_exists(&dir) {
         FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create sandbox3d dialog history directory: {}", e))?;

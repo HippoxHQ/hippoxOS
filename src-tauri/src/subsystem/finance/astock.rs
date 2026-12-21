@@ -51,38 +51,18 @@ pub struct AStockKLineResponse {
 /// Pre-built list of most traded A-shares
 pub const POPULAR_A_STOCKS: &[&str] = &[
     // Financials - Banks
-    "sh601398", "sh600036", "sh601288", "sh601939", "sh601988", "sh600016", "sh601328", "sh601166", "sh601169", "sh600000", "sh600015", "sh601818",
-    "sh601998", "sh600919", "sh601009", "sh600926", "sh601229", "sh601577", "sh601838", "sh600908", "sz000001", "sz002142", "sz002936", "sz002958",
-    // Insurance & Securities
-    "sh601318", "sh601628", "sh601601", "sh601336", "sh600030", "sh600837", "sh601688", "sh600999", "sh601211", "sh600958", "sh600109", "sz000776",
-    "sz002736", "sz000783", "sz000166", "sz002797", // Consumer - Liquor & Food
-    "sh600519", "sz000858", "sh600887", "sh600104", "sh600690", "sh600660", "sh600741", "sh600332", "sz000651", "sz000333", "sz002304", "sz002568",
-    "sz002507", "sz002557", // Technology & Electronics
-    "sh600276", "sh600585", "sh600900", "sh600028", "sh601857", "sh601668", "sh600050", "sh601390", "sh601186", "sh601800", "sh601088", "sh600018",
-    "sz000002", "sz000725", "sz000063", "sz002415", "sz002230", "sz300750", "sz002594", "sz300059", "sz002027", "sz002008", "sz002049", "sz002371",
-    "sz002460", "sz002466", "sz300124", "sz300014", "sz300274", "sz300760", "sz300015", "sz300122", "sz300142", "sz300347", "sz300408", "sz300433",
-    "sz300498", "sz300601", "sz300628", "sz300661", "sz300676", "sz300782", "sz300896", "sz300999", "sz301236", // More Tech Stocks
-    "sh600588", "sh600570", "sh600703", "sh600745", "sh600893", "sh600584", "sh600460", "sh600171", "sh600360", "sh600206", "sz000977", "sz002185",
-    "sz002156", "sz002180", "sz002222", "sz002236", "sz002241", "sz002273", // Healthcare
-    "sh600196", "sh600521", "sh600867", "sh600998", "sh603259", "sh603368", "sz000538", "sz000623", "sz000963", "sz002001", "sz002007", "sz002038",
-    "sz002252", "sz002294", // More diversified
-    "sh600309", "sh600438", "sh600809", "sh600872", "sh601012", "sh601100", "sh601225", "sh601633", "sh601689", "sh601888", "sh603501", "sh603986",
-    "sz000100", "sz000157", "sz000338", "sz000425", "sz000625", "sz000768", "sz000800", "sz000876", "sz000895", "sz000938", "sz001979", "sz002032",
-    "sz002050", "sz002074", "sz002080", "sz002091", "sz002120", "sz002129", "sz002138", "sz002202", "sz002223", "sz002271", "sz002281", "sz002299",
-    "sz002311", "sz002340", "sz002352", "sz002384", "sz002385", "sz002405", "sz002410", "sz002422", "sz002430", "sz002444", "sz002459", "sz002463",
-    "sz002475", "sz002493", "sz002555", "sz002558", "sz002601", "sz002603", "sz002607", "sz002624", "sz002648", "sz002709", "sz002714", "sz002738",
-    "sz002739", "sz002745", "sz002756", "sz002759", "sz002773", "sz002791", "sz002812", "sz002821", "sz002841", "sz002850", "sz002916", "sz002920",
-    "sz002938", "sz002939", "sz002945", "sz002960", "sz002985", "sz003022", "sz003035", // Shenzhen A-shares continued
-    "sz300001", "sz300003", "sz300012", "sz300026", "sz300033", "sz300037", "sz300039", "sz300054", "sz300058", "sz300068", "sz300070", "sz300073",
-    "sz300088", "sz300115", "sz300118", "sz300136", "sz300144", "sz300146", "sz300147", "sz300168", "sz300182", "sz300207", "sz300223", "sz300226",
-    "sz300229", "sz300232", "sz300236", "sz300251", "sz300253", "sz300257", "sz300285", "sz300294", "sz300296", "sz300298", "sz300308", "sz300315",
-    "sz300316", "sz300339", "sz300357", "sz300363", "sz300373", "sz300377", "sz300383", "sz300390", "sz300394", "sz300395", "sz300396", "sz300398",
-    "sz300413", "sz300418", "sz300450", "sz300454", "sz300457", "sz300458", "sz300463", "sz300474", "sz300476", "sz300481", "sz300482", "sz300487",
-    "sz300496", "sz300502", "sz300504", "sz300507", "sz300523", "sz300527", "sz300529", "sz300558", "sz300559", "sz300567", "sz300568", "sz300570",
-    "sz300572", "sz300573", "sz300595", "sz300596", "sz300604", "sz300613", "sz300618", "sz300623", "sz300630", "sz300633", "sz300638", "sz300639",
-    "sz300642", "sz300659", "sz300663", "sz300666", "sz300672", "sz300677", "sz300679", "sz300682", "sz300684", "sz300685", "sz300687", "sz300693",
-    "sz300696", "sz300699", "sz300702", "sz300725", "sz300726", "sz300735", "sz300737", "sz300739", "sz300741", "sz300747", "sz300748", "sz300751",
-    "sz300752", "sz300755", "sz300756", "sz300757", "sz300759", "sz300761",
+    "sh601398", "sh600036", "sh601288", "sh601939", "sh601988", "sh600016", "sh601328", "sh601166", "sh601169", "sh600000", "sh600015", "sh601818", "sh601998", "sh600919", "sh601009", "sh600926", "sh601229", "sh601577", "sh601838", "sh600908", "sz000001", "sz002142", "sz002936", "sz002958", // Insurance & Securities
+    "sh601318", "sh601628", "sh601601", "sh601336", "sh600030", "sh600837", "sh601688", "sh600999", "sh601211", "sh600958", "sh600109", "sz000776", "sz002736", "sz000783", "sz000166", "sz002797", // Consumer - Liquor & Food
+    "sh600519", "sz000858", "sh600887", "sh600104", "sh600690", "sh600660", "sh600741", "sh600332", "sz000651", "sz000333", "sz002304", "sz002568", "sz002507", "sz002557", // Technology & Electronics
+    "sh600276", "sh600585", "sh600900", "sh600028", "sh601857", "sh601668", "sh600050", "sh601390", "sh601186", "sh601800", "sh601088", "sh600018", "sz000002", "sz000725", "sz000063", "sz002415", "sz002230", "sz300750", "sz002594", "sz300059", "sz002027", "sz002008", "sz002049", "sz002371", "sz002460", "sz002466", "sz300124", "sz300014", "sz300274", "sz300760", "sz300015", "sz300122", "sz300142", "sz300347", "sz300408", "sz300433", "sz300498", "sz300601", "sz300628", "sz300661", "sz300676",
+    "sz300782", "sz300896", "sz300999", "sz301236", // More Tech Stocks
+    "sh600588", "sh600570", "sh600703", "sh600745", "sh600893", "sh600584", "sh600460", "sh600171", "sh600360", "sh600206", "sz000977", "sz002185", "sz002156", "sz002180", "sz002222", "sz002236", "sz002241", "sz002273", // Healthcare
+    "sh600196", "sh600521", "sh600867", "sh600998", "sh603259", "sh603368", "sz000538", "sz000623", "sz000963", "sz002001", "sz002007", "sz002038", "sz002252", "sz002294", // More diversified
+    "sh600309", "sh600438", "sh600809", "sh600872", "sh601012", "sh601100", "sh601225", "sh601633", "sh601689", "sh601888", "sh603501", "sh603986", "sz000100", "sz000157", "sz000338", "sz000425", "sz000625", "sz000768", "sz000800", "sz000876", "sz000895", "sz000938", "sz001979", "sz002032", "sz002050", "sz002074", "sz002080", "sz002091", "sz002120", "sz002129", "sz002138", "sz002202", "sz002223", "sz002271", "sz002281", "sz002299", "sz002311", "sz002340", "sz002352", "sz002384", "sz002385",
+    "sz002405", "sz002410", "sz002422", "sz002430", "sz002444", "sz002459", "sz002463", "sz002475", "sz002493", "sz002555", "sz002558", "sz002601", "sz002603", "sz002607", "sz002624", "sz002648", "sz002709", "sz002714", "sz002738", "sz002739", "sz002745", "sz002756", "sz002759", "sz002773", "sz002791", "sz002812", "sz002821", "sz002841", "sz002850", "sz002916", "sz002920", "sz002938", "sz002939", "sz002945", "sz002960", "sz002985", "sz003022", "sz003035", // Shenzhen A-shares continued
+    "sz300001", "sz300003", "sz300012", "sz300026", "sz300033", "sz300037", "sz300039", "sz300054", "sz300058", "sz300068", "sz300070", "sz300073", "sz300088", "sz300115", "sz300118", "sz300136", "sz300144", "sz300146", "sz300147", "sz300168", "sz300182", "sz300207", "sz300223", "sz300226", "sz300229", "sz300232", "sz300236", "sz300251", "sz300253", "sz300257", "sz300285", "sz300294", "sz300296", "sz300298", "sz300308", "sz300315", "sz300316", "sz300339", "sz300357", "sz300363", "sz300373",
+    "sz300377", "sz300383", "sz300390", "sz300394", "sz300395", "sz300396", "sz300398", "sz300413", "sz300418", "sz300450", "sz300454", "sz300457", "sz300458", "sz300463", "sz300474", "sz300476", "sz300481", "sz300482", "sz300487", "sz300496", "sz300502", "sz300504", "sz300507", "sz300523", "sz300527", "sz300529", "sz300558", "sz300559", "sz300567", "sz300568", "sz300570", "sz300572", "sz300573", "sz300595", "sz300596", "sz300604", "sz300613", "sz300618", "sz300623", "sz300630", "sz300633",
+    "sz300638", "sz300639", "sz300642", "sz300659", "sz300663", "sz300666", "sz300672", "sz300677", "sz300679", "sz300682", "sz300684", "sz300685", "sz300687", "sz300693", "sz300696", "sz300699", "sz300702", "sz300725", "sz300726", "sz300735", "sz300737", "sz300739", "sz300741", "sz300747", "sz300748", "sz300751", "sz300752", "sz300755", "sz300756", "sz300757", "sz300759", "sz300761",
 ];
 /// Stock name mapping for fallback
 fn get_stock_name(symbol: &str) -> String {
@@ -439,20 +419,7 @@ impl AStockFetcher {
         let change_amount = current_price - prev_close;
         let change_percent = if prev_close > 0.0 { (change_amount / prev_close) * 100.0 } else { 0.0 };
         let exchange = if symbol.starts_with("sh") { "SH".to_string() } else { "SZ".to_string() };
-        Some(AStockPrice {
-            symbol: symbol.clone(),
-            name: if name.is_empty() { get_stock_name(&symbol) } else { name },
-            current_price,
-            change_percent,
-            change_amount,
-            volume,
-            turnover,
-            high,
-            low,
-            open,
-            prev_close,
-            exchange,
-        })
+        Some(AStockPrice { symbol: symbol.clone(), name: if name.is_empty() { get_stock_name(&symbol) } else { name }, current_price, change_percent, change_amount, volume, turnover, high, low, open, prev_close, exchange })
     }
     /// Parse Sina Finance format: var hq_str_sh600036="招商银行,34.56,34.80,34.52,..."
     fn parse_sina_line(line: &str) -> Option<AStockPrice> {
@@ -482,20 +449,7 @@ impl AStockFetcher {
         let change_amount = current_price - prev_close;
         let change_percent = if prev_close > 0.0 { (change_amount / prev_close) * 100.0 } else { 0.0 };
         let exchange = if symbol.starts_with("sh") { "SH".to_string() } else { "SZ".to_string() };
-        Some(AStockPrice {
-            symbol: symbol.clone(),
-            name: if name.is_empty() { get_stock_name(&symbol) } else { name },
-            current_price,
-            change_percent,
-            change_amount,
-            volume,
-            turnover,
-            high,
-            low,
-            open,
-            prev_close,
-            exchange,
-        })
+        Some(AStockPrice { symbol: symbol.clone(), name: if name.is_empty() { get_stock_name(&symbol) } else { name }, current_price, change_percent, change_amount, volume, turnover, high, low, open, prev_close, exchange })
     }
 }
 impl Default for AStockFetcher {
@@ -525,12 +479,7 @@ pub fn cmd_get_popular_a_stocks(count: Option<usize>) -> Result<Vec<String>, Str
 /// Fetch OHLCV K-line data for a single stock
 /// Supports multiple timeframes via Tencent Finance API
 #[command]
-pub async fn cmd_fetch_a_stock_ohlcv(
-    symbol: String,
-    period: Option<String>,
-    count: Option<usize>,
-    adjust: Option<bool>,
-) -> Result<AStockKLineResponse, String> {
+pub async fn cmd_fetch_a_stock_ohlcv(symbol: String, period: Option<String>, count: Option<usize>, adjust: Option<bool>) -> Result<AStockKLineResponse, String> {
     let fetcher = AStockFetcher::new();
     let count = count.unwrap_or(300);
     let count = if count > 1000 { 1000 } else { count };
@@ -592,14 +541,7 @@ pub async fn cmd_fetch_a_stock_ohlcv(
                 if results.is_empty() {
                     return Err("Failed to parse any K-line data".to_string());
                 }
-                Ok(AStockKLineResponse {
-                    success: true,
-                    message: format!("Fetched {} K-lines for {}", results.len(), symbol),
-                    symbol,
-                    name,
-                    total: results.len(),
-                    data: results,
-                })
+                Ok(AStockKLineResponse { success: true, message: format!("Fetched {} K-lines for {}", results.len(), symbol), symbol, name, total: results.len(), data: results })
             } else {
                 Err(format!("No K-line data in response: {:?}", json))
             }

@@ -1,9 +1,6 @@
 //! Office service layer: business operations on top of the metadata cache.
 use crate::commons::FileUtils;
-use crate::subsystem::{
-    get_office_session_task_file_metadata_path, get_office_session_task_file_path, get_office_session_task_path, OfficeFileContent, OfficeFileEntry,
-    OfficeFileKind, OfficeSessionMetadata, OfficeTask, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE,
-};
+use crate::subsystem::{get_office_session_task_file_metadata_path, get_office_session_task_file_path, get_office_session_task_path, OfficeFileContent, OfficeFileEntry, OfficeFileKind, OfficeSessionMetadata, OfficeTask, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
 use log::{debug, error};
 /// Create a new task inside the given session. Returns the new task id.
 pub fn create_office_task(session_id: &str, title: &str) -> Result<String, String> {
@@ -83,14 +80,10 @@ pub fn import_office_file(session_id: &str, task_id: &str, source_path: &str) ->
     let directory_str = dest_path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
     // Parse the copied file into the engine-specific model.
     let content = match kind {
-        OfficeFileKind::Word => {
-            OfficeFileContent::word(f_word::FWord::with_path(&dest_str).map_err(|e| format!("Failed to parse Word file: {:?}", e))?)
-        }
+        OfficeFileKind::Word => OfficeFileContent::word(f_word::FWord::with_path(&dest_str).map_err(|e| format!("Failed to parse Word file: {:?}", e))?),
         OfficeFileKind::Pdf => OfficeFileContent::pdf(f_pdf::FPdf::with_path(&dest_str).map_err(|e| format!("Failed to parse PDF file: {:?}", e))?),
         OfficeFileKind::Ppt => OfficeFileContent::ppt(f_ppt::FPpt::with_path(&dest_str).map_err(|e| format!("Failed to parse PPT file: {:?}", e))?),
-        OfficeFileKind::Excel => {
-            OfficeFileContent::excel(f_excel::FExcel::with_path(&dest_str).map_err(|e| format!("Failed to parse Excel file: {:?}", e))?)
-        }
+        OfficeFileKind::Excel => OfficeFileContent::excel(f_excel::FExcel::with_path(&dest_str).map_err(|e| format!("Failed to parse Excel file: {:?}", e))?),
         OfficeFileKind::Md => OfficeFileContent::md(f_md::FMd::with_path(&dest_str).map_err(|e| format!("Failed to parse Markdown file: {:?}", e))?),
         OfficeFileKind::Tex => OfficeFileContent::tex(f_tex::FTex::with_path(&dest_str).map_err(|e| format!("Failed to parse TeX file: {:?}", e))?),
     };

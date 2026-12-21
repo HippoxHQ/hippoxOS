@@ -1,11 +1,7 @@
-use crate::commands::paths::{
-    get_codeeditor_dialog_history_dir, get_map_dialog_history_dir, get_sandbox3d_dialog_history_dir,
-};
+use crate::commands::paths::{get_codeeditor_dialog_history_dir, get_map_dialog_history_dir, get_sandbox3d_dialog_history_dir};
 use crate::commands::{get_blockchain_dialog_history_dir, get_finance_dialog_history_dir, get_general_history_dir, get_skills_market_dir};
 use crate::commons::{get_logs_dir, get_sessions_dir, FileUtils};
-use crate::subsystem::{
-    get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_imageeditor_dialog_history_dir, get_infinitecanvas_dialog_history_dir, get_pixeleditor_dialog_history_dir, get_video_editing_system_dialog_history_dir,
-};
+use crate::subsystem::{get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_imageeditor_dialog_history_dir, get_infinitecanvas_dialog_history_dir, get_pixeleditor_dialog_history_dir, get_video_editing_system_dialog_history_dir};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::command;
@@ -289,13 +285,7 @@ fn read_session_chat(session_dir: &PathBuf) -> Result<Vec<serde_json::Value>, St
     Ok(messages)
 }
 /// Search messages in a single subsystem directory
-fn search_messages_in_subsystem(
-    subsystem_dir: &PathBuf,
-    subsystem_name: &str,
-    keyword: &str,
-    keyword_lower: &str,
-    limit: usize,
-) -> Vec<MessageSearchResult> {
+fn search_messages_in_subsystem(subsystem_dir: &PathBuf, subsystem_name: &str, keyword: &str, keyword_lower: &str, limit: usize) -> Vec<MessageSearchResult> {
     let mut results = Vec::new();
     if !FileUtils::path_exists(subsystem_dir) {
         return results;
@@ -335,16 +325,7 @@ fn search_messages_in_subsystem(
                 let message_id = msg.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let message_role = msg.get("role").and_then(|v| v.as_str()).unwrap_or("unknown").to_string();
                 let timestamp = msg.get("timestamp").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                results.push(MessageSearchResult {
-                    session_id: session_id.clone(),
-                    session_title: session_title.clone(),
-                    message_id,
-                    message_content: display_content,
-                    message_role,
-                    timestamp,
-                    highlight,
-                    subsystem: actual_subsystem.clone(),
-                });
+                results.push(MessageSearchResult { session_id: session_id.clone(), session_title: session_title.clone(), message_id, message_content: display_content, message_role, timestamp, highlight, subsystem: actual_subsystem.clone() });
                 if results.len() >= limit {
                     return results;
                 }
@@ -354,13 +335,7 @@ fn search_messages_in_subsystem(
     results
 }
 /// Search sessions in a single subsystem directory.
-fn search_sessions_in_subsystem(
-    subsystem_dir: &PathBuf,
-    subsystem_name: &str,
-    keyword: &str,
-    keyword_lower: &str,
-    limit: usize,
-) -> Vec<SearchResult> {
+fn search_sessions_in_subsystem(subsystem_dir: &PathBuf, subsystem_name: &str, keyword: &str, keyword_lower: &str, limit: usize) -> Vec<SearchResult> {
     let mut results = Vec::new();
     if !FileUtils::path_exists(subsystem_dir) {
         return results;
@@ -412,16 +387,7 @@ fn search_sessions_in_subsystem(
             }
         }
         if matched {
-            results.push(SearchResult {
-                category: "session".to_string(),
-                id: format!("session_{}_{}", actual_subsystem, session_id),
-                title,
-                description: if description.is_empty() { format!("{} session - {}", actual_subsystem, session_id) } else { description },
-                path: session_dir.to_string_lossy().to_string(),
-                timestamp: updated_at,
-                highlight,
-                subsystem: Some(actual_subsystem),
-            });
+            results.push(SearchResult { category: "session".to_string(), id: format!("session_{}_{}", actual_subsystem, session_id), title, description: if description.is_empty() { format!("{} session - {}", actual_subsystem, session_id) } else { description }, path: session_dir.to_string_lossy().to_string(), timestamp: updated_at, highlight, subsystem: Some(actual_subsystem) });
             if results.len() >= limit {
                 return results;
             }
@@ -494,25 +460,13 @@ impl SearchEngine {
         {
             let path = entry.path();
             let content = FileUtils::read_file_to_string(path).unwrap_or_default();
-            let skill_name = parse_skill_name_from_markdown(
-                &content,
-                &path.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "unknown".to_string()),
-            );
+            let skill_name = parse_skill_name_from_markdown(&content, &path.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "unknown".to_string()));
             let skill_description = parse_skill_description_from_markdown(&content, "No description available");
             let name_lower = skill_name.to_lowercase();
             let desc_lower = skill_description.to_lowercase();
             if name_lower.contains(&keyword_lower) || desc_lower.contains(&keyword_lower) {
                 let highlight = if desc_lower.contains(&keyword_lower) { Some(generate_highlight(&skill_description, keyword)) } else { None };
-                results.push(SearchResult {
-                    category: "skill".to_string(),
-                    id: format!("skill_{}", Uuid::new_v4()),
-                    title: skill_name,
-                    description: safe_truncate(&skill_description, 150),
-                    path: path.display().to_string(),
-                    timestamp: None,
-                    highlight,
-                    subsystem: None,
-                });
+                results.push(SearchResult { category: "skill".to_string(), id: format!("skill_{}", Uuid::new_v4()), title: skill_name, description: safe_truncate(&skill_description, 150), path: path.display().to_string(), timestamp: None, highlight, subsystem: None });
             }
             if results.len() >= limit {
                 break;
@@ -526,18 +480,10 @@ impl SearchEngine {
         let mut results = Vec::new();
         // Primary source: the general sessions directory (legacy flat layout).
         if FileUtils::path_exists(&self.sessions_dir) {
-            for entry in WalkDir::new(&self.sessions_dir)
-                .max_depth(2)
-                .into_iter()
-                .filter_map(|e| e.ok())
-                .filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "json"))
-                .take(limit * 2)
-            {
+            for entry in WalkDir::new(&self.sessions_dir).max_depth(2).into_iter().filter_map(|e| e.ok()).filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "json")).take(limit * 2) {
                 let path = entry.path();
                 let metadata = FileUtils::get_metadata(path).ok();
-                let timestamp = metadata
-                    .and_then(|m| m.modified().ok())
-                    .map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs().to_string());
+                let timestamp = metadata.and_then(|m| m.modified().ok()).map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs().to_string());
                 let content = FileUtils::read_file_to_string(path).unwrap_or_default();
                 let session_name = path.file_stem().unwrap_or_default().to_string_lossy().to_string();
                 if session_name.to_lowercase().contains(&keyword_lower) || content.to_lowercase().contains(&keyword_lower) {
@@ -549,16 +495,7 @@ impl SearchEngine {
                     } else {
                         None
                     };
-                    results.push(SearchResult {
-                        category: "session".to_string(),
-                        id: format!("session_{}", session_name),
-                        title: session_name,
-                        description: format!("session file - {}", path.file_name().unwrap_or_default().to_string_lossy()),
-                        path: path.display().to_string(),
-                        timestamp,
-                        highlight,
-                        subsystem: None,
-                    });
+                    results.push(SearchResult { category: "session".to_string(), id: format!("session_{}", session_name), title: session_name, description: format!("session file - {}", path.file_name().unwrap_or_default().to_string_lossy()), path: path.display().to_string(), timestamp, highlight, subsystem: None });
                 }
                 if results.len() >= limit {
                     break;
@@ -586,17 +523,10 @@ impl SearchEngine {
         if !FileUtils::path_exists(&self.logs_dir) {
             return results;
         }
-        for entry in WalkDir::new(&self.logs_dir)
-            .max_depth(2)
-            .into_iter()
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "log"))
-            .take(limit * 2)
-        {
+        for entry in WalkDir::new(&self.logs_dir).max_depth(2).into_iter().filter_map(|e| e.ok()).filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "log")).take(limit * 2) {
             let path = entry.path();
             let metadata = FileUtils::get_metadata(path).ok();
-            let timestamp =
-                metadata.and_then(|m| m.modified().ok()).map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs().to_string());
+            let timestamp = metadata.and_then(|m| m.modified().ok()).map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs().to_string());
             let content = FileUtils::read_file_to_string(path).unwrap_or_default();
             let log_name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
             if content.to_lowercase().contains(&keyword_lower) {
@@ -604,16 +534,7 @@ impl SearchEngine {
                     let trimmed = line.trim();
                     safe_truncate(trimmed, 100)
                 });
-                results.push(SearchResult {
-                    category: "log".to_string(),
-                    id: format!("log_{}", Uuid::new_v4()),
-                    title: log_name,
-                    description: format!("log file - size: {} bytes", content.len()),
-                    path: path.display().to_string(),
-                    timestamp,
-                    highlight,
-                    subsystem: None,
-                });
+                results.push(SearchResult { category: "log".to_string(), id: format!("log_{}", Uuid::new_v4()), title: log_name, description: format!("log file - size: {} bytes", content.len()), path: path.display().to_string(), timestamp, highlight, subsystem: None });
             }
             if results.len() >= limit {
                 break;
@@ -627,11 +548,7 @@ impl SearchEngine {
             return Vec::new();
         }
         let limit_per_source = limit / 3 + 1;
-        let (skills, sessions, logs) = tokio::join!(
-            self.search_skills(keyword, limit_per_source),
-            self.search_sessions(keyword, limit_per_source),
-            self.search_logs(keyword, limit_per_source)
-        );
+        let (skills, sessions, logs) = tokio::join!(self.search_skills(keyword, limit_per_source), self.search_sessions(keyword, limit_per_source), self.search_logs(keyword, limit_per_source));
         let mut all_results = Vec::new();
         all_results.extend(skills);
         all_results.extend(sessions);
@@ -660,8 +577,7 @@ pub async fn cmd_search_messages(request: SearchMessagesRequest) -> Result<Searc
         let keyword_clone = keyword.to_string();
         let keyword_lower_clone = keyword_lower.clone();
         // Spawn a task for each subsystem
-        let task =
-            tokio::task::spawn_blocking(move || search_messages_in_subsystem(&dir_clone, &name_clone, &keyword_clone, &keyword_lower_clone, limit));
+        let task = tokio::task::spawn_blocking(move || search_messages_in_subsystem(&dir_clone, &name_clone, &keyword_clone, &keyword_lower_clone, limit));
         tasks.push(task);
     }
     // Collect results from all tasks

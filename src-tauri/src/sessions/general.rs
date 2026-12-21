@@ -30,14 +30,7 @@ fn default_page_size() -> usize {
 }
 impl Default for DialogHistoryConfig {
     fn default() -> Self {
-        Self {
-            pinned_sessions: vec![],
-            sort_by: "updated_at".to_string(),
-            sort_order: "desc".to_string(),
-            page_size: 50,
-            expanded_categories: vec![],
-            extra: HashMap::new(),
-        }
+        Self { pinned_sessions: vec![], sort_by: "updated_at".to_string(), sort_order: "desc".to_string(), page_size: 50, expanded_categories: vec![], extra: HashMap::new() }
     }
 }
 fn get_config_path() -> std::path::PathBuf {
@@ -86,14 +79,7 @@ pub fn cmd_load_task_content(session_id: &str) -> Result<Option<String>, String>
     }
 }
 #[tauri::command]
-pub fn cmd_create_dialog_session(
-    session_id: &str,
-    title: &str,
-    description: &str,
-    initial_chat_content: &str,
-    initial_terminal_content: &str,
-    workflow_mode: Option<String>,
-) -> Result<String, String> {
+pub fn cmd_create_dialog_session(session_id: &str, title: &str, description: &str, initial_chat_content: &str, initial_terminal_content: &str, workflow_mode: Option<String>) -> Result<String, String> {
     let dir = get_general_history_dir();
     if !FileUtils::path_exists(&dir) {
         FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create dialog history directory: {}", e))?;

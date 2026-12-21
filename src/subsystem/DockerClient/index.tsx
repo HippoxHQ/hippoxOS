@@ -43,31 +43,9 @@ interface DockerClientPageProps {
 /**
  * Main DockerClient Page Component
  */
-const DockerClientPage: React.FC<DockerClientPageProps> = ({
-  t = (key: string) => key,
-  isFunctionPanelMaximized = false,
-  onCloseSkillsManager,
-  theme = "dark",
-  i18n = "en",
-  mapData,
-  onMapLoad,
-  onMapClick,
-  onMapMoveEnd,
-  onFileClick,
-  language = "en",
-  onDragOverInputChange,
-  executionLogs,
-  onClearLogs,
-  initSessionId = null,
-}) => {
+const DockerClientPage: React.FC<DockerClientPageProps> = ({ t = (key: string) => key, isFunctionPanelMaximized = false, onCloseSkillsManager, theme = "dark", i18n = "en", mapData, onMapLoad, onMapClick, onMapMoveEnd, onFileClick, language = "en", onDragOverInputChange, executionLogs, onClearLogs, initSessionId = null }) => {
   // Session management
-  const {
-    currentSessionId: dockerClientSessionId,
-    handleSendMessage: dockerClientHandleSendMessage,
-    handleSwitchSession: dockerClientHandleSwitchSession,
-    handleNewSession: dockerClientHandleNewSession,
-    shouldShowWelcome: dockerClientShouldShowWelcome,
-  } = useDockerClientSession(language as "zh" | "en", true);
+  const { currentSessionId: dockerClientSessionId, handleSendMessage: dockerClientHandleSendMessage, handleSwitchSession: dockerClientHandleSwitchSession, handleNewSession: dockerClientHandleNewSession, shouldShowWelcome: dockerClientShouldShowWelcome } = useDockerClientSession(language as "zh" | "en", true);
   // Panel state
   const [chatPanelWidth, setChatPanelWidth] = useState<number>(CHAT_PANEL_DEFAULT_WIDTH);
   const [chatPanelCollapsed, setChatPanelCollapsed] = useState<boolean>(false);

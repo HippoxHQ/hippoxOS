@@ -195,12 +195,7 @@ fn docker_socket_candidates() -> Vec<String> {
     }
     #[cfg(target_os = "linux")]
     {
-        return vec![
-            "unix:///var/run/docker.sock".to_string(),
-            "unix:///run/user/{uid}/docker.sock".to_string(),
-            "unix:///run/user/{uid}/podman/podman.sock".to_string(),
-            "unix:///var/run/podman/podman.sock".to_string(),
-        ];
+        return vec!["unix:///var/run/docker.sock".to_string(), "unix:///run/user/{uid}/docker.sock".to_string(), "unix:///run/user/{uid}/podman/podman.sock".to_string(), "unix:///var/run/podman/podman.sock".to_string()];
     }
     #[cfg(target_os = "windows")]
     {
@@ -214,19 +209,12 @@ fn docker_socket_candidates() -> Vec<String> {
 /// Expand `{user}` / `{uid}` placeholders in the socket candidate paths.
 fn expand_socket_candidates(candidates: &[String]) -> Vec<String> {
     let user = std::env::var("USER").or_else(|_| std::env::var("USERNAME")).unwrap_or_default();
-    let uid = run_hidden("id", &["-u"])
-        .ok()
-        .and_then(|o| if o.status.success() { Some(String::from_utf8_lossy(&o.stdout).trim().to_string()) } else { None })
-        .unwrap_or_default();
+    let uid = run_hidden("id", &["-u"]).ok().and_then(|o| if o.status.success() { Some(String::from_utf8_lossy(&o.stdout).trim().to_string()) } else { None }).unwrap_or_default();
     candidates.iter().map(|c| c.replace("{user}", &user).replace("{uid}", &uid)).collect()
 }
 /// Try `docker version --format ...` against the given `DOCKER_HOST`.
 fn probe_docker_version(socket: &str) -> Result<String, String> {
-    let output = hidden_cmd("docker")
-        .env("DOCKER_HOST", socket)
-        .args(["version", "--format", "{{.Server.Version}}"])
-        .output()
-        .map_err(|e| format!("failed to spawn docker: {}", e))?;
+    let output = hidden_cmd("docker").env("DOCKER_HOST", socket).args(["version", "--format", "{{.Server.Version}}"]).output().map_err(|e| format!("failed to spawn docker: {}", e))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         return Err(if !stderr.is_empty() { stderr } else { "docker version failed".to_string() });
@@ -286,33 +274,21 @@ pub async fn cmd_docker_detect_environment() -> Result<DockerEnvironment, String
     };
     let version_json = run_hidden_string_ctx("docker", &["version", "--format", "{{json .}}"], "docker version failed")?;
     let version_json = {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["version", "--format", "{{json .}}"])
-            .output()
-            .map_err(|e| format!("failed to run docker version: {}", e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["version", "--format", "{{json .}}"]).output().map_err(|e| format!("failed to run docker version: {}", e))?;
         if !output.status.success() {
             return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
         }
         String::from_utf8_lossy(&output.stdout).to_string()
     };
     let info_json = {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["info", "--format", "{{json .}}"])
-            .output()
-            .map_err(|e| format!("failed to run docker info: {}", e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["info", "--format", "{{json .}}"]).output().map_err(|e| format!("failed to run docker info: {}", e))?;
         if !output.status.success() {
             return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
         }
         String::from_utf8_lossy(&output.stdout).to_string()
     };
     let system_df_json = {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["system", "df", "--format", "{{json .}}"])
-            .output()
-            .map_err(|e| format!("failed to run docker system df: {}", e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["system", "df", "--format", "{{json .}}"]).output().map_err(|e| format!("failed to run docker system df: {}", e))?;
         if !output.status.success() {
             return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
         }
@@ -342,15 +318,9 @@ pub async fn cmd_docker_detect_environment() -> Result<DockerEnvironment, String
     let server = version.get("Server").cloned().unwrap_or(serde_json::Value::Null);
     let client = version.get("Client").cloned().unwrap_or(serde_json::Value::Null);
     let engine_version = server.get("Version").and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let api_version = server
-        .get("ApiVersion")
-        .and_then(|v| v.as_str())
-        .unwrap_or_else(|| client.get("ApiVersion").and_then(|v| v.as_str()).unwrap_or(""))
-        .to_string();
-    let os =
-        info.get("OperatingSystem").and_then(|v| v.as_str()).unwrap_or_else(|| server.get("Os").and_then(|v| v.as_str()).unwrap_or("")).to_string();
-    let arch =
-        info.get("Architecture").and_then(|v| v.as_str()).unwrap_or_else(|| server.get("Arch").and_then(|v| v.as_str()).unwrap_or("")).to_string();
+    let api_version = server.get("ApiVersion").and_then(|v| v.as_str()).unwrap_or_else(|| client.get("ApiVersion").and_then(|v| v.as_str()).unwrap_or("")).to_string();
+    let os = info.get("OperatingSystem").and_then(|v| v.as_str()).unwrap_or_else(|| server.get("Os").and_then(|v| v.as_str()).unwrap_or("")).to_string();
+    let arch = info.get("Architecture").and_then(|v| v.as_str()).unwrap_or_else(|| server.get("Arch").and_then(|v| v.as_str()).unwrap_or("")).to_string();
     let kernel_version = info.get("KernelVersion").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let storage_driver = info.get("Driver").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let logging_driver = info.get("LoggingDriver").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -358,13 +328,7 @@ pub async fn cmd_docker_detect_environment() -> Result<DockerEnvironment, String
     let docker_root_dir = info.get("DockerRootDir").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let ncpu = info.get("NCPU").and_then(|v| v.as_i64()).unwrap_or(0);
     let mem_total = info.get("MemTotal").and_then(|v| v.as_i64()).unwrap_or(0);
-    let buildkit_enabled = info
-        .get("ClientInfo")
-        .and_then(|v| v.get("Plugins"))
-        .and_then(|v| v.as_array())
-        .map(|plugins| plugins.iter().any(|p| p.get("Name").and_then(|n| n.as_str()) == Some("buildx")))
-        .unwrap_or(false)
-        || server.get("Buildkit").is_some();
+    let buildkit_enabled = info.get("ClientInfo").and_then(|v| v.get("Plugins")).and_then(|v| v.as_array()).map(|plugins| plugins.iter().any(|p| p.get("Name").and_then(|n| n.as_str()) == Some("buildx"))).unwrap_or(false) || server.get("Buildkit").is_some();
     let compose_enabled = run_hidden("docker", &["compose", "version"]).ok().map(|o| o.status.success()).unwrap_or(false);
     // Optional extended fields.
     let go_version = server.get("GoVersion").and_then(|v| v.as_str()).map(String::from);
@@ -372,54 +336,13 @@ pub async fn cmd_docker_detect_environment() -> Result<DockerEnvironment, String
     let build_time = server.get("BuildTime").and_then(|v| v.as_str()).map(String::from);
     let default_runtime = info.get("DefaultRuntime").and_then(|v| v.as_str()).map(String::from);
     let runtimes = info.get("Runtimes").and_then(|v| v.as_object()).map(|m| m.keys().cloned().collect::<Vec<_>>()).unwrap_or_default();
-    let security_options = info
-        .get("SecurityOptions")
-        .and_then(|v| v.as_array())
-        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>())
-        .unwrap_or_default();
-    let counts = DockerCounts {
-        containers: info.get("Containers").and_then(|v| v.as_i64()).unwrap_or(0),
-        running: info.get("ContainersRunning").and_then(|v| v.as_i64()).unwrap_or(0),
-        paused: info.get("ContainersPaused").and_then(|v| v.as_i64()).unwrap_or(0),
-        stopped: info.get("ContainersStopped").and_then(|v| v.as_i64()).unwrap_or(0),
-        images: info.get("Images").and_then(|v| v.as_i64()).unwrap_or(0),
-        volumes: count_docker_volumes(&socket).unwrap_or(0),
-    };
+    let security_options = info.get("SecurityOptions").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default();
+    let counts = DockerCounts { containers: info.get("Containers").and_then(|v| v.as_i64()).unwrap_or(0), running: info.get("ContainersRunning").and_then(|v| v.as_i64()).unwrap_or(0), paused: info.get("ContainersPaused").and_then(|v| v.as_i64()).unwrap_or(0), stopped: info.get("ContainersStopped").and_then(|v| v.as_i64()).unwrap_or(0), images: info.get("Images").and_then(|v| v.as_i64()).unwrap_or(0), volumes: count_docker_volumes(&socket).unwrap_or(0) };
     let engine_type = "Docker Engine".to_string();
-    Ok(DockerEnvironment {
-        available: true,
-        engine_type,
-        engine_version,
-        api_version,
-        os,
-        arch,
-        kernel_version,
-        storage_driver,
-        logging_driver,
-        cgroup_version,
-        docker_root_dir,
-        socket_path: socket,
-        buildkit_enabled,
-        compose_enabled,
-        ncpu,
-        mem_total,
-        mem_used: 0,
-        disk_usage,
-        counts,
-        go_version,
-        git_commit,
-        build_time,
-        default_runtime,
-        runtimes,
-        security_options,
-    })
+    Ok(DockerEnvironment { available: true, engine_type, engine_version, api_version, os, arch, kernel_version, storage_driver, logging_driver, cgroup_version, docker_root_dir, socket_path: socket, buildkit_enabled, compose_enabled, ncpu, mem_total, mem_used: 0, disk_usage, counts, go_version, git_commit, build_time, default_runtime, runtimes, security_options })
 }
 fn count_docker_volumes(socket: &str) -> Result<i64, String> {
-    let output = hidden_cmd("docker")
-        .env("DOCKER_HOST", socket)
-        .args(["volume", "ls", "-q"])
-        .output()
-        .map_err(|e| format!("failed to run docker volume ls: {}", e))?;
+    let output = hidden_cmd("docker").env("DOCKER_HOST", socket).args(["volume", "ls", "-q"]).output().map_err(|e| format!("failed to run docker volume ls: {}", e))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
@@ -494,29 +417,14 @@ pub async fn cmd_docker_list_containers(socket: String, all: Option<bool>) -> Re
         } else {
             Some("#ef4444".to_string())
         };
-        rows.push(DockerContainer {
-            id: short_id.clone(),
-            name: names,
-            container_id: short_id,
-            image,
-            port: ports,
-            cpu: String::new(),
-            last_started: if status.is_empty() { created } else { status.clone() },
-            state,
-            status,
-            status_color,
-        });
+        rows.push(DockerContainer { id: short_id.clone(), name: names, container_id: short_id, image, port: ports, cpu: String::new(), last_started: if status.is_empty() { created } else { status.clone() }, state, status, status_color });
     }
     Ok(rows)
 }
 /// List all images.
 #[command]
 pub async fn cmd_docker_list_images(socket: String) -> Result<Vec<DockerImage>, String> {
-    let output = hidden_cmd("docker")
-        .env("DOCKER_HOST", &socket)
-        .args(["images", "--format", "{{json .}}"])
-        .output()
-        .map_err(|e| format!("failed to run docker images: {}", e))?;
+    let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["images", "--format", "{{json .}}"]).output().map_err(|e| format!("failed to run docker images: {}", e))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
@@ -537,27 +445,14 @@ pub async fn cmd_docker_list_images(socket: String) -> Result<Vec<DockerImage>, 
         let size = v.get("Size").and_then(|x| x.as_str()).unwrap_or("").to_string();
         let created = v.get("CreatedAt").and_then(|x| x.as_str()).unwrap_or("").to_string();
         let name = if tag.is_empty() || tag == "<none>" { repo.clone() } else { format!("{}:{}", repo, tag) };
-        rows.push(DockerImage {
-            id: id.clone(),
-            name,
-            container_id: id,
-            image: repo,
-            port: "-".to_string(),
-            cpu: size,
-            last_started: created,
-            status_color: Some("#58a6ff".to_string()),
-        });
+        rows.push(DockerImage { id: id.clone(), name, container_id: id, image: repo, port: "-".to_string(), cpu: size, last_started: created, status_color: Some("#58a6ff".to_string()) });
     }
     Ok(rows)
 }
 /// List all volumes.
 #[command]
 pub async fn cmd_docker_list_volumes(socket: String) -> Result<Vec<DockerVolume>, String> {
-    let output = hidden_cmd("docker")
-        .env("DOCKER_HOST", &socket)
-        .args(["volume", "ls", "--format", "{{json .}}"])
-        .output()
-        .map_err(|e| format!("failed to run docker volume ls: {}", e))?;
+    let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["volume", "ls", "--format", "{{json .}}"]).output().map_err(|e| format!("failed to run docker volume ls: {}", e))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
@@ -574,16 +469,7 @@ pub async fn cmd_docker_list_volumes(socket: String) -> Result<Vec<DockerVolume>
         };
         let name = v.get("Name").and_then(|x| x.as_str()).unwrap_or("").to_string();
         let driver = v.get("Driver").and_then(|x| x.as_str()).unwrap_or("").to_string();
-        rows.push(DockerVolume {
-            id: name.clone(),
-            name,
-            container_id: driver,
-            image: "-".to_string(),
-            port: "-".to_string(),
-            cpu: "-".to_string(),
-            last_started: "-".to_string(),
-            status_color: Some("#58a6ff".to_string()),
-        });
+        rows.push(DockerVolume { id: name.clone(), name, container_id: driver, image: "-".to_string(), port: "-".to_string(), cpu: "-".to_string(), last_started: "-".to_string(), status_color: Some("#58a6ff".to_string()) });
     }
     Ok(rows)
 }
@@ -591,11 +477,7 @@ pub async fn cmd_docker_list_volumes(socket: String) -> Result<Vec<DockerVolume>
 #[command]
 pub async fn cmd_docker_start_containers(socket: String, ids: Vec<String>) -> Result<(), String> {
     for id in ids {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["start", &id])
-            .output()
-            .map_err(|e| format!("failed to start container {}: {}", id, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["start", &id]).output().map_err(|e| format!("failed to start container {}: {}", id, e))?;
         if !output.status.success() {
             return Err(format!("failed to start container {}: {}", id, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -606,11 +488,7 @@ pub async fn cmd_docker_start_containers(socket: String, ids: Vec<String>) -> Re
 #[command]
 pub async fn cmd_docker_stop_containers(socket: String, ids: Vec<String>) -> Result<(), String> {
     for id in ids {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["stop", &id])
-            .output()
-            .map_err(|e| format!("failed to stop container {}: {}", id, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["stop", &id]).output().map_err(|e| format!("failed to stop container {}: {}", id, e))?;
         if !output.status.success() {
             return Err(format!("failed to stop container {}: {}", id, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -621,11 +499,7 @@ pub async fn cmd_docker_stop_containers(socket: String, ids: Vec<String>) -> Res
 #[command]
 pub async fn cmd_docker_pause_containers(socket: String, ids: Vec<String>) -> Result<(), String> {
     for id in ids {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["pause", &id])
-            .output()
-            .map_err(|e| format!("failed to pause container {}: {}", id, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["pause", &id]).output().map_err(|e| format!("failed to pause container {}: {}", id, e))?;
         if !output.status.success() {
             return Err(format!("failed to pause container {}: {}", id, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -636,11 +510,7 @@ pub async fn cmd_docker_pause_containers(socket: String, ids: Vec<String>) -> Re
 #[command]
 pub async fn cmd_docker_restart_containers(socket: String, ids: Vec<String>) -> Result<(), String> {
     for id in ids {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["restart", &id])
-            .output()
-            .map_err(|e| format!("failed to restart container {}: {}", id, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["restart", &id]).output().map_err(|e| format!("failed to restart container {}: {}", id, e))?;
         if !output.status.success() {
             return Err(format!("failed to restart container {}: {}", id, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -656,8 +526,7 @@ pub async fn cmd_docker_remove_containers(socket: String, ids: Vec<String>, forc
             args.push("-f");
         }
         args.push(&id);
-        let output =
-            hidden_cmd("docker").env("DOCKER_HOST", &socket).args(&args).output().map_err(|e| format!("failed to remove container {}: {}", id, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(&args).output().map_err(|e| format!("failed to remove container {}: {}", id, e))?;
         if !output.status.success() {
             return Err(format!("failed to remove container {}: {}", id, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -673,8 +542,7 @@ pub async fn cmd_docker_remove_images(socket: String, ids: Vec<String>, force: O
             args.push("-f");
         }
         args.push(&id);
-        let output =
-            hidden_cmd("docker").env("DOCKER_HOST", &socket).args(&args).output().map_err(|e| format!("failed to remove image {}: {}", id, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(&args).output().map_err(|e| format!("failed to remove image {}: {}", id, e))?;
         if !output.status.success() {
             return Err(format!("failed to remove image {}: {}", id, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -685,11 +553,7 @@ pub async fn cmd_docker_remove_images(socket: String, ids: Vec<String>, force: O
 #[command]
 pub async fn cmd_docker_pull_images(socket: String, names: Vec<String>) -> Result<(), String> {
     for name in names {
-        let output = hidden_cmd("docker")
-            .env("DOCKER_HOST", &socket)
-            .args(["pull", &name])
-            .output()
-            .map_err(|e| format!("failed to pull image {}: {}", name, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["pull", &name]).output().map_err(|e| format!("failed to pull image {}: {}", name, e))?;
         if !output.status.success() {
             return Err(format!("failed to pull image {}: {}", name, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -705,8 +569,7 @@ pub async fn cmd_docker_remove_volumes(socket: String, ids: Vec<String>, force: 
             args.push("-f");
         }
         args.push(&id);
-        let output =
-            hidden_cmd("docker").env("DOCKER_HOST", &socket).args(&args).output().map_err(|e| format!("failed to remove volume {}: {}", id, e))?;
+        let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(&args).output().map_err(|e| format!("failed to remove volume {}: {}", id, e))?;
         if !output.status.success() {
             return Err(format!("failed to remove volume {}: {}", id, String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -716,11 +579,7 @@ pub async fn cmd_docker_remove_volumes(socket: String, ids: Vec<String>, force: 
 /// Inspect a single container and return the raw `docker inspect` JSON.
 #[command]
 pub async fn cmd_docker_inspect_container(socket: String, id: String) -> Result<serde_json::Value, String> {
-    let output = hidden_cmd("docker")
-        .env("DOCKER_HOST", &socket)
-        .args(["inspect", &id])
-        .output()
-        .map_err(|e| format!("failed to run docker inspect: {}", e))?;
+    let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["inspect", &id]).output().map_err(|e| format!("failed to run docker inspect: {}", e))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
@@ -764,11 +623,7 @@ pub async fn cmd_docker_container_logs(socket: String, id: String, tail: Option<
 /// Fetch live resource usage for a single container via `docker stats --no-stream`.
 #[command]
 pub async fn cmd_docker_container_stats(socket: String, id: String) -> Result<(String, i64, i64), String> {
-    let output = hidden_cmd("docker")
-        .env("DOCKER_HOST", &socket)
-        .args(["stats", "--no-stream", "--format", "{{json .}}", &id])
-        .output()
-        .map_err(|e| format!("failed to run docker stats: {}", e))?;
+    let output = hidden_cmd("docker").env("DOCKER_HOST", &socket).args(["stats", "--no-stream", "--format", "{{json .}}", &id]).output().map_err(|e| format!("failed to run docker stats: {}", e))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
@@ -788,14 +643,7 @@ fn parse_mem_usage(s: &str) -> i64 {
 }
 /// Start a detached container from an image, mirroring Docker Desktop's "Run a new container" form.
 #[command]
-pub async fn cmd_docker_run_image(
-    socket: String,
-    image: String,
-    container_name: Option<String>,
-    ports: Option<Vec<DockerPortMapping>>,
-    volumes: Option<Vec<DockerVolumeMapping>>,
-    env: Option<Vec<DockerEnvVar>>,
-) -> Result<String, String> {
+pub async fn cmd_docker_run_image(socket: String, image: String, container_name: Option<String>, ports: Option<Vec<DockerPortMapping>>, volumes: Option<Vec<DockerVolumeMapping>>, env: Option<Vec<DockerEnvVar>>) -> Result<String, String> {
     let mut owned: Vec<String> = vec!["run".to_string(), "-d".to_string()];
     if let Some(name) = container_name.as_ref() {
         let trimmed = name.trim();
@@ -894,29 +742,12 @@ pub async fn cmd_docker_exec_commands(socket: String, commands: Vec<String>) -> 
         }
         // Reject anything that is not a plain docker invocation.
         if !cmd.starts_with("docker") {
-            results.push(DockerCommandExecResult {
-                command: cmd,
-                stdout: String::new(),
-                stderr: "blocked: only docker commands are allowed".to_string(),
-                code: -1,
-            });
+            results.push(DockerCommandExecResult { command: cmd, stdout: String::new(), stderr: "blocked: only docker commands are allowed".to_string(), code: -1 });
             continue;
         }
         // Reject shell metacharacters to avoid command injection through the LLM.
-        if cmd.contains(';')
-            || cmd.contains('|')
-            || cmd.contains('&')
-            || cmd.contains('`')
-            || cmd.contains("$(")
-            || cmd.contains('>')
-            || cmd.contains('<')
-        {
-            results.push(DockerCommandExecResult {
-                command: cmd,
-                stdout: String::new(),
-                stderr: "blocked: shell metacharacters are not allowed".to_string(),
-                code: -1,
-            });
+        if cmd.contains(';') || cmd.contains('|') || cmd.contains('&') || cmd.contains('`') || cmd.contains("$(") || cmd.contains('>') || cmd.contains('<') {
+            results.push(DockerCommandExecResult { command: cmd, stdout: String::new(), stderr: "blocked: shell metacharacters are not allowed".to_string(), code: -1 });
             continue;
         }
         // Quote-aware split so values with spaces survive.

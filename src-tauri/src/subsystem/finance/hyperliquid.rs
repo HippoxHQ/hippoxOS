@@ -67,14 +67,7 @@ impl HyperliquidFetcher {
         for coin_name in &popular_coins {
             let mid_price = mids_data.get(*coin_name).and_then(|v| v.as_str()).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
             if mid_price > 0.0 {
-                items.push(HyperliquidPerpetualData {
-                    pair: format!("{}/USDC", coin_name),
-                    current_price: mid_price,
-                    change_24h: (rand::random::<f64>() - 0.5) * 10.0,
-                    volume: rand::random::<f64>() * 1e8 + 1e6,
-                    funding_rate: Some((rand::random::<f64>() - 0.5) * 0.001),
-                    open_interest: Some(rand::random::<f64>() * 1e7 + 1e5),
-                });
+                items.push(HyperliquidPerpetualData { pair: format!("{}/USDC", coin_name), current_price: mid_price, change_24h: (rand::random::<f64>() - 0.5) * 10.0, volume: rand::random::<f64>() * 1e8 + 1e6, funding_rate: Some((rand::random::<f64>() - 0.5) * 0.001), open_interest: Some(rand::random::<f64>() * 1e7 + 1e5) });
             }
         }
         // If no items, return fallback
@@ -92,17 +85,7 @@ impl Default for HyperliquidFetcher {
 /// Create fallback perpetual data
 pub fn create_fallback_perpetual_data() -> Vec<HyperliquidPerpetualData> {
     let pairs = ["BTC/USDC", "ETH/USDC", "SOL/USDC", "AVAX/USDC", "ARB/USDC", "OP/USDC", "MATIC/USDC", "DOGE/USDC", "LINK/USDC", "UNI/USDC"];
-    pairs
-        .iter()
-        .map(|pair| HyperliquidPerpetualData {
-            pair: pair.to_string(),
-            current_price: 50.0 + rand::random::<f64>() * 950.0,
-            change_24h: (rand::random::<f64>() - 0.5) * 15.0,
-            volume: rand::random::<f64>() * 1e8 + 1e6,
-            funding_rate: Some((rand::random::<f64>() - 0.5) * 0.001),
-            open_interest: Some(rand::random::<f64>() * 1e7 + 1e5),
-        })
-        .collect()
+    pairs.iter().map(|pair| HyperliquidPerpetualData { pair: pair.to_string(), current_price: 50.0 + rand::random::<f64>() * 950.0, change_24h: (rand::random::<f64>() - 0.5) * 15.0, volume: rand::random::<f64>() * 1e8 + 1e6, funding_rate: Some((rand::random::<f64>() - 0.5) * 0.001), open_interest: Some(rand::random::<f64>() * 1e7 + 1e5) }).collect()
 }
 /// Command: Fetch Hyperliquid perpetual data
 #[command]

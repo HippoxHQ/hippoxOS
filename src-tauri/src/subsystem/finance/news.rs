@@ -264,16 +264,10 @@ pub async fn cmd_fetch_news_by_category(category: String, count: Option<usize>) 
     let count = count.unwrap_or(20);
     let count = if count > 50 { 50 } else { count };
     let all_news = fetcher.fetch_news(count * 2).await;
-    let filtered: Vec<NewsItem> =
-        all_news.into_iter().filter(|item| item.category.as_ref().map(|c| c == &category).unwrap_or(false)).take(count).collect();
+    let filtered: Vec<NewsItem> = all_news.into_iter().filter(|item| item.category.as_ref().map(|c| c == &category).unwrap_or(false)).take(count).collect();
     if filtered.is_empty() {
         Ok(NewsResponse { success: false, message: format!("No news found for category: {}", category), total: 0, data: Vec::new() })
     } else {
-        Ok(NewsResponse {
-            success: true,
-            message: format!("Fetched {} news items for category: {}", filtered.len(), category),
-            total: filtered.len(),
-            data: filtered,
-        })
+        Ok(NewsResponse { success: true, message: format!("Fetched {} news items for category: {}", filtered.len(), category), total: filtered.len(), data: filtered })
     }
 }

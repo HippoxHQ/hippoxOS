@@ -39,8 +39,7 @@ pub fn append_section(session_id: &str, task_id: &str, file_id: &str, level: u8,
 pub fn append_preamble_command(session_id: &str, task_id: &str, file_id: &str, name: &str, args: Vec<&str>) -> Result<(), String> {
     debug!("append_preamble_command - START: session_id={}, task_id={}, file_id={}, name={}", session_id, task_id, file_id, name);
     let mut doc = get_tex_data(session_id, task_id, file_id)?;
-    let command =
-        FCommand { name: name.to_string(), args: args.into_iter().map(|s| s.to_string()).collect(), opt_args: Vec::new(), starred: false, raw: None };
+    let command = FCommand { name: name.to_string(), args: args.into_iter().map(|s| s.to_string()).collect(), opt_args: Vec::new(), starred: false, raw: None };
     doc.preamble.push(command);
     save_tex_data(session_id, task_id, file_id, doc)
 }
@@ -56,26 +55,13 @@ pub fn append_math(session_id: &str, task_id: &str, file_id: &str, source: &str,
 pub fn set_document_class(session_id: &str, task_id: &str, file_id: &str, class_name: &str, options: Vec<&str>) -> Result<(), String> {
     debug!("set_document_class - START: session_id={}, task_id={}, file_id={}, class_name={}", session_id, task_id, file_id, class_name);
     let mut doc = get_tex_data(session_id, task_id, file_id)?;
-    doc.document_class = Some(FCommand {
-        name: class_name.to_string(),
-        args: Vec::new(),
-        opt_args: options.into_iter().map(|s| s.to_string()).collect(),
-        starred: false,
-        raw: None,
-    });
+    doc.document_class = Some(FCommand { name: class_name.to_string(), args: Vec::new(), opt_args: options.into_iter().map(|s| s.to_string()).collect(), starred: false, raw: None });
     save_tex_data(session_id, task_id, file_id, doc)
 }
 /// Replace the body environment content.
 pub fn set_body_content(session_id: &str, task_id: &str, file_id: &str, content: &str) -> Result<(), String> {
     debug!("set_body_content - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
     let mut doc = get_tex_data(session_id, task_id, file_id)?;
-    doc.body = Some(FEnvironment {
-        name: "document".to_string(),
-        args: Vec::new(),
-        opt_args: Vec::new(),
-        content: content.to_string(),
-        children: Vec::new(),
-        raw: None,
-    });
+    doc.body = Some(FEnvironment { name: "document".to_string(), args: Vec::new(), opt_args: Vec::new(), content: content.to_string(), children: Vec::new(), raw: None });
     save_tex_data(session_id, task_id, file_id, doc)
 }

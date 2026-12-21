@@ -5,7 +5,6 @@ import { UploadFile, TaskStatusEnum } from "../../../core/types";
 import { ExecutionLog } from "../../../types/types";
 import TerminalArea from "./TerminalArea";
 import { ChevronsRight, ChevronsLeft } from "lucide-react";
-
 interface TerminalPanelProps {
   logs: ExecutionLog[];
   onClearLogs: () => void;
@@ -18,16 +17,13 @@ interface TerminalPanelProps {
   togglePanel?: () => void;
   collapseIcon?: string;
 }
-
 const TerminalPanel: React.FC<TerminalPanelProps> = ({ logs, onClearLogs, t, currentSessionId, onFileClick, navigationContent, isLeftPanel = false, isCollapsed = false, togglePanel, collapseIcon: collapseIconProp }) => {
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [i18n, setI18n] = useState<"en" | "zh-cn">("zh-cn");
   const [activeNavIndex, setActiveNavIndex] = useState<number>(-1);
   const [taskList, setTaskList] = useState<any[]>([]);
   const terminalAreaRef = useRef<HTMLDivElement>(null);
-
   const collapseIcon = collapseIconProp || (isLeftPanel ? isCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} /> : isCollapsed ? <ChevronsLeft size={16} /> : <ChevronsRight size={16} />);
-
   useEffect(() => {
     const loadTheme = async () => {
       try {
@@ -78,7 +74,6 @@ const TerminalPanel: React.FC<TerminalPanelProps> = ({ logs, onClearLogs, t, cur
       unsubscribe();
     };
   }, []);
-
   const buildNavigationContent = (): React.ReactNode => {
     if (taskList.length === 0) {
       return (
@@ -200,9 +195,7 @@ const TerminalPanel: React.FC<TerminalPanelProps> = ({ logs, onClearLogs, t, cur
       </div>
     );
   };
-
   const navigation = buildNavigationContent();
-
   return (
     <div
       className="terminal-panel"
@@ -231,5 +224,4 @@ const TerminalPanel: React.FC<TerminalPanelProps> = ({ logs, onClearLogs, t, cur
     </div>
   );
 };
-
 export default TerminalPanel;

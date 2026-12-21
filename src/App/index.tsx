@@ -185,25 +185,7 @@ function App() {
       return;
     }
     // Added "blockchain" and new subsystem pages to the content panel whitelist
-    if (
-      view === "skillsManager" ||
-      view === "scheduledTasks" ||
-      view === "userProfile" ||
-      view === "codeEditorChat" ||
-      view === "chartChat" ||
-      view === "mapChat" ||
-      view === "videoEditor" ||
-      view === "audioEditor" ||
-      view === "sandbox3d" ||
-      view === "blockchain" ||
-      view === "imageEditor" ||
-      view === "pixelEditor" ||
-      view === "databaseClient" ||
-      view === "dockerClient" ||
-      view === "apiClient" ||
-      view === "infiniteCanvas" ||
-      view === "office"
-    ) {
+    if (view === "skillsManager" || view === "scheduledTasks" || view === "userProfile" || view === "codeEditorChat" || view === "chartChat" || view === "mapChat" || view === "videoEditor" || view === "audioEditor" || view === "sandbox3d" || view === "blockchain" || view === "imageEditor" || view === "pixelEditor" || view === "databaseClient" || view === "dockerClient" || view === "apiClient" || view === "infiniteCanvas" || view === "office") {
       switchContentArea(view);
       return;
     }
@@ -260,50 +242,6 @@ function App() {
       </div>
     );
   }
-  return (
-    <AppContent
-      theme={theme}
-      onToggleTheme={handleToggleTheme}
-      language={language}
-      onToggleLanguage={handleToggleLanguage}
-      t={t}
-      currentSessionId={currentSessionId}
-      isLoading={isLoading}
-      onNewSession={handleNewSessionWithClose}
-      onSwitchSession={handleSwitchSession}
-      onSendMessage={handleSendMessage}
-      onResetSession={resetSession}
-      shouldShowWelcome={shouldShowWelcome}
-      sidebarCollapsed={sidebarCollapsed}
-      onToggleSidebar={toggleSidebar}
-      menuPanelView={menuPanelView}
-      settingsSubView={settingsSubView}
-      engineSubView={engineSubView}
-      menuPanelWidth={menuPanelWidth}
-      setMenuPanelWidth={setMenuPanelWidth}
-      currentContentPanel={currentContentPanel}
-      onMenuClick={handleSidebarClick}
-      onCloseMenuPanel={closeMenuPanel}
-      onCloseContentPanel={closeContentPanel}
-      onSaveConfig={handleSaveConfig}
-      initialEngineConfig={initialEngineConfig}
-      isFilePreviewOpen={isFilePreviewOpen}
-      previewFile={previewFile}
-      onFilePreview={handleFilePreview}
-      onCloseFilePreview={handleCloseFilePreview}
-      executionLogs={executionLogs}
-      onClearLogs={clearLogs}
-      isGlobalDragging={isGlobalDragging}
-      isDraggingOverInput={isDraggingOverInput}
-      setIsDraggingOverInput={setIsDraggingOverInput}
-      showDragCursor={showDragCursor}
-      layoutSwapMode={layoutSwapMode}
-      onLayoutSwapModeChange={handleLayoutSwapModeChange}
-      functionPanelPosition={functionPanelPosition}
-      onFunctionPanelPositionChange={handleFunctionPanelPositionChange}
-      onSendSkillMessage={onSendSkillMessage}
-      functionPanel={functionPanel}
-    />
-  );
+  return <AppContent theme={theme} onToggleTheme={handleToggleTheme} language={language} onToggleLanguage={handleToggleLanguage} t={t} currentSessionId={currentSessionId} isLoading={isLoading} onNewSession={handleNewSessionWithClose} onSwitchSession={handleSwitchSession} onSendMessage={handleSendMessage} onResetSession={resetSession} shouldShowWelcome={shouldShowWelcome} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} menuPanelView={menuPanelView} settingsSubView={settingsSubView} engineSubView={engineSubView} menuPanelWidth={menuPanelWidth} setMenuPanelWidth={setMenuPanelWidth} currentContentPanel={currentContentPanel} onMenuClick={handleSidebarClick} onCloseMenuPanel={closeMenuPanel} onCloseContentPanel={closeContentPanel} onSaveConfig={handleSaveConfig} initialEngineConfig={initialEngineConfig} isFilePreviewOpen={isFilePreviewOpen} previewFile={previewFile} onFilePreview={handleFilePreview} onCloseFilePreview={handleCloseFilePreview} executionLogs={executionLogs} onClearLogs={clearLogs} isGlobalDragging={isGlobalDragging} isDraggingOverInput={isDraggingOverInput} setIsDraggingOverInput={setIsDraggingOverInput} showDragCursor={showDragCursor} layoutSwapMode={layoutSwapMode} onLayoutSwapModeChange={handleLayoutSwapModeChange} functionPanelPosition={functionPanelPosition} onFunctionPanelPositionChange={handleFunctionPanelPositionChange} onSendSkillMessage={onSendSkillMessage} functionPanel={functionPanel} />;
 }
 export default App;

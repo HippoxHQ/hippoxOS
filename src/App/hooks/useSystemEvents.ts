@@ -3,48 +3,32 @@ import { listen } from "@tauri-apps/api/event";
 import { SystemEvent } from "../../types/types";
 import { filesCommands } from "../../command/files";
 import { getDataPaths } from "../../command/paths";
-export function useSystemEvents(
-  onNewSession: () => void,
-  onOpenSkillsMarket: () => void,
-  onOpenHistory: () => void,
-  onOpenFavorites: () => void,
-  onOpenScheduledTasks: () => void,
-  onOpenSettings: (subView?: string) => void,
-) {
+export function useSystemEvents(onNewSession: () => void, onOpenSkillsMarket: () => void, onOpenHistory: () => void, onOpenFavorites: () => void, onOpenScheduledTasks: () => void, onOpenSettings: (subView?: string) => void) {
   useEffect(() => {
     const unlistenNewSession = listen(SystemEvent.NewSession, () => {
       onNewSession();
     });
-    const unlistenOpenSkillsMarket = listen(
-      SystemEvent.OpenSkillsMarket,
-      () => {
-        onOpenSkillsMarket();
-      },
-    );
+    const unlistenOpenSkillsMarket = listen(SystemEvent.OpenSkillsMarket, () => {
+      onOpenSkillsMarket();
+    });
     const unlistenOpenHistory = listen(SystemEvent.OpenHistory, () => {
       onOpenHistory();
     });
     const unlistenOpenFavorites = listen(SystemEvent.OpenFavorites, () => {
       onOpenFavorites();
     });
-    const unlistenOpenScheduledTasks = listen(
-      SystemEvent.OpenScheduledTasks,
-      () => {
-        onOpenScheduledTasks();
-      },
-    );
+    const unlistenOpenScheduledTasks = listen(SystemEvent.OpenScheduledTasks, () => {
+      onOpenScheduledTasks();
+    });
     const unlistenOpenSettings = listen(SystemEvent.OpenSettings, () => {
       onOpenSettings("llmModel");
     });
     const unlistenOpenLlmConfig = listen(SystemEvent.OpenLlmConfig, () => {
       onOpenSettings("llmModel");
     });
-    const unlistenCheckUpdates = listen(SystemEvent.CheckUpdates, () => { });
-    const unlistenShowAbout = listen(SystemEvent.ShowAbout, () => { });
-    const unlistenShowNotification = listen(
-      SystemEvent.ShowNotification,
-      () => { },
-    );
+    const unlistenCheckUpdates = listen(SystemEvent.CheckUpdates, () => {});
+    const unlistenShowAbout = listen(SystemEvent.ShowAbout, () => {});
+    const unlistenShowNotification = listen(SystemEvent.ShowNotification, () => {});
     return () => {
       unlistenNewSession.then((fn) => fn());
       unlistenOpenSkillsMarket.then((fn) => fn());
@@ -67,25 +51,16 @@ export function useDirectoryEvents() {
     });
     const unlistenOpenHistoryDir = listen("open-history-dir", async () => {
       const paths = await getDataPaths();
-      if (paths.general_history_dir)
-        await filesCommands.openPath(paths.general_history_dir);
+      if (paths.general_history_dir) await filesCommands.openPath(paths.general_history_dir);
     });
-    const unlistenOpenSkillsMarketDir = listen(
-      "open-skills-market-dir",
-      async () => {
-        const paths = await getDataPaths();
-        if (paths.skills_market_dir)
-          await filesCommands.openPath(paths.skills_market_dir);
-      },
-    );
-    const unlistenOpenScheduledTasksDir = listen(
-      "open-scheduled-tasks-dir",
-      async () => {
-        const paths = await getDataPaths();
-        if (paths.scheduled_tasks_dir)
-          await filesCommands.openPath(paths.scheduled_tasks_dir);
-      },
-    );
+    const unlistenOpenSkillsMarketDir = listen("open-skills-market-dir", async () => {
+      const paths = await getDataPaths();
+      if (paths.skills_market_dir) await filesCommands.openPath(paths.skills_market_dir);
+    });
+    const unlistenOpenScheduledTasksDir = listen("open-scheduled-tasks-dir", async () => {
+      const paths = await getDataPaths();
+      if (paths.scheduled_tasks_dir) await filesCommands.openPath(paths.scheduled_tasks_dir);
+    });
     const unlistenOpenSettingsDir = listen("open-settings-dir", async () => {
       const paths = await getDataPaths();
       if (paths.settings_dir) await filesCommands.openPath(paths.settings_dir);

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 let decodePending: ((value: unknown) => void) | null = null;
+// Single shared decode worker. Created lazily on first binary command.
 let decodeWorker: Worker | null = null;
 function getDecodeWorker(): Worker {
     if (!decodeWorker) {
@@ -27,9 +28,11 @@ function toTransferableArrayBuffer(raw: unknown): ArrayBuffer {
         return raw;
     }
     if (raw instanceof Uint8Array) {
+        // Copy the view range into a fresh buffer.
         return raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
     }
     if (Array.isArray(raw)) {
+        // number[] payload.
         return new Uint8Array(raw as number[]).buffer;
     }
     if (raw && typeof raw === "object" && "buffer" in raw) {
@@ -50,10 +53,12 @@ export async function invokeBinary<T>(cmd: string, args: Record<string, unknown>
     const t0 = performance.now();
     const raw = await invoke<unknown>(cmd, args);
     const t1 = performance.now();
+    // Normalize to a standalone ArrayBuffer that can be transferred.
     const buffer = toTransferableArrayBuffer(raw);
     const t2 = performance.now();
     const decoded = await new Promise<T>((resolve) => {
         decodePending = (value) => resolve(value as T);
+        // Transfer ownership of the buffer to the worker (zero-copy).
         getDecodeWorker().postMessage(buffer, [buffer]);
     });
     const t3 = performance.now();

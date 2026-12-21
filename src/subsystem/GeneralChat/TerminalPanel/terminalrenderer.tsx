@@ -799,22 +799,6 @@ export function renderTerminalResponse(terminalResponse: TerminalResponse | null
 export function isTerminalResponseEmpty(terminalResponse: TerminalResponse | null): boolean {
   if (terminalResponse === null) return true;
   const tr = terminalResponse;
-  const hasContent =
-    (tr.m && tr.m.trim()) ||
-    (tr.links && tr.links.length > 0) ||
-    (tr.local && tr.local.length > 0) ||
-    (tr.commands && tr.commands.length > 0) ||
-    (tr.codeBlocks && tr.codeBlocks.length > 0) ||
-    (tr.tables && tr.tables.length > 0) ||
-    (tr.metrics && tr.metrics.length > 0) ||
-    (tr.warnings && tr.warnings.length > 0) ||
-    (tr.mindmap !== undefined && tr.mindmap !== null) ||
-    (tr.chart !== undefined && tr.chart !== null) ||
-    (tr.timeline !== undefined && tr.timeline !== null) ||
-    (tr.comparison !== undefined && tr.comparison !== null) ||
-    (tr.audio !== undefined && tr.audio !== null && tr.audio.length > 0) ||
-    (tr.video !== undefined && tr.video !== null && tr.video.length > 0) ||
-    (tr.webview !== undefined && tr.webview !== null && tr.webview.length > 0) ||
-    (tr.mathFormula !== undefined && tr.mathFormula !== null);
+  const hasContent = (tr.m && tr.m.trim()) || (tr.links && tr.links.length > 0) || (tr.local && tr.local.length > 0) || (tr.commands && tr.commands.length > 0) || (tr.codeBlocks && tr.codeBlocks.length > 0) || (tr.tables && tr.tables.length > 0) || (tr.metrics && tr.metrics.length > 0) || (tr.warnings && tr.warnings.length > 0) || (tr.mindmap !== undefined && tr.mindmap !== null) || (tr.chart !== undefined && tr.chart !== null) || (tr.timeline !== undefined && tr.timeline !== null) || (tr.comparison !== undefined && tr.comparison !== null) || (tr.audio !== undefined && tr.audio !== null && tr.audio.length > 0) || (tr.video !== undefined && tr.video !== null && tr.video.length > 0) || (tr.webview !== undefined && tr.webview !== null && tr.webview.length > 0) || (tr.mathFormula !== undefined && tr.mathFormula !== null);
   return !hasContent;
 }

@@ -58,7 +58,7 @@ const SubmenuWindow: React.FC = () => {
       }
     };
     loadConfig();
-    // Listen for theme changes broadcast from the main window. 
+    // Listen for theme changes broadcast from the main window.
     let unlistenTheme: (() => void) | undefined;
     (async () => {
       try {

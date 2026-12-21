@@ -32,14 +32,7 @@ fn save_pinned_sessions_to_config(pinned_sessions: &[String]) -> Result<(), Stri
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_create_imageeditor_dialog_session(
-    session_id: &str,
-    title: &str,
-    description: &str,
-    initial_chat_content: &str,
-    initial_terminal_content: &str,
-    workflow_mode: Option<String>,
-) -> Result<String, String> {
+pub fn cmd_create_imageeditor_dialog_session(session_id: &str, title: &str, description: &str, initial_chat_content: &str, initial_terminal_content: &str, workflow_mode: Option<String>) -> Result<String, String> {
     let dir = get_imageeditor_dialog_history_dir();
     if !FileUtils::path_exists(&dir) {
         FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create imageeditor dialog history directory: {}", e))?;
@@ -77,17 +70,7 @@ pub fn cmd_create_imageeditor_dialog_session(
     Ok(FileUtils::to_string_lossy(&session_dir))
 }
 #[tauri::command]
-pub fn cmd_create_imageeditor_dialog_session_with_config(
-    session_id: &str,
-    title: &str,
-    description: &str,
-    initial_chat_content: &str,
-    initial_terminal_content: &str,
-    workflow_mode: Option<String>,
-    canvas_width: Option<f64>,
-    canvas_height: Option<f64>,
-    background: Option<String>,
-) -> Result<String, String> {
+pub fn cmd_create_imageeditor_dialog_session_with_config(session_id: &str, title: &str, description: &str, initial_chat_content: &str, initial_terminal_content: &str, workflow_mode: Option<String>, canvas_width: Option<f64>, canvas_height: Option<f64>, background: Option<String>) -> Result<String, String> {
     let dir = get_imageeditor_dialog_history_dir();
     if !FileUtils::path_exists(&dir) {
         FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create imageeditor dialog history directory: {}", e))?;
@@ -149,18 +132,9 @@ pub fn cmd_create_imageeditor_dialog_session_with_config(
     Ok(FileUtils::to_string_lossy(&session_dir))
 }
 #[tauri::command]
-pub fn cmd_create_imageeditor_dialog_session_with_image(
-    session_id: &str,
-    title: &str,
-    description: &str,
-    initial_chat_content: &str,
-    initial_terminal_content: &str,
-    workflow_mode: Option<String>,
-    image_path: String,
-) -> Result<String, String> {
+pub fn cmd_create_imageeditor_dialog_session_with_image(session_id: &str, title: &str, description: &str, initial_chat_content: &str, initial_terminal_content: &str, workflow_mode: Option<String>, image_path: String) -> Result<String, String> {
     // Create session with default config
-    let result =
-        cmd_create_imageeditor_dialog_session(session_id, title, description, initial_chat_content, initial_terminal_content, workflow_mode)?;
+    let result = cmd_create_imageeditor_dialog_session(session_id, title, description, initial_chat_content, initial_terminal_content, workflow_mode)?;
     // Upload image as element in a new layer
     if !image_path.is_empty() {
         let _ = crate::subsystem::upload_image_as_element(session_id, "Layer 1", "Layer 1", &image_path);

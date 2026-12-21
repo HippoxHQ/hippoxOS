@@ -20,13 +20,7 @@ impl HippoXWorkflowCallback {
 }
 #[async_trait]
 impl WorkflowCallback for HippoXWorkflowCallback {
-    async fn on_step_start(
-        &self,
-        task_id: &str,
-        step_name: &str,
-        step_index: usize,
-        input: Option<&std::collections::HashMap<String, serde_json::Value>>,
-    ) {
+    async fn on_step_start(&self, task_id: &str, step_name: &str, step_index: usize, input: Option<&std::collections::HashMap<String, serde_json::Value>>) {
         let params_json = input.map(|p| serde_json::to_string(p).unwrap_or_else(|_| "{}".to_string()));
         let _ = self.app_handle.emit(
             "task_step_update",

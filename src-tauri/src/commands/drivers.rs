@@ -37,17 +37,8 @@ pub fn cmd_get_drivers() -> Vec<DriverInfo> {
         .iter()
         .filter_map(|name| {
             get_driver(name).map(|skill| {
-                let params: Vec<DriverParameterInfo> = skill
-                    .parameters()
-                    .into_iter()
-                    .map(|p| DriverParameterInfo { name: p.name, param_type: p.param_type, description: p.description, required: p.required })
-                    .collect();
-                DriverInfo {
-                    name: name.clone(),
-                    description: skill.description().to_string(),
-                    category: skill.category().name().to_string(),
-                    parameters: params,
-                }
+                let params: Vec<DriverParameterInfo> = skill.parameters().into_iter().map(|p| DriverParameterInfo { name: p.name, param_type: p.param_type, description: p.description, required: p.required }).collect();
+                DriverInfo { name: name.clone(), description: skill.description().to_string(), category: skill.category().name().to_string(), parameters: params }
             })
         })
         .collect()

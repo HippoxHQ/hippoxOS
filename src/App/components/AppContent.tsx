@@ -140,24 +140,7 @@ type PageType = (typeof PAGE_TYPES)[keyof typeof PAGE_TYPES];
 /**
  * All subsystem page keys that should be destroyed on switch
  */
-const SUBSYSTEM_PAGES: PageType[] = [
-  PAGE_TYPES.GENERAL_CHAT,
-  PAGE_TYPES.CHART_CHAT,
-  PAGE_TYPES.MAP_CHAT,
-  PAGE_TYPES.CODE_EDITOR,
-  PAGE_TYPES.VIDEO_EDITOR,
-  PAGE_TYPES.AUDIO_EDITOR,
-  PAGE_TYPES.SANDBOX_3D,
-  PAGE_TYPES.BLOCKCHAIN,
-  PAGE_TYPES.IMAGE_EDITOR,
-  PAGE_TYPES.PIXEL_EDITOR,
-  PAGE_TYPES.DATABASE_CLIENT,
-  PAGE_TYPES.DOCKER_CLIENT,
-  PAGE_TYPES.API_CLIENT,
-  PAGE_TYPES.API_CLIENT,
-  PAGE_TYPES.STORY_CANVAS,
-  PAGE_TYPES.OFFICE,
-];
+const SUBSYSTEM_PAGES: PageType[] = [PAGE_TYPES.GENERAL_CHAT, PAGE_TYPES.CHART_CHAT, PAGE_TYPES.MAP_CHAT, PAGE_TYPES.CODE_EDITOR, PAGE_TYPES.VIDEO_EDITOR, PAGE_TYPES.AUDIO_EDITOR, PAGE_TYPES.SANDBOX_3D, PAGE_TYPES.BLOCKCHAIN, PAGE_TYPES.IMAGE_EDITOR, PAGE_TYPES.PIXEL_EDITOR, PAGE_TYPES.DATABASE_CLIENT, PAGE_TYPES.DOCKER_CLIENT, PAGE_TYPES.API_CLIENT, PAGE_TYPES.API_CLIENT, PAGE_TYPES.STORY_CANVAS, PAGE_TYPES.OFFICE];
 function cleanupPageResources(pageKey: PageType): void {
   try {
     switch (pageKey) {
@@ -498,49 +481,7 @@ interface AppContentProps {
   onSendSkillMessage: (message: string, files?: UploadFile[]) => void;
   functionPanel: FunctionPanelController;
 }
-export function AppContent({
-  theme,
-  onToggleTheme,
-  language,
-  onToggleLanguage,
-  t,
-  currentSessionId,
-  isLoading,
-  onNewSession,
-  onSwitchSession,
-  onSendMessage,
-  onResetSession,
-  shouldShowWelcome,
-  sidebarCollapsed,
-  onToggleSidebar,
-  menuPanelView,
-  settingsSubView,
-  engineSubView,
-  menuPanelWidth,
-  setMenuPanelWidth,
-  currentContentPanel,
-  onMenuClick,
-  onCloseMenuPanel,
-  onCloseContentPanel,
-  onSaveConfig,
-  initialEngineConfig,
-  isFilePreviewOpen,
-  previewFile,
-  onFilePreview,
-  onCloseFilePreview,
-  executionLogs,
-  onClearLogs,
-  isGlobalDragging,
-  isDraggingOverInput,
-  setIsDraggingOverInput,
-  showDragCursor,
-  layoutSwapMode,
-  onLayoutSwapModeChange,
-  functionPanelPosition,
-  onFunctionPanelPositionChange,
-  onSendSkillMessage,
-  functionPanel,
-}: AppContentProps) {
+export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t, currentSessionId, isLoading, onNewSession, onSwitchSession, onSendMessage, onResetSession, shouldShowWelcome, sidebarCollapsed, onToggleSidebar, menuPanelView, settingsSubView, engineSubView, menuPanelWidth, setMenuPanelWidth, currentContentPanel, onMenuClick, onCloseMenuPanel, onCloseContentPanel, onSaveConfig, initialEngineConfig, isFilePreviewOpen, previewFile, onFilePreview, onCloseFilePreview, executionLogs, onClearLogs, isGlobalDragging, isDraggingOverInput, setIsDraggingOverInput, showDragCursor, layoutSwapMode, onLayoutSwapModeChange, functionPanelPosition, onFunctionPanelPositionChange, onSendSkillMessage, functionPanel }: AppContentProps) {
   const MENU_PANEL_MIN_WIDTH = 240;
   const MENU_PANEL_MAX_WIDTH = 420;
   const showWelcome = shouldShowWelcome();
@@ -1005,81 +946,15 @@ export function AppContent({
         );
       }
     } else if (isMapPage) {
-      contentElement = renderSubsystemPage(
-        PAGE_TYPES.MAP_CHAT,
-        <MapsPage
-          layoutMode="horizontal"
-          onLayoutModeChange={() => {}}
-          leftTitle={t("chat.title") || "Chat"}
-          rightTitle="Map"
-          leftIcon={<MessageSquare size={18} />}
-          rightIcon={<MapPin size={18} />}
-          isFunctionPanelMaximized={functionPanel.isOpen ? isFunctionPanelMaximized : false}
-          onCloseSkillsManager={onCloseContentPanel}
-          t={t}
-          theme={theme === "dark" ? "dark" : "light"}
-          i18n={language === "zh" ? "zh-cn" : "en"}
-          onFileClick={handleFileClick}
-          language={language}
-          onDragOverInputChange={setIsDraggingOverInput}
-          executionLogs={executionLogs}
-          onClearLogs={onClearLogs}
-          initSessionId={getPendingSessionId("map")}
-        />,
-      );
+      contentElement = renderSubsystemPage(PAGE_TYPES.MAP_CHAT, <MapsPage layoutMode="horizontal" onLayoutModeChange={() => {}} leftTitle={t("chat.title") || "Chat"} rightTitle="Map" leftIcon={<MessageSquare size={18} />} rightIcon={<MapPin size={18} />} isFunctionPanelMaximized={functionPanel.isOpen ? isFunctionPanelMaximized : false} onCloseSkillsManager={onCloseContentPanel} t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} onFileClick={handleFileClick} language={language} onDragOverInputChange={setIsDraggingOverInput} executionLogs={executionLogs} onClearLogs={onClearLogs} initSessionId={getPendingSessionId("map")} />);
     } else if (isChartPage) {
-      contentElement = renderSubsystemPage(
-        PAGE_TYPES.CHART_CHAT,
-        <FinancePage
-          layoutMode="horizontal"
-          onLayoutModeChange={() => {}}
-          leftTitle={t("chat.title") || "Chat"}
-          rightTitle="Chart"
-          leftIcon={<MessageSquare size={18} />}
-          rightIcon={<BarChart3 size={18} />}
-          isFunctionPanelMaximized={functionPanel.isOpen ? isFunctionPanelMaximized : false}
-          t={t}
-          theme={theme === "dark" ? "dark" : "light"}
-          i18n={language === "zh" ? "zh-cn" : "en"}
-          onFileClick={handleFileClick}
-          language={language}
-          onDragOverInputChange={setIsDraggingOverInput}
-          executionLogs={executionLogs}
-          onClearLogs={onClearLogs}
-          initSessionId={getPendingSessionId("chart", "finance", "financial_analysis")}
-        />,
-      );
+      contentElement = renderSubsystemPage(PAGE_TYPES.CHART_CHAT, <FinancePage layoutMode="horizontal" onLayoutModeChange={() => {}} leftTitle={t("chat.title") || "Chat"} rightTitle="Chart" leftIcon={<MessageSquare size={18} />} rightIcon={<BarChart3 size={18} />} isFunctionPanelMaximized={functionPanel.isOpen ? isFunctionPanelMaximized : false} t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} onFileClick={handleFileClick} language={language} onDragOverInputChange={setIsDraggingOverInput} executionLogs={executionLogs} onClearLogs={onClearLogs} initSessionId={getPendingSessionId("chart", "finance", "financial_analysis")} />);
     } else if (isCodeEditorChat) {
-      contentElement = renderSubsystemPage(
-        PAGE_TYPES.CODE_EDITOR,
-        <CodeEditorPage
-          layoutMode="horizontal"
-          onLayoutModeChange={() => {}}
-          leftTitle={t("chat.title") || "Chat"}
-          rightTitle={t("codeEditor.title") || "Code Editor"}
-          isFunctionPanelMaximized={functionPanel.isOpen ? isFunctionPanelMaximized : false}
-          onCloseSkillsManager={onCloseContentPanel}
-          t={t}
-          theme={theme === "dark" ? "dark" : "light"}
-          i18n={language === "zh" ? "zh-cn" : "en"}
-          onFileClick={handleFileClick}
-          language={language}
-          onDragOverInputChange={setIsDraggingOverInput}
-          executionLogs={executionLogs}
-          onClearLogs={onClearLogs}
-          initSessionId={getPendingSessionId("codeeditor")}
-        />,
-      );
+      contentElement = renderSubsystemPage(PAGE_TYPES.CODE_EDITOR, <CodeEditorPage layoutMode="horizontal" onLayoutModeChange={() => {}} leftTitle={t("chat.title") || "Chat"} rightTitle={t("codeEditor.title") || "Code Editor"} isFunctionPanelMaximized={functionPanel.isOpen ? isFunctionPanelMaximized : false} onCloseSkillsManager={onCloseContentPanel} t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} onFileClick={handleFileClick} language={language} onDragOverInputChange={setIsDraggingOverInput} executionLogs={executionLogs} onClearLogs={onClearLogs} initSessionId={getPendingSessionId("codeeditor")} />);
     } else if (isVideoEditor) {
-      contentElement = renderSubsystemPage(
-        PAGE_TYPES.VIDEO_EDITOR,
-        <NLESystem t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("video", "videoediting")} initFilePath={getPendingFilePath("video", "videoediting")} nleEditMode="video" aicvFilePath={aicvFilePath} />,
-      );
+      contentElement = renderSubsystemPage(PAGE_TYPES.VIDEO_EDITOR, <NLESystem t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("video", "videoediting")} initFilePath={getPendingFilePath("video", "videoediting")} nleEditMode="video" aicvFilePath={aicvFilePath} />);
     } else if (isAudioEditor) {
-      contentElement = renderSubsystemPage(
-        PAGE_TYPES.AUDIO_EDITOR,
-        <NLESystem t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("audioEditor", "audioediting", "audio")} initFilePath={getPendingFilePath("audioEditor", "audioediting", "audio")} nleEditMode="audio" />,
-      );
+      contentElement = renderSubsystemPage(PAGE_TYPES.AUDIO_EDITOR, <NLESystem t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("audioEditor", "audioediting", "audio")} initFilePath={getPendingFilePath("audioEditor", "audioediting", "audio")} nleEditMode="audio" />);
     } else if (isSandbox3d) {
       contentElement = renderSubsystemPage(PAGE_TYPES.SANDBOX_3D, <SandBox3DPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("sandbox3d")} />);
     } else if (isBlockchain) {
@@ -1161,22 +1036,7 @@ export function AppContent({
     /**
      * Render the function panel component
      */
-    const renderFunctionPanelComponent = (collapsed: boolean) => (
-      <FunctionPanel
-        controller={functionPanel}
-        theme={theme}
-        i18n={language === "zh" ? "zh-cn" : "en"}
-        t={t}
-        currentSessionId={currentSessionId}
-        onSendSkillMessage={onSendSkillMessage}
-        width={isFunctionPanelMaximized ? "100%" : functionPanelWidth}
-        isCollapsed={collapsed}
-        onToggleCollapse={toggleFunctionPanelCollapse}
-        functionPanelPosition={functionPanelPosition}
-        isMaximized={isFunctionPanelMaximized}
-        onToggleMaximize={toggleFunctionPanelMaximize}
-      />
-    );
+    const renderFunctionPanelComponent = (collapsed: boolean) => <FunctionPanel controller={functionPanel} theme={theme} i18n={language === "zh" ? "zh-cn" : "en"} t={t} currentSessionId={currentSessionId} onSendSkillMessage={onSendSkillMessage} width={isFunctionPanelMaximized ? "100%" : functionPanelWidth} isCollapsed={collapsed} onToggleCollapse={toggleFunctionPanelCollapse} functionPanelPosition={functionPanelPosition} isMaximized={isFunctionPanelMaximized} onToggleMaximize={toggleFunctionPanelMaximize} />;
     // If function panel is not open, render only content
     if (!functionPanel.isOpen) {
       if (isFunctionPanelMaximized) {
@@ -1349,22 +1209,7 @@ export function AppContent({
       <GlobalDragOverlay isDragging={isGlobalDragging && !isDraggingOverInput} />
       <Toast />
       <Dialog />
-      <TopBar
-        sidebarCollapsed={sidebarCollapsed}
-        onToggleSidebar={onToggleSidebar}
-        onNewSession={onNewSession}
-        currentTheme={theme}
-        onToggleTheme={onToggleTheme}
-        currentLanguage={language}
-        onToggleLanguage={onToggleLanguage}
-        t={t}
-        layoutSwapMode={layoutSwapMode}
-        functionPanelPosition={functionPanelPosition}
-        onFunctionPanelPositionChange={onFunctionPanelPositionChange}
-        onSwitchSession={onSwitchSession}
-        currentSessionId={currentSessionId}
-        onFileClick={handleFileClick}
-      />
+      <TopBar sidebarCollapsed={sidebarCollapsed} onToggleSidebar={onToggleSidebar} onNewSession={onNewSession} currentTheme={theme} onToggleTheme={onToggleTheme} currentLanguage={language} onToggleLanguage={onToggleLanguage} t={t} layoutSwapMode={layoutSwapMode} functionPanelPosition={functionPanelPosition} onFunctionPanelPositionChange={onFunctionPanelPositionChange} onSwitchSession={onSwitchSession} currentSessionId={currentSessionId} onFileClick={handleFileClick} />
       <div style={styles.mainLayout}>
         {!sidebarCollapsed && <Sidebar collapsed={sidebarCollapsed} onResetSession={onResetSession} onClearLogs={onClearLogs} onMenuClick={onMenuClick} onNewSession={onNewSession} currentSessionId={currentSessionId} onSwitchSession={onSwitchSession} t={t} />}
         <div style={{ flex: 1, position: "relative", overflow: "hidden", display: "flex" }}>
@@ -1406,29 +1251,7 @@ export function AppContent({
                   overflow: "hidden",
                 }}
               >
-                <MenuPanel
-                  currentView={menuPanelView}
-                  settingsSubView={settingsSubView}
-                  engineSubView={engineSubView}
-                  onClose={closeDrawer}
-                  onSaveConfig={onSaveConfig}
-                  t={t}
-                  theme={theme}
-                  language={language}
-                  onThemeChange={onToggleTheme}
-                  onLanguageChange={onToggleLanguage}
-                  isInitializing={false}
-                  currentSessionId={currentSessionId}
-                  onSwitchSession={onSwitchSession}
-                  initialEngineConfig={initialEngineConfig}
-                  onCloseSkillsManager={onCloseContentPanel}
-                  onSendSkillMessage={onSendSkillMessage}
-                  layoutSwapMode={layoutSwapMode}
-                  onLayoutSwapModeChange={onLayoutSwapModeChange}
-                  functionPanelPosition={functionPanelPosition}
-                  onFunctionPanelPositionChange={onFunctionPanelPositionChange}
-                  onFileClick={handleFileClick}
-                />
+                <MenuPanel currentView={menuPanelView} settingsSubView={settingsSubView} engineSubView={engineSubView} onClose={closeDrawer} onSaveConfig={onSaveConfig} t={t} theme={theme} language={language} onThemeChange={onToggleTheme} onLanguageChange={onToggleLanguage} isInitializing={false} currentSessionId={currentSessionId} onSwitchSession={onSwitchSession} initialEngineConfig={initialEngineConfig} onCloseSkillsManager={onCloseContentPanel} onSendSkillMessage={onSendSkillMessage} layoutSwapMode={layoutSwapMode} onLayoutSwapModeChange={onLayoutSwapModeChange} functionPanelPosition={functionPanelPosition} onFunctionPanelPositionChange={onFunctionPanelPositionChange} onFileClick={handleFileClick} />
                 {/* Resize handle for the drawer, positioned on the right edge */}
                 {/* <div
                   className="menu-panel-resize-handle"

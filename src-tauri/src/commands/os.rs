@@ -170,13 +170,7 @@ fn get_windows_gpu_usage_pdh() -> Result<f32, String> {
         }
         // Allocate buffer for counter array
         let mut buffer: Vec<u8> = vec![0u8; buffer_size as usize];
-        let status = PdhGetFormattedCounterArrayW(
-            counter,
-            PDH_FMT_DOUBLE,
-            &mut buffer_size,
-            &mut item_count,
-            Some(buffer.as_mut_ptr() as *mut PDH_FMT_COUNTERVALUE_ITEM_W),
-        );
+        let status = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut buffer_size, &mut item_count, Some(buffer.as_mut_ptr() as *mut PDH_FMT_COUNTERVALUE_ITEM_W));
         if status != 0 {
             let _ = PdhCloseQuery(query);
             return Ok(0.0);
@@ -277,8 +271,7 @@ fn get_linux_gpu_usage() -> Result<f32, String> {
     let intel_act_freq_path = Path::new("/sys/class/drm/card0/gt/gt0/rps/act_freq");
     let intel_max_freq_path = Path::new("/sys/class/drm/card0/gt/gt0/rps/max_freq");
     if FileUtils::path_exists(intel_act_freq_path) && FileUtils::path_exists(intel_max_freq_path) {
-        if let (Ok(act_str), Ok(max_str)) = (FileUtils::read_file_to_string(intel_act_freq_path), FileUtils::read_file_to_string(intel_max_freq_path))
-        {
+        if let (Ok(act_str), Ok(max_str)) = (FileUtils::read_file_to_string(intel_act_freq_path), FileUtils::read_file_to_string(intel_max_freq_path)) {
             if let (Ok(act), Ok(max)) = (act_str.trim().parse::<f32>(), max_str.trim().parse::<f32>()) {
                 if max > 0.0 {
                     // Active frequency ratio as a proxy for utilization (0-100)

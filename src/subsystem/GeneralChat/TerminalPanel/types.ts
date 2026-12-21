@@ -1,6 +1,5 @@
 import { UploadFile } from "../../../core/types";
 import { ExecutionLog } from "../../../types/types";
-
 export interface TerminalAreaProps {
   logs: ExecutionLog[];
   onClearLogs: () => void;
@@ -13,10 +12,8 @@ export interface TerminalAreaProps {
   togglePanel?: () => void;
   collapseIcon?: React.ReactNode;
 }
-
 export interface FilesScrollState {
   showLeft: boolean;
   showRight: boolean;
 }
-
-export interface FilesScrollStatesMap extends Map<string, FilesScrollState> { }
+export interface FilesScrollStatesMap extends Map<string, FilesScrollState> {}

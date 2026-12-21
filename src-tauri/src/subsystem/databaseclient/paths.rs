@@ -1,5 +1,5 @@
-use log::{debug, error};
 use crate::commands::paths::{get_app_root_dir, SUB_SYSTEM_PATH};
+use log::{debug, error};
 /// DataBase Client subsystem root directory name
 const DATABASE_CLIENT_DIR_NAME: &str = "DataBaseClient";
 /// DataBase Client dialog history directory name

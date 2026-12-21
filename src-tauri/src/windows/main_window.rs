@@ -21,11 +21,7 @@ impl MainWindowManager {
         let window_width = 1200.0;
         let window_height = 800.0;
         let (pos_x, pos_y) = Self::calculate_offset_position(app_handle, window_width, window_height)?;
-        let mut window_builder = WebviewWindowBuilder::new(app_handle, &window_label, tauri::WebviewUrl::App(url.into()))
-            .title("HippoxOS")
-            .inner_size(window_width, window_height)
-            .position(pos_x, pos_y)
-            .min_inner_size(800.0, 600.0);
+        let mut window_builder = WebviewWindowBuilder::new(app_handle, &window_label, tauri::WebviewUrl::App(url.into())).title("HippoxOS").inner_size(window_width, window_height).position(pos_x, pos_y).min_inner_size(800.0, 600.0);
         if cfg!(target_os = "macos") {
             window_builder = window_builder.decorations(true);
         } else {

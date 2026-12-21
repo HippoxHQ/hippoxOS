@@ -93,8 +93,7 @@ impl OfficeSessionMetadataCacheManager {
             return Err(format!("Office session metadata not found: {}", session_id));
         }
         let content = FileUtils::read_file_to_string(&metadata_path).map_err(|e| format!("Failed to read office session metadata: {:?}", e))?;
-        let metadata: OfficeSessionMetadata =
-            serde_json::from_str(&content).map_err(|e| format!("Failed to parse office session metadata: {:?}", e))?;
+        let metadata: OfficeSessionMetadata = serde_json::from_str(&content).map_err(|e| format!("Failed to parse office session metadata: {:?}", e))?;
         Ok(metadata)
     }
     /// ONLY called by background worker.

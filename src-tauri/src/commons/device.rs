@@ -204,12 +204,7 @@ pub fn default_pulse_sink_name() -> Option<String> {
 }
 /// Build a CPAL input stream that updates a smoothed level into the given
 /// atomics.
-pub fn build_input_stream(
-    device: &rodio::cpal::Device,
-    level_bits: &'static AtomicU32,
-    active_flag: &'static AtomicBool,
-    envelope: Arc<Mutex<crate::subsystem::AudioEnvelope>>,
-) -> Result<rodio::cpal::Stream, String> {
+pub fn build_input_stream(device: &rodio::cpal::Device, level_bits: &'static AtomicU32, active_flag: &'static AtomicBool, envelope: Arc<Mutex<crate::subsystem::AudioEnvelope>>) -> Result<rodio::cpal::Stream, String> {
     let config = device.default_input_config().map_err(|e| format!("default_input_config failed: {e}"))?;
     let sample_format = config.sample_format();
     let stream_config: rodio::cpal::StreamConfig = config.into();
@@ -347,14 +342,12 @@ pub fn ensure_audio_level_service() -> Result<(), String> {
         crate::subsystem::MIC_LEVEL_BITS.store(0f32.to_bits(), Ordering::Relaxed);
         crate::subsystem::MIC_ACTIVE.store(false, Ordering::Relaxed);
         match open_microphone_device() {
-            Ok(device) => {
-                match build_input_stream(&device, &crate::subsystem::MIC_LEVEL_BITS, &crate::subsystem::MIC_ACTIVE, guard._mic_envelope.clone()) {
-                    Ok(s) => guard._mic_stream = Some(s),
-                    Err(_e) => {
-                        crate::subsystem::MIC_ACTIVE.store(false, Ordering::Relaxed);
-                    }
+            Ok(device) => match build_input_stream(&device, &crate::subsystem::MIC_LEVEL_BITS, &crate::subsystem::MIC_ACTIVE, guard._mic_envelope.clone()) {
+                Ok(s) => guard._mic_stream = Some(s),
+                Err(_e) => {
+                    crate::subsystem::MIC_ACTIVE.store(false, Ordering::Relaxed);
                 }
-            }
+            },
             Err(_e) => {
                 crate::subsystem::MIC_ACTIVE.store(false, Ordering::Relaxed);
             }
@@ -368,11 +361,7 @@ pub fn ensure_audio_level_service() -> Result<(), String> {
             let _ = guard._system_loopback.take();
             crate::subsystem::SYSTEM_LEVEL_BITS.store(0f32.to_bits(), Ordering::Relaxed);
             crate::subsystem::SYSTEM_ACTIVE.store(false, Ordering::Relaxed);
-            match crate::subsystem::wasapi_loopback::start(
-                &crate::subsystem::SYSTEM_LEVEL_BITS,
-                &crate::subsystem::SYSTEM_ACTIVE,
-                guard._system_envelope.clone(),
-            ) {
+            match crate::subsystem::wasapi_loopback::start(&crate::subsystem::SYSTEM_LEVEL_BITS, &crate::subsystem::SYSTEM_ACTIVE, guard._system_envelope.clone()) {
                 Ok(handle) => guard._system_loopback = Some(handle),
                 Err(_e) => {
                     crate::subsystem::SYSTEM_ACTIVE.store(false, Ordering::Relaxed);
@@ -388,12 +377,7 @@ pub fn ensure_audio_level_service() -> Result<(), String> {
             crate::subsystem::SYSTEM_LEVEL_BITS.store(0f32.to_bits(), Ordering::Relaxed);
             crate::subsystem::SYSTEM_ACTIVE.store(false, Ordering::Relaxed);
             match open_system_audio_device() {
-                Ok(device) => match build_input_stream(
-                    &device,
-                    &crate::subsystem::SYSTEM_LEVEL_BITS,
-                    &crate::subsystem::SYSTEM_ACTIVE,
-                    guard._system_envelope.clone(),
-                ) {
+                Ok(device) => match build_input_stream(&device, &crate::subsystem::SYSTEM_LEVEL_BITS, &crate::subsystem::SYSTEM_ACTIVE, guard._system_envelope.clone()) {
                     Ok(s) => guard._system_stream = Some(s),
                     Err(_e) => {
                         crate::subsystem::SYSTEM_ACTIVE.store(false, Ordering::Relaxed);

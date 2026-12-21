@@ -11,7 +11,7 @@ export function useLanguage(initialLanguage?: string) {
       return initialLanguage as Language;
     }
     const saved = localStorage.getItem("hippox-language");
-    return (saved === "zh" || saved === "en") ? saved as Language : "en";
+    return saved === "zh" || saved === "en" ? (saved as Language) : "en";
   });
   useEffect(() => {
     if (initialLanguage) {

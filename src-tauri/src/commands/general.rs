@@ -68,10 +68,7 @@ pub async fn cmd_open_terminal(path: String) -> Result<FileOperationResult, Stri
     {
         use crate::commons::hidden_cmd;
         // Open cmd.exe at the specified directory
-        let _ = crate::commons::hidden_cmd("cmd")
-            .args(&["/c", "start", "cmd", "/k", "cd", "/d", &path_str])
-            .spawn()
-            .map_err(|e| format!("Failed to open terminal: {}", e))?;
+        let _ = crate::commons::hidden_cmd("cmd").args(&["/c", "start", "cmd", "/k", "cd", "/d", &path_str]).spawn().map_err(|e| format!("Failed to open terminal: {}", e))?;
     }
     #[cfg(target_os = "macos")]
     {
@@ -96,15 +93,7 @@ pub async fn cmd_open_terminal(path: String) -> Result<FileOperationResult, Stri
     {
         use std::process::Command;
         // List of common terminal emulators to try in order of preference
-        let terminals = vec![
-            ("gnome-terminal", vec!["--working-directory", &path_str]),
-            ("konsole", vec!["--workdir", &path_str]),
-            ("xfce4-terminal", vec!["--working-directory", &path_str]),
-            ("alacritty", vec!["--working-directory", &path_str]),
-            ("kitty", vec!["--directory", &path_str]),
-            ("terminator", vec!["--working-directory", &path_str]),
-            ("wezterm", vec!["start", "--cwd", &path_str]),
-        ];
+        let terminals = vec![("gnome-terminal", vec!["--working-directory", &path_str]), ("konsole", vec!["--workdir", &path_str]), ("xfce4-terminal", vec!["--working-directory", &path_str]), ("alacritty", vec!["--working-directory", &path_str]), ("kitty", vec!["--directory", &path_str]), ("terminator", vec!["--working-directory", &path_str]), ("wezterm", vec!["start", "--cwd", &path_str])];
         let mut opened = false;
         for (term, args) in terminals {
             // Check if terminal exists
@@ -119,10 +108,7 @@ pub async fn cmd_open_terminal(path: String) -> Result<FileOperationResult, Stri
         }
         // Fallback: use xterm
         if !opened {
-            let _ = crate::commons::hidden_cmd("xterm")
-                .args(&["-e", "bash", "-c", &format!("cd '{}' && exec bash", path_str)])
-                .spawn()
-                .map_err(|e| format!("Failed to open xterm: {}", e))?;
+            let _ = crate::commons::hidden_cmd("xterm").args(&["-e", "bash", "-c", &format!("cd '{}' && exec bash", path_str)]).spawn().map_err(|e| format!("Failed to open xterm: {}", e))?;
         }
     }
     Ok(FileOperationResult { success: true, message: format!("Terminal opened at: {}", path_str), path: Some(path_str) })

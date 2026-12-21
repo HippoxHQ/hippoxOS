@@ -71,15 +71,10 @@
 //! Memory is the source of truth. Appends only touch the in-memory ledger
 //! and mark the owning subsystem dirty; a background worker flushes every
 //! dirty subsystem to its own file every 500ms.
-use crate::commands::{
-    get_blockchain_history_statistics, get_codeeditor_history_statistics, get_finance_history_statistics, get_general_history_statistics,
-    get_map_history_statistics, get_sandbox3d_history_statistics,
-};
+use crate::commands::{get_blockchain_history_statistics, get_codeeditor_history_statistics, get_finance_history_statistics, get_general_history_statistics, get_map_history_statistics, get_sandbox3d_history_statistics};
 use crate::commons::FileUtils;
 use crate::subsystem::nle::NLEEditMode;
-use crate::subsystem::{
-    InfiniteCanvasAudioTaskStatistics, InfiniteCanvasImageTaskStatistics, InfiniteCanvasVideoTaskStatistics, SubSystemEnum, get_apiclient_history_statistics, get_databaseclient_history_statistics, get_dockerclient_history_statistics, get_imageeditor_history_statistics, get_infinitecanvas_history_statistics, get_office_history_statistics, get_pixeleditor_history_statistics, get_video_editing_system_history_statistics,
-};
+use crate::subsystem::{get_apiclient_history_statistics, get_databaseclient_history_statistics, get_dockerclient_history_statistics, get_imageeditor_history_statistics, get_infinitecanvas_history_statistics, get_office_history_statistics, get_pixeleditor_history_statistics, get_video_editing_system_history_statistics, InfiniteCanvasAudioTaskStatistics, InfiniteCanvasImageTaskStatistics, InfiniteCanvasVideoTaskStatistics, SubSystemEnum};
 use once_cell::sync::OnceCell;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
@@ -121,23 +116,7 @@ fn statistics_path_for(subsystem: SubSystemEnum) -> PathBuf {
 }
 /// All subsystems that own a ledger. Used for iteration / migration.
 fn all_subsystems() -> [SubSystemEnum; 15] {
-    [
-        SubSystemEnum::General,
-        SubSystemEnum::Finance,
-        SubSystemEnum::Map,
-        SubSystemEnum::CodeEditor,
-        SubSystemEnum::Video,
-        SubSystemEnum::Audio,
-        SubSystemEnum::SandBox3D,
-        SubSystemEnum::BlockChain,
-        SubSystemEnum::ImageEditor,
-        SubSystemEnum::PixelEditor,
-        SubSystemEnum::DataBaseClient,
-        SubSystemEnum::DockerClient,
-        SubSystemEnum::ApiClient,
-        SubSystemEnum::Office,
-        SubSystemEnum::InfiniteCanvas,
-    ]
+    [SubSystemEnum::General, SubSystemEnum::Finance, SubSystemEnum::Map, SubSystemEnum::CodeEditor, SubSystemEnum::Video, SubSystemEnum::Audio, SubSystemEnum::SandBox3D, SubSystemEnum::BlockChain, SubSystemEnum::ImageEditor, SubSystemEnum::PixelEditor, SubSystemEnum::DataBaseClient, SubSystemEnum::DockerClient, SubSystemEnum::ApiClient, SubSystemEnum::Office, SubSystemEnum::InfiniteCanvas]
 }
 /// Which pipeline produced a record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -202,19 +181,7 @@ impl ChatStatisticsRecord {
     /// Build a record. Provider / model are the submit-time snapshot;
     /// content and tokens are usually left empty here and patched later.
     #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        task_id: &str,
-        session_id: &str,
-        subsystem: SubSystemEnum,
-        role: &str,
-        source: ChatSource,
-        content: &str,
-        model: &str,
-        provider: &str,
-        workflow_mode: &str,
-        input_tokens: u64,
-        output_tokens: u64,
-    ) -> Self {
+    pub fn new(task_id: &str, session_id: &str, subsystem: SubSystemEnum, role: &str, source: ChatSource, content: &str, model: &str, provider: &str, workflow_mode: &str, input_tokens: u64, output_tokens: u64) -> Self {
         Self {
             task_id: task_id.to_string(),
             session_id: session_id.to_string(),
@@ -235,18 +202,7 @@ impl ChatStatisticsRecord {
     }
     /// Build an "llm" record.
     #[allow(clippy::too_many_arguments)]
-    pub fn llm(
-        task_id: &str,
-        session_id: &str,
-        subsystem: SubSystemEnum,
-        source: ChatSource,
-        content: &str,
-        model: &str,
-        provider: &str,
-        workflow_mode: &str,
-        input_tokens: u64,
-        output_tokens: u64,
-    ) -> Self {
+    pub fn llm(task_id: &str, session_id: &str, subsystem: SubSystemEnum, source: ChatSource, content: &str, model: &str, provider: &str, workflow_mode: &str, input_tokens: u64, output_tokens: u64) -> Self {
         Self::new(task_id, session_id, subsystem, "llm", source, content, model, provider, workflow_mode, input_tokens, output_tokens)
     }
     /// Attach an NLE editing-mode attribution to the record.
@@ -419,96 +375,42 @@ pub struct InfiniteCanvasVideoTaskRecord {
 pub fn load_infinitecanvas_image_statistics() -> InfiniteCanvasImageTaskStatistics {
     let path = crate::subsystem::get_infinitecanvas_image_task_statistics_path();
     if !path.exists() {
-        return InfiniteCanvasImageTaskStatistics {
-            version: default_version(),
-            modality: "image".to_string(),
-            total_output_tokens: 0,
-            total_task_count: 0,
-            records: Vec::new(),
-        };
+        return InfiniteCanvasImageTaskStatistics { version: default_version(), modality: "image".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() };
     }
     match FileUtils::read_file_to_string(&path) {
         Ok(content) => match serde_json::from_str::<InfiniteCanvasImageTaskStatistics>(&content) {
             Ok(stats) => stats,
-            Err(_) => InfiniteCanvasImageTaskStatistics {
-                version: default_version(),
-                modality: "image".to_string(),
-                total_output_tokens: 0,
-                total_task_count: 0,
-                records: Vec::new(),
-            },
+            Err(_) => InfiniteCanvasImageTaskStatistics { version: default_version(), modality: "image".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
         },
-        Err(_) => InfiniteCanvasImageTaskStatistics {
-            version: default_version(),
-            modality: "image".to_string(),
-            total_output_tokens: 0,
-            total_task_count: 0,
-            records: Vec::new(),
-        },
+        Err(_) => InfiniteCanvasImageTaskStatistics { version: default_version(), modality: "image".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
     }
 }
 /// Load Infinite Canvas audio task statistics from disk.
 pub fn load_infinitecanvas_audio_statistics() -> InfiniteCanvasAudioTaskStatistics {
     let path = crate::subsystem::get_infinitecanvas_audio_task_statistics_path();
     if !path.exists() {
-        return InfiniteCanvasAudioTaskStatistics {
-            version: default_version(),
-            modality: "audio".to_string(),
-            total_output_tokens: 0,
-            total_task_count: 0,
-            records: Vec::new(),
-        };
+        return InfiniteCanvasAudioTaskStatistics { version: default_version(), modality: "audio".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() };
     }
     match FileUtils::read_file_to_string(&path) {
         Ok(content) => match serde_json::from_str::<InfiniteCanvasAudioTaskStatistics>(&content) {
             Ok(stats) => stats,
-            Err(_) => InfiniteCanvasAudioTaskStatistics {
-                version: default_version(),
-                modality: "audio".to_string(),
-                total_output_tokens: 0,
-                total_task_count: 0,
-                records: Vec::new(),
-            },
+            Err(_) => InfiniteCanvasAudioTaskStatistics { version: default_version(), modality: "audio".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
         },
-        Err(_) => InfiniteCanvasAudioTaskStatistics {
-            version: default_version(),
-            modality: "audio".to_string(),
-            total_output_tokens: 0,
-            total_task_count: 0,
-            records: Vec::new(),
-        },
+        Err(_) => InfiniteCanvasAudioTaskStatistics { version: default_version(), modality: "audio".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
     }
 }
 /// Load Infinite Canvas video task statistics from disk.
 pub fn load_infinitecanvas_video_statistics() -> InfiniteCanvasVideoTaskStatistics {
     let path = crate::subsystem::get_infinitecanvas_video_task_statistics_path();
     if !path.exists() {
-        return InfiniteCanvasVideoTaskStatistics {
-            version: default_version(),
-            modality: "video".to_string(),
-            total_output_tokens: 0,
-            total_task_count: 0,
-            records: Vec::new(),
-        };
+        return InfiniteCanvasVideoTaskStatistics { version: default_version(), modality: "video".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() };
     }
     match FileUtils::read_file_to_string(&path) {
         Ok(content) => match serde_json::from_str::<InfiniteCanvasVideoTaskStatistics>(&content) {
             Ok(stats) => stats,
-            Err(_) => InfiniteCanvasVideoTaskStatistics {
-                version: default_version(),
-                modality: "video".to_string(),
-                total_output_tokens: 0,
-                total_task_count: 0,
-                records: Vec::new(),
-            },
+            Err(_) => InfiniteCanvasVideoTaskStatistics { version: default_version(), modality: "video".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
         },
-        Err(_) => InfiniteCanvasVideoTaskStatistics {
-            version: default_version(),
-            modality: "video".to_string(),
-            total_output_tokens: 0,
-            total_task_count: 0,
-            records: Vec::new(),
-        },
+        Err(_) => InfiniteCanvasVideoTaskStatistics { version: default_version(), modality: "video".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
     }
 }
 /// Merge Infinite Canvas image statistics into a ChatStatistics as records.
@@ -520,24 +422,7 @@ fn merge_infinitecanvas_image_into_chat_statistics(chat_stats: &mut ChatStatisti
         }
         chat_stats.total_output_tokens = chat_stats.total_output_tokens.saturating_add(record.output_tokens);
         chat_stats.total_task_count = chat_stats.total_task_count.saturating_add(1);
-        chat_stats.records.insert(
-            0,
-            ChatStatisticsRecord {
-                task_id: record.task_id,
-                session_id: record.session_id,
-                subsystem: SubSystemEnum::InfiniteCanvas,
-                role: "image".to_string(),
-                source: ChatSource::Chat,
-                provider: record.provider,
-                model: record.model.unwrap_or_default(),
-                content: record.prompt,
-                workflow_mode: String::new(),
-                nle_edit_mode: None,
-                input_tokens: 0,
-                output_tokens: record.output_tokens,
-                created_at: record.created_at,
-            },
-        );
+        chat_stats.records.insert(0, ChatStatisticsRecord { task_id: record.task_id, session_id: record.session_id, subsystem: SubSystemEnum::InfiniteCanvas, role: "image".to_string(), source: ChatSource::Chat, provider: record.provider, model: record.model.unwrap_or_default(), content: record.prompt, workflow_mode: String::new(), nle_edit_mode: None, input_tokens: 0, output_tokens: record.output_tokens, created_at: record.created_at });
     }
 }
 /// Merge Infinite Canvas audio statistics into a ChatStatistics as records.
@@ -549,24 +434,7 @@ fn merge_infinitecanvas_audio_into_chat_statistics(chat_stats: &mut ChatStatisti
         }
         chat_stats.total_output_tokens = chat_stats.total_output_tokens.saturating_add(record.output_tokens);
         chat_stats.total_task_count = chat_stats.total_task_count.saturating_add(1);
-        chat_stats.records.insert(
-            0,
-            ChatStatisticsRecord {
-                task_id: record.task_id,
-                session_id: record.session_id,
-                subsystem: SubSystemEnum::InfiniteCanvas,
-                role: "audio".to_string(),
-                source: ChatSource::Chat,
-                provider: record.provider,
-                model: record.model.unwrap_or_default(),
-                content: record.prompt,
-                workflow_mode: String::new(),
-                nle_edit_mode: None,
-                input_tokens: 0,
-                output_tokens: record.output_tokens,
-                created_at: record.created_at,
-            },
-        );
+        chat_stats.records.insert(0, ChatStatisticsRecord { task_id: record.task_id, session_id: record.session_id, subsystem: SubSystemEnum::InfiniteCanvas, role: "audio".to_string(), source: ChatSource::Chat, provider: record.provider, model: record.model.unwrap_or_default(), content: record.prompt, workflow_mode: String::new(), nle_edit_mode: None, input_tokens: 0, output_tokens: record.output_tokens, created_at: record.created_at });
     }
 }
 /// Merge Infinite Canvas video statistics into a ChatStatistics as records.
@@ -578,24 +446,7 @@ fn merge_infinitecanvas_video_into_chat_statistics(chat_stats: &mut ChatStatisti
         }
         chat_stats.total_output_tokens = chat_stats.total_output_tokens.saturating_add(record.output_tokens);
         chat_stats.total_task_count = chat_stats.total_task_count.saturating_add(1);
-        chat_stats.records.insert(
-            0,
-            ChatStatisticsRecord {
-                task_id: record.task_id,
-                session_id: record.session_id,
-                subsystem: SubSystemEnum::InfiniteCanvas,
-                role: "video".to_string(),
-                source: ChatSource::Chat,
-                provider: record.provider,
-                model: record.model.unwrap_or_default(),
-                content: record.prompt,
-                workflow_mode: String::new(),
-                nle_edit_mode: None,
-                input_tokens: 0,
-                output_tokens: record.output_tokens,
-                created_at: record.created_at,
-            },
-        );
+        chat_stats.records.insert(0, ChatStatisticsRecord { task_id: record.task_id, session_id: record.session_id, subsystem: SubSystemEnum::InfiniteCanvas, role: "video".to_string(), source: ChatSource::Chat, provider: record.provider, model: record.model.unwrap_or_default(), content: record.prompt, workflow_mode: String::new(), nle_edit_mode: None, input_tokens: 0, output_tokens: record.output_tokens, created_at: record.created_at });
     }
 }
 // Cache manager (memory is the source of truth)
@@ -872,13 +723,7 @@ impl StatisticsCacheManager {
         }
         // Newest first across all subsystems.
         records.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-        ChatStatistics {
-            version: default_version(),
-            total_input_tokens: total_input,
-            total_output_tokens: total_output,
-            total_task_count: total_tasks,
-            records,
-        }
+        ChatStatistics { version: default_version(), total_input_tokens: total_input, total_output_tokens: total_output, total_task_count: total_tasks, records }
     }
 }
 /// Global statistics cache manager.

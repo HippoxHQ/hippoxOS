@@ -67,13 +67,7 @@ impl TerminalProcess {
         };
         #[cfg(not(target_os = "windows"))]
         let mut cmd = tokio::process::Command::new(shell);
-        cmd.current_dir(cwd)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .env("TERM", "xterm-256color")
-            .env("COLUMNS", cols.to_string())
-            .env("LINES", rows.to_string());
+        cmd.current_dir(cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).env("TERM", "xterm-256color").env("COLUMNS", cols.to_string()).env("LINES", rows.to_string());
         if cfg!(target_os = "windows") {
             cmd.arg("-NoExit");
             cmd.arg("-NoProfile");
@@ -266,15 +260,7 @@ pub async fn cmd_terminal_list() -> Result<Vec<TerminalSession>, String> {
     let mut result = Vec::new();
     for (id, process_arc) in pool.iter() {
         let process = process_arc.lock().await;
-        result.push(TerminalSession {
-            id: id.clone(),
-            pid: process.pid,
-            cwd: "".to_string(),
-            cols: 0,
-            rows: 0,
-            created_at: "".to_string(),
-            is_alive: process.is_alive,
-        });
+        result.push(TerminalSession { id: id.clone(), pid: process.pid, cwd: "".to_string(), cols: 0, rows: 0, created_at: "".to_string(), is_alive: process.is_alive });
     }
     Ok(result)
 }

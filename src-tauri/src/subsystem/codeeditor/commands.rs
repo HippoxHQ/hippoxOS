@@ -87,12 +87,7 @@ pub async fn cmd_open_in_terminal(path: String) -> Result<FileOperationResult, S
     }
     #[cfg(target_os = "linux")]
     {
-        let _ = crate::commons::hidden_cmd("gnome-terminal")
-            .args(["--working-directory", &path_str])
-            .spawn()
-            .or_else(|_| crate::commons::hidden_cmd("xfce4-terminal").args(["--working-directory", &path_str]).spawn())
-            .or_else(|_| crate::commons::hidden_cmd("kitty").args(["--directory", &path_str]).spawn())
-            .or_else(|_| crate::commons::hidden_cmd("alacritty").args(["--working-directory", &path_str]).spawn());
+        let _ = crate::commons::hidden_cmd("gnome-terminal").args(["--working-directory", &path_str]).spawn().or_else(|_| crate::commons::hidden_cmd("xfce4-terminal").args(["--working-directory", &path_str]).spawn()).or_else(|_| crate::commons::hidden_cmd("kitty").args(["--directory", &path_str]).spawn()).or_else(|_| crate::commons::hidden_cmd("alacritty").args(["--working-directory", &path_str]).spawn());
     }
     Ok(FileOperationResult { success: true, message: "Opened in terminal".to_string(), path: Some(path_str) })
 }
@@ -101,11 +96,7 @@ pub async fn cmd_create_file(base_path: String, file_name: String) -> Result<Fil
     let path_buf = PathBuf::from(&base_path).join(&file_name);
     if FileUtils::path_exists(&path_buf) {
         if path_buf.is_dir() {
-            return Ok(FileOperationResult {
-                success: false,
-                message: format!("A folder named '{}' already exists at this path", file_name),
-                path: None,
-            });
+            return Ok(FileOperationResult { success: false, message: format!("A folder named '{}' already exists at this path", file_name), path: None });
         }
         return Ok(FileOperationResult { success: false, message: format!("File already exists: {}", file_name), path: None });
     }
@@ -117,11 +108,7 @@ pub async fn cmd_create_file(base_path: String, file_name: String) -> Result<Fil
         }
     }
     match FileUtils::write_file_string(&path_buf, "") {
-        Ok(_) => Ok(FileOperationResult {
-            success: true,
-            message: format!("File created: {}", file_name),
-            path: Some(FileUtils::to_string_lossy(&path_buf)),
-        }),
+        Ok(_) => Ok(FileOperationResult { success: true, message: format!("File created: {}", file_name), path: Some(FileUtils::to_string_lossy(&path_buf)) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to create file: {}", e), path: None }),
     }
 }
@@ -130,20 +117,12 @@ pub async fn cmd_create_folder(base_path: String, folder_name: String) -> Result
     let path_buf = PathBuf::from(&base_path).join(&folder_name);
     if FileUtils::path_exists(&path_buf) {
         if path_buf.is_file() {
-            return Ok(FileOperationResult {
-                success: false,
-                message: format!("A file named '{}' already exists at this path", folder_name),
-                path: None,
-            });
+            return Ok(FileOperationResult { success: false, message: format!("A file named '{}' already exists at this path", folder_name), path: None });
         }
         return Ok(FileOperationResult { success: false, message: format!("Folder already exists: {}", folder_name), path: None });
     }
     match FileUtils::ensure_dir(&path_buf) {
-        Ok(_) => Ok(FileOperationResult {
-            success: true,
-            message: format!("Folder created: {}", folder_name),
-            path: Some(FileUtils::to_string_lossy(&path_buf)),
-        }),
+        Ok(_) => Ok(FileOperationResult { success: true, message: format!("Folder created: {}", folder_name), path: Some(FileUtils::to_string_lossy(&path_buf)) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to create folder: {}", e), path: None }),
     }
 }
@@ -151,12 +130,7 @@ pub async fn cmd_create_folder(base_path: String, folder_name: String) -> Result
 pub async fn cmd_rename(old_path: String, new_name: String) -> Result<FileMoveResult, String> {
     let old_path_buf = PathBuf::from(&old_path);
     if !FileUtils::path_exists(&old_path_buf) {
-        return Ok(FileMoveResult {
-            success: false,
-            message: format!("Path does not exist: {}", old_path),
-            old_path: Some(old_path),
-            new_path: None,
-        });
+        return Ok(FileMoveResult { success: false, message: format!("Path does not exist: {}", old_path), old_path: Some(old_path), new_path: None });
     }
     let new_path_buf = if let Some(parent) = old_path_buf.parent() {
         parent.join(&new_name)
@@ -165,28 +139,13 @@ pub async fn cmd_rename(old_path: String, new_name: String) -> Result<FileMoveRe
     };
     if FileUtils::path_exists(&new_path_buf) {
         if (old_path_buf.is_file() && new_path_buf.is_file()) || (old_path_buf.is_dir() && new_path_buf.is_dir()) {
-            return Ok(FileMoveResult {
-                success: false,
-                message: format!("Target already exists: {}", new_name),
-                old_path: Some(old_path),
-                new_path: None,
-            });
+            return Ok(FileMoveResult { success: false, message: format!("Target already exists: {}", new_name), old_path: Some(old_path), new_path: None });
         }
-        return Ok(FileMoveResult {
-            success: false,
-            message: format!("Target already exists with different type: {}", new_name),
-            old_path: Some(old_path),
-            new_path: None,
-        });
+        return Ok(FileMoveResult { success: false, message: format!("Target already exists with different type: {}", new_name), old_path: Some(old_path), new_path: None });
     }
     // fs::rename doesn't have a FileUtils equivalent, use std::fs
     match fs::rename(&old_path_buf, &new_path_buf) {
-        Ok(_) => Ok(FileMoveResult {
-            success: true,
-            message: format!("Renamed to: {}", new_name),
-            old_path: Some(old_path),
-            new_path: Some(FileUtils::to_string_lossy(&new_path_buf)),
-        }),
+        Ok(_) => Ok(FileMoveResult { success: true, message: format!("Renamed to: {}", new_name), old_path: Some(old_path), new_path: Some(FileUtils::to_string_lossy(&new_path_buf)) }),
         Err(e) => Ok(FileMoveResult { success: false, message: format!("Rename failed: {}", e), old_path: Some(old_path), new_path: None }),
     }
 }
@@ -225,11 +184,7 @@ pub async fn cmd_copy(source_path: String, target_path: String) -> Result<FileOp
             }
         }
     }
-    let result = if source_buf.is_dir() {
-        copy_dir_all(&source_buf, &target_buf)
-    } else {
-        FileUtils::copy_file(&source_buf, &target_buf).map(|_| ()).map_err(|e| e.to_string())
-    };
+    let result = if source_buf.is_dir() { copy_dir_all(&source_buf, &target_buf) } else { FileUtils::copy_file(&source_buf, &target_buf).map(|_| ()).map_err(|e| e.to_string()) };
     match result {
         Ok(_) => Ok(FileOperationResult { success: true, message: format!("Copied to: {}", target_path), path: Some(target_path) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Copy failed: {}", e), path: None }),
@@ -253,25 +208,13 @@ pub async fn cmd_write_file(path: String, content: String) -> Result<FileOperati
 pub async fn cmd_search_in_files(workspace_path: String, query: String) -> Result<SearchInFilesResult, String> {
     let workspace_buf = PathBuf::from(&workspace_path);
     if !FileUtils::path_exists(&workspace_buf) || !workspace_buf.is_dir() {
-        return Ok(SearchInFilesResult {
-            success: false,
-            message: "Workspace path does not exist or is not a directory".to_string(),
-            total_files: 0,
-            total_matches: 0,
-            results: Vec::new(),
-        });
+        return Ok(SearchInFilesResult { success: false, message: "Workspace path does not exist or is not a directory".to_string(), total_files: 0, total_matches: 0, results: Vec::new() });
     }
     let query_lower = query.to_lowercase();
     let query_regex = match Regex::new(&regex::escape(&query)) {
         Ok(re) => Arc::new(re),
         Err(_) => {
-            return Ok(SearchInFilesResult {
-                success: false,
-                message: "Invalid search query".to_string(),
-                total_files: 0,
-                total_matches: 0,
-                results: Vec::new(),
-            });
+            return Ok(SearchInFilesResult { success: false, message: "Invalid search query".to_string(), total_files: 0, total_matches: 0, results: Vec::new() });
         }
     };
     let query_lower_arc = Arc::new(query_lower);
@@ -306,17 +249,8 @@ pub async fn cmd_search_in_files(workspace_path: String, query: String) -> Resul
                 let mut start = 0;
                 while let Some(matched) = query_regex.find_at(&line, start) {
                     let context_before = if matched.start() > 50 { &line[matched.start() - 50..matched.start()] } else { &line[0..matched.start()] };
-                    let context_after =
-                        if matched.end() + 50 < line.len() { &line[matched.end()..matched.end() + 50] } else { &line[matched.end()..] };
-                    matches.push(SearchMatch {
-                        line: line.to_string(),
-                        line_number: line_num + 1,
-                        start_index: matched.start(),
-                        end_index: matched.end(),
-                        context_before: context_before.to_string(),
-                        context_after: context_after.to_string(),
-                        matched_text: matched.as_str().to_string(),
-                    });
+                    let context_after = if matched.end() + 50 < line.len() { &line[matched.end()..matched.end() + 50] } else { &line[matched.end()..] };
+                    matches.push(SearchMatch { line: line.to_string(), line_number: line_num + 1, start_index: matched.start(), end_index: matched.end(), context_before: context_before.to_string(), context_after: context_after.to_string(), matched_text: matched.as_str().to_string() });
                     match_count += 1;
                     start = matched.end();
                 }
@@ -329,46 +263,19 @@ pub async fn cmd_search_in_files(workspace_path: String, query: String) -> Resul
         .collect();
     let total_files = results.len();
     let total_matches: usize = results.iter().map(|r| r.match_count).sum();
-    Ok(SearchInFilesResult {
-        success: true,
-        message: format!("Found {} matches in {} files", total_matches, total_files),
-        total_files,
-        total_matches,
-        results,
-    })
+    Ok(SearchInFilesResult { success: true, message: format!("Found {} matches in {} files", total_matches, total_files), total_files, total_matches, results })
 }
 fn is_binary_file(path: &std::path::Path) -> bool {
     if let Some(ext) = path.extension() {
         let ext = ext.to_string_lossy().to_lowercase();
-        let binary_exts = vec![
-            "png", "jpg", "jpeg", "gif", "bmp", "ico", "webp", "mp3", "mp4", "avi", "mov", "wmv", "flv", "mkv", "zip", "rar", "7z", "tar", "gz",
-            "bz2", "exe", "dll", "so", "dylib", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pyc", "class", "o", "a",
-        ];
+        let binary_exts = vec!["png", "jpg", "jpeg", "gif", "bmp", "ico", "webp", "mp3", "mp4", "avi", "mov", "wmv", "flv", "mkv", "zip", "rar", "7z", "tar", "gz", "bz2", "exe", "dll", "so", "dylib", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pyc", "class", "o", "a"];
         return binary_exts.contains(&ext.as_str());
     }
     false
 }
 fn is_ignored_dir(name: &std::ffi::OsStr) -> bool {
     let name = name.to_string_lossy();
-    name == "node_modules"
-        || name == "target"
-        || name == "dist"
-        || name == "build"
-        || name == ".git"
-        || name == ".next"
-        || name == ".nuxt"
-        || name == "coverage"
-        || name == ".cache"
-        || name == "vendor"
-        || name == "bower_components"
-        || name == "venv"
-        || name == ".venv"
-        || name == "env"
-        || name == ".env"
-        || name == "__pycache__"
-        || name == ".DS_Store"
-        || name == "Thumbs.db"
-        || name.starts_with('.')
+    name == "node_modules" || name == "target" || name == "dist" || name == "build" || name == ".git" || name == ".next" || name == ".nuxt" || name == "coverage" || name == ".cache" || name == "vendor" || name == "bower_components" || name == "venv" || name == ".venv" || name == "env" || name == ".env" || name == "__pycache__" || name == ".DS_Store" || name == "Thumbs.db" || name.starts_with('.')
 }
 fn copy_dir_all(src: &PathBuf, dst: &PathBuf) -> Result<(), String> {
     if !FileUtils::path_exists(dst) {
@@ -415,9 +322,7 @@ fn get_source_path_from_metadata(metadata: &WorkspaceMetadata, tmp_path: &str) -
 pub async fn cmd_ensure_tmp_dir(workspace_path: String) -> Result<FileOperationResult, String> {
     let tmp_dir = get_tmp_dir(&workspace_path);
     match FileUtils::ensure_dir(&tmp_dir) {
-        Ok(_) => {
-            Ok(FileOperationResult { success: true, message: "Tmp directory ensured".to_string(), path: Some(FileUtils::to_string_lossy(&tmp_dir)) })
-        }
+        Ok(_) => Ok(FileOperationResult { success: true, message: "Tmp directory ensured".to_string(), path: Some(FileUtils::to_string_lossy(&tmp_dir)) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to create tmp directory: {}", e), path: None }),
     }
 }
@@ -444,11 +349,7 @@ pub async fn cmd_save_metadata(workspace_path: String, metadata: WorkspaceMetada
     let metadata_path = get_metadata_path(&workspace_path);
     match serde_json::to_string_pretty(&metadata) {
         Ok(content) => match FileUtils::write_file_string(&metadata_path, &content) {
-            Ok(_) => Ok(FileOperationResult {
-                success: true,
-                message: "Metadata saved".to_string(),
-                path: Some(FileUtils::to_string_lossy(&metadata_path)),
-            }),
+            Ok(_) => Ok(FileOperationResult { success: true, message: "Metadata saved".to_string(), path: Some(FileUtils::to_string_lossy(&metadata_path)) }),
             Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to write metadata: {}", e), path: None }),
         },
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to serialize metadata: {}", e), path: None }),
@@ -494,9 +395,7 @@ pub async fn cmd_delete_from_tmp(workspace_path: String, tmp_name: String) -> Re
         return Ok(FileOperationResult { success: true, message: "Tmp file does not exist".to_string(), path: None });
     }
     match FileUtils::remove_file(&tmp_file) {
-        Ok(_) => {
-            Ok(FileOperationResult { success: true, message: "Deleted from tmp".to_string(), path: Some(FileUtils::to_string_lossy(&tmp_file)) })
-        }
+        Ok(_) => Ok(FileOperationResult { success: true, message: "Deleted from tmp".to_string(), path: Some(FileUtils::to_string_lossy(&tmp_file)) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to delete tmp file: {}", e), path: None }),
     }
 }
@@ -515,9 +414,7 @@ pub async fn cmd_copy_to_tmp(workspace_path: String, source_path: String, tmp_na
     }
     let tmp_file = tmp_dir.join(&tmp_name);
     match FileUtils::copy_file(&source, &tmp_file) {
-        Ok(_) => {
-            Ok(FileOperationResult { success: true, message: "Copied file to tmp".to_string(), path: Some(FileUtils::to_string_lossy(&tmp_file)) })
-        }
+        Ok(_) => Ok(FileOperationResult { success: true, message: "Copied file to tmp".to_string(), path: Some(FileUtils::to_string_lossy(&tmp_file)) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to copy to tmp: {}", e), path: None }),
     }
 }
@@ -571,11 +468,7 @@ pub async fn cmd_sync_metadata_on_rename(workspace_path: String, old_path: Strin
     }
     match serde_json::to_string_pretty(&metadata) {
         Ok(json) => match FileUtils::write_file_string(&metadata_path, &json) {
-            Ok(_) => Ok(FileOperationResult {
-                success: true,
-                message: "Metadata synced on rename".to_string(),
-                path: Some(FileUtils::to_string_lossy(&metadata_path)),
-            }),
+            Ok(_) => Ok(FileOperationResult { success: true, message: "Metadata synced on rename".to_string(), path: Some(FileUtils::to_string_lossy(&metadata_path)) }),
             Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to write metadata: {}", e), path: None }),
         },
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to serialize metadata: {}", e), path: None }),
@@ -620,11 +513,7 @@ pub async fn cmd_sync_metadata_on_delete(workspace_path: String, path: String) -
     }
     match serde_json::to_string_pretty(&metadata) {
         Ok(json) => match FileUtils::write_file_string(&metadata_path, &json) {
-            Ok(_) => Ok(FileOperationResult {
-                success: true,
-                message: "Metadata synced on delete".to_string(),
-                path: Some(FileUtils::to_string_lossy(&metadata_path)),
-            }),
+            Ok(_) => Ok(FileOperationResult { success: true, message: "Metadata synced on delete".to_string(), path: Some(FileUtils::to_string_lossy(&metadata_path)) }),
             Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to write metadata: {}", e), path: None }),
         },
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to serialize metadata: {}", e), path: None }),
@@ -677,11 +566,7 @@ pub async fn cmd_cleanup_orphaned_tmp(workspace_path: String) -> Result<FileOper
             }
         }
     }
-    Ok(FileOperationResult {
-        success: true,
-        message: format!("Cleaned up {} orphaned tmp files", deleted_count),
-        path: Some(FileUtils::to_string_lossy(&tmp_dir)),
-    })
+    Ok(FileOperationResult { success: true, message: format!("Cleaned up {} orphaned tmp files", deleted_count), path: Some(FileUtils::to_string_lossy(&tmp_dir)) })
 }
 #[command]
 pub async fn cmd_generate_tmp_name(source_path: String) -> Result<String, String> {

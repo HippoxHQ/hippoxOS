@@ -70,14 +70,7 @@ pub fn ensure_workspace_directory() -> Result<PathBuf, String> {
 pub fn init_default_workspace() -> Result<WorkspaceInstance, String> {
     let workspace_dir = ensure_workspace_directory()?;
     let now = Local::now().to_rfc3339();
-    let instance = WorkspaceInstance {
-        id: format!("workspace_{}", Local::now().timestamp()),
-        name: "workspace".to_string(),
-        workspace_path: workspace_dir.to_string_lossy().to_string(),
-        is_default: true,
-        created_at: now.clone(),
-        updated_at: now,
-    };
+    let instance = WorkspaceInstance { id: format!("workspace_{}", Local::now().timestamp()), name: "workspace".to_string(), workspace_path: workspace_dir.to_string_lossy().to_string(), is_default: true, created_at: now.clone(), updated_at: now };
     Ok(instance)
 }
 pub fn ensure_workspace_config() -> Result<(), String> {

@@ -1,7 +1,7 @@
 use crate::commands::FileOperationResult;
 use crate::commons::FileUtils;
-use crate::subsystem::sandbox3d::get_sandbox3d_gif_path;
 use crate::subsystem::nle::{register_overlay, OverlayType};
+use crate::subsystem::sandbox3d::get_sandbox3d_gif_path;
 use chrono::Utc;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use regex::Regex;
@@ -36,11 +36,7 @@ pub async fn cmd_upload_sandbox3d_gif(session_id: String, task_id: String, gif_d
     }
     // Write file using FileUtils (overwrites if exists)
     match FileUtils::write_file(&target_path, &gif_data) {
-        Ok(_) => Ok(FileOperationResult {
-            success: true,
-            message: "GIF uploaded successfully".to_string(),
-            path: Some(target_path.to_string_lossy().to_string()),
-        }),
+        Ok(_) => Ok(FileOperationResult { success: true, message: "GIF uploaded successfully".to_string(), path: Some(target_path.to_string_lossy().to_string()) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to write GIF file: {:?}", e), path: None }),
     }
 }
@@ -89,11 +85,7 @@ pub async fn cmd_delete_sandbox3d_gif(session_id: String, task_id: String) -> Re
         return Ok(FileOperationResult { success: true, message: "GIF does not exist, nothing to delete".to_string(), path: None });
     }
     match FileUtils::remove_file(&target_path) {
-        Ok(_) => Ok(FileOperationResult {
-            success: true,
-            message: "GIF deleted successfully".to_string(),
-            path: Some(target_path.to_string_lossy().to_string()),
-        }),
+        Ok(_) => Ok(FileOperationResult { success: true, message: "GIF deleted successfully".to_string(), path: Some(target_path.to_string_lossy().to_string()) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to delete GIF: {:?}", e), path: None }),
     }
 }
@@ -131,9 +123,7 @@ pub async fn cmd_register_3d_material(app_handle: tauri::AppHandle, session_id: 
     }
     // Call register_overlay with the GIF path
     match register_overlay(app_handle, Some(gif_path.to_string_lossy().to_string()), OverlayType::Image, None, "3d".to_string()) {
-        Ok(result) => {
-            Ok(FileOperationResult { success: true, message: "Material registered successfully".to_string(), path: Some(result.file_path) })
-        }
+        Ok(result) => Ok(FileOperationResult { success: true, message: "Material registered successfully".to_string(), path: Some(result.file_path) }),
         Err(e) => Ok(FileOperationResult { success: false, message: format!("Failed to register material: {}", e), path: None }),
     }
 }

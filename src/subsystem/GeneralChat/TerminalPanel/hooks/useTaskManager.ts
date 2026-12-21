@@ -16,8 +16,6 @@ export const useTaskManager = (currentSessionId?: string) => {
     });
     return unsubscribe;
   }, []);
-  const activeTasks = tasks.filter(
-    (task) => !currentSessionId || task.session_id === currentSessionId,
-  );
+  const activeTasks = tasks.filter((task) => !currentSessionId || task.session_id === currentSessionId);
   return { tasks, setTasks, activeTasks };
 };

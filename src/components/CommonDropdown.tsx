@@ -222,6 +222,7 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
             flexDirection: "column",
           }}
         >
+          {/* Scrollable options container */}
           <div
             className="common-dropdown-options-scroll"
             style={{
@@ -296,6 +297,7 @@ export const CommonDropdown: React.FC<CommonDropdownProps> = ({ options, value, 
               );
             })}
           </div>
+          {/* Custom scrollbar */}
           <CustomVerticalScrollbar scrollRef={{ current: menuRef.current?.querySelector(".common-dropdown-options-scroll") as HTMLDivElement }} />
         </div>
       )}

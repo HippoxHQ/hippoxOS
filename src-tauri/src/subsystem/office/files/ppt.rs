@@ -1,8 +1,6 @@
 //! PowerPoint presentation operations: contract layer over the f_ppt engine.
 use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
-use f_ppt::{
-    FBackground, FBackgroundType, FPpt, FRun, FRunProperties, FShape, FShapeContainer, FShapeProperties, FSlide, FSlideId, FTextBody, FTextParagraph,
-};
+use f_ppt::{FBackground, FBackgroundType, FPpt, FRun, FRunProperties, FShape, FShapeContainer, FShapeProperties, FSlide, FSlideId, FTextBody, FTextParagraph};
 use log::debug;
 /// Get the PowerPoint presentation data of a file inside a task.
 pub fn get_ppt_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FPpt, String> {
@@ -53,17 +51,7 @@ pub fn remove_slide(session_id: &str, task_id: &str, file_id: &str, index: usize
     save_ppt_data(session_id, task_id, file_id, ppt)
 }
 /// Add a text box shape to the slide at the given index.
-pub fn add_text_box(
-    session_id: &str,
-    task_id: &str,
-    file_id: &str,
-    slide_index: usize,
-    text: &str,
-    x: i64,
-    y: i64,
-    width: u32,
-    height: u32,
-) -> Result<(), String> {
+pub fn add_text_box(session_id: &str, task_id: &str, file_id: &str, slide_index: usize, text: &str, x: i64, y: i64, width: u32, height: u32) -> Result<(), String> {
     debug!("add_text_box - START: session_id={}, task_id={}, file_id={}, slide_index={}", session_id, task_id, file_id, slide_index);
     let mut ppt = get_ppt_data(session_id, task_id, file_id)?;
     if slide_index >= ppt.slides.len() {
@@ -72,23 +60,9 @@ pub fn add_text_box(
     let slide_id = &mut ppt.slides[slide_index];
     let slide = slide_id.slide.as_mut().ok_or_else(|| format!("Slide {} has no content", slide_index))?;
     let run = FRun { text: text.to_string(), properties: FRunProperties::default(), raw_xml: None };
-    let paragraph = FTextParagraph {
-        alignment: None,
-        runs: vec![run],
-        bullet_char: None,
-        indent_level: None,
-        line_spacing: None,
-        space_before: None,
-        space_after: None,
-        raw_xml: None,
-    };
+    let paragraph = FTextParagraph { alignment: None, runs: vec![run], bullet_char: None, indent_level: None, line_spacing: None, space_before: None, space_after: None, raw_xml: None };
     let text_body = FTextBody { body_properties: Default::default(), paragraphs: vec![paragraph] };
-    let shape = FShapeContainer {
-        id: (slide.shapes.len() as u32) + 1,
-        name: format!("TextBox {}", slide.shapes.len() + 1),
-        properties: FShapeProperties { x, y, width, height, rotation: None, flip_horizontal: false, flip_vertical: false },
-        text_body,
-    };
+    let shape = FShapeContainer { id: (slide.shapes.len() as u32) + 1, name: format!("TextBox {}", slide.shapes.len() + 1), properties: FShapeProperties { x, y, width, height, rotation: None, flip_horizontal: false, flip_vertical: false }, text_body };
     slide.shapes.push(FShape::TextBox(shape));
     save_ppt_data(session_id, task_id, file_id, ppt)
 }

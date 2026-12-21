@@ -34,7 +34,7 @@ impl TrayManager {
         let _ = crate::windows::SubmenuManager::precreate_submenu_window(&app_handle);
         Ok(())
     }
-    /// Create the tray webview window once (hidden, off-screen). 
+    /// Create the tray webview window once (hidden, off-screen).
     fn ensure_tray_window_precreated<R: Runtime>(app_handle: &AppHandle<R>) -> Result<(), Box<dyn std::error::Error>> {
         let window_label = format!("{}", WindowIdentifier::Tray);
         if app_handle.get_webview_window(&window_label).is_some() {
@@ -96,13 +96,7 @@ impl TrayManager {
         Ok(())
     }
     /// Place the tray popover next to the tray icon.
-    fn calculate_window_position<R: Runtime>(
-        app_handle: &AppHandle<R>,
-        icon_physical_x: f64,
-        icon_physical_y: f64,
-        menu_width: f64,
-        menu_height: f64,
-    ) -> Result<(f64, f64), Box<dyn std::error::Error>> {
+    fn calculate_window_position<R: Runtime>(app_handle: &AppHandle<R>, icon_physical_x: f64, icon_physical_y: f64, menu_width: f64, menu_height: f64) -> Result<(f64, f64), Box<dyn std::error::Error>> {
         let monitor = match app_handle.primary_monitor()? {
             Some(m) => m,
             None => {
@@ -154,9 +148,7 @@ impl TrayManager {
     }
     fn set_default_llm<R: Runtime>(app_handle: &AppHandle<R>, instance_id: String) {
         use crate::commands::cmd_set_default_llm_instance;
-        let lang = crate::commons::get_setting_with_default("language", serde_json::json!("en"))
-            .map(|v| v.as_str().unwrap_or("en").to_string())
-            .unwrap_or_else(|_| "en".to_string());
+        let lang = crate::commons::get_setting_with_default("language", serde_json::json!("en")).map(|v| v.as_str().unwrap_or("en").to_string()).unwrap_or_else(|_| "en".to_string());
         let rt = tokio::runtime::Runtime::new().unwrap();
         match rt.block_on(cmd_set_default_llm_instance(instance_id.clone())) {
             Ok(_) => {
@@ -215,11 +207,7 @@ impl TrayManager {
         Self::open_path(&notification_dir);
     }
     fn open_workspace_directory() {
-        let workspace_path = crate::workspace::get_default_workspace()
-            .ok()
-            .flatten()
-            .map(|ws| ws.workspace_path)
-            .unwrap_or_else(|| crate::commands::get_app_root_dir().join("workspace").to_string_lossy().to_string());
+        let workspace_path = crate::workspace::get_default_workspace().ok().flatten().map(|ws| ws.workspace_path).unwrap_or_else(|| crate::commands::get_app_root_dir().join("workspace").to_string_lossy().to_string());
         let workspace_dir = std::path::PathBuf::from(&workspace_path);
         if !workspace_dir.exists() {
             let _ = FileUtils::ensure_dir(&workspace_dir);

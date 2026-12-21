@@ -7,7 +7,7 @@ export function useTheme(initialTheme?: string) {
       return initialTheme as Theme;
     }
     const saved = localStorage.getItem("hippox-theme");
-    return (saved === "dark" || saved === "light") ? saved as Theme : "dark";
+    return saved === "dark" || saved === "light" ? (saved as Theme) : "dark";
   });
   useEffect(() => {
     if (initialTheme) {
@@ -19,9 +19,7 @@ export function useTheme(initialTheme?: string) {
     setTheme(newTheme);
     await configCommands.saveSettingsTheme(newTheme);
     localStorage.setItem("hippox-theme", newTheme);
-    window.dispatchEvent(
-      new CustomEvent("theme-changed", { detail: { theme: newTheme } }),
-    );
+    window.dispatchEvent(new CustomEvent("theme-changed", { detail: { theme: newTheme } }));
   };
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);

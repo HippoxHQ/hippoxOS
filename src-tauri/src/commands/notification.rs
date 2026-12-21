@@ -120,15 +120,7 @@ fn load_all_notifications() -> Result<Vec<SystemNotification>, String> {
 /// Add a new notification
 #[tauri::command]
 pub async fn cmd_notification_add(params: AddNotificationParams) -> Result<SystemNotification, String> {
-    let notification = SystemNotification {
-        id: Uuid::new_v4().to_string(),
-        title: params.title,
-        message: params.message,
-        notification_type: params.notification_type.unwrap_or_else(|| "info".to_string()),
-        timestamp: chrono::Local::now().to_rfc3339(),
-        read: false,
-        data: params.data,
-    };
+    let notification = SystemNotification { id: Uuid::new_v4().to_string(), title: params.title, message: params.message, notification_type: params.notification_type.unwrap_or_else(|| "info".to_string()), timestamp: chrono::Local::now().to_rfc3339(), read: false, data: params.data };
     // Save the notification
     save_notification_to_file(&notification)?;
     // Enforce maximum notification limit
@@ -274,10 +266,7 @@ pub async fn cmd_notification_get_by_date_range(start_date: String, end_date: St
     let notifications = load_all_notifications()?;
     let start = chrono::DateTime::parse_from_rfc3339(&start_date).map_err(|e| format!("Invalid start date: {}", e))?;
     let end = chrono::DateTime::parse_from_rfc3339(&end_date).map_err(|e| format!("Invalid end date: {}", e))?;
-    Ok(notifications
-        .into_iter()
-        .filter(|n| if let Ok(ts) = chrono::DateTime::parse_from_rfc3339(&n.timestamp) { ts >= start && ts <= end } else { false })
-        .collect())
+    Ok(notifications.into_iter().filter(|n| if let Ok(ts) = chrono::DateTime::parse_from_rfc3339(&n.timestamp) { ts >= start && ts <= end } else { false }).collect())
 }
 /// Add info notification (convenience wrapper)
 #[tauri::command]

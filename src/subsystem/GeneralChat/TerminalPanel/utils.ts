@@ -1,6 +1,5 @@
 import { showToast, ToastType } from "../../../components/Toast";
 import { TaskStatusEnum, StepStatusEnum } from "../../../core/types";
-
 export const logToConsole = (level: string, message: string, data?: any) => {
   const timestamp = new Date().toLocaleTimeString();
   switch (level) {
@@ -17,7 +16,6 @@ export const logToConsole = (level: string, message: string, data?: any) => {
       console.log(`[${timestamp}] ${message}`, data || "");
   }
 };
-
 export const getTaskStatusIcon = (status: string): string => {
   switch (status) {
     case TaskStatusEnum.Completed:
@@ -38,7 +36,6 @@ export const getTaskStatusIcon = (status: string): string => {
       return "📌";
   }
 };
-
 export const getTaskStatusText = (t: (key: string) => string, status: string) => {
   switch (status) {
     case TaskStatusEnum.Completed:
@@ -59,7 +56,6 @@ export const getTaskStatusText = (t: (key: string) => string, status: string) =>
       return status;
   }
 };
-
 export const getStepStatusIcon = (status: string): string => {
   switch (status) {
     case StepStatusEnum.Success:
@@ -74,7 +70,6 @@ export const getStepStatusIcon = (status: string): string => {
       return "⏳";
   }
 };
-
 export const getStepStatusText = (status: string): string => {
   switch (status) {
     case StepStatusEnum.Success:
@@ -89,7 +84,6 @@ export const getStepStatusText = (status: string): string => {
       return status;
   }
 };
-
 export const formatTime = (timeStr: string) => {
   try {
     const date = new Date(timeStr);
@@ -98,7 +92,6 @@ export const formatTime = (timeStr: string) => {
     return "";
   }
 };
-
 export const formatDuration = (ms?: number): string => {
   if (ms === undefined) return "";
   if (ms === 0) return "<1ms";
@@ -107,7 +100,6 @@ export const formatDuration = (ms?: number): string => {
   }
   return `${ms}ms`;
 };
-
 export const formatFileSize = (bytes: number): string => {
   if (bytes === 0) return "0 B";
   const k = 1024;
@@ -115,7 +107,6 @@ export const formatFileSize = (bytes: number): string => {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 };
-
 export const formatParameters = (params?: string): string => {
   if (!params || params === "{}") return "";
   try {
@@ -131,7 +122,6 @@ export const formatParameters = (params?: string): string => {
     return params.length > 50 ? params.substring(0, 50) + "..." : params;
   }
 };
-
 export const getFullParams = (params: string): string => {
   try {
     const parsed = JSON.parse(params);
@@ -140,7 +130,6 @@ export const getFullParams = (params: string): string => {
     return params;
   }
 };
-
 export const getShortParams = (params: string): string => {
   if (!params || params === "{}") return "";
   try {
@@ -156,7 +145,6 @@ export const getShortParams = (params: string): string => {
     return params.length > 50 ? params.substring(0, 50) + "..." : params;
   }
 };
-
 export const copyToClipboard = async (text: string | undefined, t: (key: string) => string) => {
   try {
     if (!text) {
@@ -169,4 +157,3 @@ export const copyToClipboard = async (text: string | undefined, t: (key: string)
     showToast(ToastType.ERROR, t("common.copyFailed") || "Copy Failed");
   }
 };
-

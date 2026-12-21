@@ -250,22 +250,7 @@ pub struct ScheduledTaskResponse {
 pub async fn cmd_scheduled_task_create(state: State<'_, AppState>, request: CreateScheduledTaskRequest) -> Result<ScheduledTaskResponse, String> {
     let task_id = get_next_task_id()?;
     let now = chrono::Local::now().to_rfc3339();
-    let task = ScheduledTask {
-        id: task_id.clone(),
-        name: request.name,
-        schedule_type: request.schedule_type,
-        schedule_config: request.schedule_config,
-        enabled: request.enabled,
-        action_type: request.action_type,
-        created_at: now.clone(),
-        updated_at: now.clone(),
-        last_executed_at: None,
-        next_execution_at: None,
-        completed: false,
-        execution_count: 0,
-        last_status: None,
-        workflow_mode: request.workflow_mode,
-    };
+    let task = ScheduledTask { id: task_id.clone(), name: request.name, schedule_type: request.schedule_type, schedule_config: request.schedule_config, enabled: request.enabled, action_type: request.action_type, created_at: now.clone(), updated_at: now.clone(), last_executed_at: None, next_execution_at: None, completed: false, execution_count: 0, last_status: None, workflow_mode: request.workflow_mode };
     // Create task directory and save files
     create_task_directory(&task_id)?;
     save_task_config(&task)?;
@@ -281,32 +266,13 @@ pub async fn cmd_scheduled_task_create(state: State<'_, AppState>, request: Crea
     if let Some(pool) = state.get_task_pool().await {
         let _ = scheduled_task_pool::add_task_to_pool(pool, task.clone()).await;
     }
-    Ok(ScheduledTaskResponse {
-        task,
-        natural_language_content: Some(natural_content),
-        skill_md_content: if skill_content.is_empty() { None } else { Some(skill_content) },
-    })
+    Ok(ScheduledTaskResponse { task, natural_language_content: Some(natural_content), skill_md_content: if skill_content.is_empty() { None } else { Some(skill_content) } })
 }
 /// Update a scheduled task
 #[tauri::command]
 pub async fn cmd_scheduled_task_update(state: State<'_, AppState>, request: UpdateScheduledTaskRequest) -> Result<ScheduledTaskResponse, String> {
     let now = chrono::Local::now().to_rfc3339();
-    let mut task = ScheduledTask {
-        id: request.id.clone(),
-        name: request.name,
-        schedule_type: request.schedule_type,
-        schedule_config: request.schedule_config,
-        enabled: request.enabled,
-        action_type: request.action_type,
-        created_at: now.clone(),
-        updated_at: now.clone(),
-        last_executed_at: None,
-        next_execution_at: None,
-        completed: false,
-        execution_count: 0,
-        last_status: None,
-        workflow_mode: request.workflow_mode,
-    };
+    let mut task = ScheduledTask { id: request.id.clone(), name: request.name, schedule_type: request.schedule_type, schedule_config: request.schedule_config, enabled: request.enabled, action_type: request.action_type, created_at: now.clone(), updated_at: now.clone(), last_executed_at: None, next_execution_at: None, completed: false, execution_count: 0, last_status: None, workflow_mode: request.workflow_mode };
     // Load existing task to preserve created_at and other fields
     if let Some(existing_task) = load_task_config(&request.id)? {
         task.created_at = existing_task.created_at;
@@ -329,11 +295,7 @@ pub async fn cmd_scheduled_task_update(state: State<'_, AppState>, request: Upda
     if let Some(pool) = state.get_task_pool().await {
         let _ = scheduled_task_pool::update_task_in_pool(pool, task.clone()).await;
     }
-    Ok(ScheduledTaskResponse {
-        task,
-        natural_language_content: Some(natural_content),
-        skill_md_content: if skill_content.is_empty() { None } else { Some(skill_content) },
-    })
+    Ok(ScheduledTaskResponse { task, natural_language_content: Some(natural_content), skill_md_content: if skill_content.is_empty() { None } else { Some(skill_content) } })
 }
 /// Get a single scheduled task details
 #[tauri::command]

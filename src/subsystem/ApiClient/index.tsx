@@ -44,23 +44,7 @@ interface ApiClientPageProps {
 /**
  * Main ApiClient Page Component
  */
-const ApiClientPage: React.FC<ApiClientPageProps> = ({
-  t = (key: string) => key,
-  isFunctionPanelMaximized = false,
-  onCloseSkillsManager,
-  theme = "dark",
-  i18n = "en",
-  mapData,
-  onMapLoad,
-  onMapClick,
-  onMapMoveEnd,
-  onFileClick,
-  language = "en",
-  onDragOverInputChange,
-  executionLogs,
-  onClearLogs,
-  initSessionId = null,
-}) => {
+const ApiClientPage: React.FC<ApiClientPageProps> = ({ t = (key: string) => key, isFunctionPanelMaximized = false, onCloseSkillsManager, theme = "dark", i18n = "en", mapData, onMapLoad, onMapClick, onMapMoveEnd, onFileClick, language = "en", onDragOverInputChange, executionLogs, onClearLogs, initSessionId = null }) => {
   // Session management
   const { currentSessionId: apiClientSessionId, handleSendMessage: apiClientHandleSendMessage, handleSwitchSession: apiClientHandleSwitchSession, handleNewSession: apiClientHandleNewSession, shouldShowWelcome: apiClientShouldShowWelcome } = useApiClientSession(language as "zh" | "en", true);
   // Panel state

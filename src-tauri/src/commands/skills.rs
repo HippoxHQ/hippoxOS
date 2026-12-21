@@ -181,18 +181,7 @@ fn parse_skill_from_markdown(path: &PathBuf, skill_id: &str) -> Result<SkillData
             }
         }
     }
-    Ok(SkillData {
-        id: skill_id.to_string(),
-        name: if name.is_empty() { skill_id.to_string() } else { name },
-        description,
-        category: "other".to_string(),
-        tags,
-        steps,
-        created_at: if created_at.is_empty() { chrono::Local::now().to_rfc3339() } else { created_at },
-        updated_at: if updated_at.is_empty() { chrono::Local::now().to_rfc3339() } else { updated_at },
-        installed: true,
-        path: path.to_string_lossy().to_string(),
-    })
+    Ok(SkillData { id: skill_id.to_string(), name: if name.is_empty() { skill_id.to_string() } else { name }, description, category: "other".to_string(), tags, steps, created_at: if created_at.is_empty() { chrono::Local::now().to_rfc3339() } else { created_at }, updated_at: if updated_at.is_empty() { chrono::Local::now().to_rfc3339() } else { updated_at }, installed: true, path: path.to_string_lossy().to_string() })
 }
 fn save_skill_history(history: &SkillHistory) -> Result<(), String> {
     ensure_history_dir()?;
@@ -285,30 +274,12 @@ pub async fn cmd_create_skill(request: CreateSkillRequest) -> Result<SkillData, 
     }
     let now = chrono::Local::now().to_rfc3339();
     let skill_md_path = get_skill_md_path(&category, &skill_id);
-    let skill = SkillData {
-        id: skill_id.clone(),
-        name: request.name,
-        description: request.description,
-        category: category.clone(),
-        tags: request.tags,
-        steps: request.steps,
-        created_at: now.clone(),
-        updated_at: now.clone(),
-        installed: true,
-        path: FileUtils::to_string_lossy(&skill_md_path),
-    };
+    let skill = SkillData { id: skill_id.clone(), name: request.name, description: request.description, category: category.clone(), tags: request.tags, steps: request.steps, created_at: now.clone(), updated_at: now.clone(), installed: true, path: FileUtils::to_string_lossy(&skill_md_path) };
     let skill_dir = get_skill_dir(&category, &skill_id);
     FileUtils::ensure_dir(&skill_dir).map_err(|e| format!("Failed to create skill directory: {}", e))?;
     let markdown_content = skill_to_markdown(&skill);
     FileUtils::write_file_string(&skill_md_path, &markdown_content).map_err(|e| format!("Failed to write SKILL.md: {}", e))?;
-    let history = SkillHistory {
-        id: Uuid::new_v4().to_string(),
-        skill_id: skill_id.clone(),
-        skill_name: skill.name.clone(),
-        action: "create".to_string(),
-        timestamp: now,
-        details: None,
-    };
+    let history = SkillHistory { id: Uuid::new_v4().to_string(), skill_id: skill_id.clone(), skill_name: skill.name.clone(), action: "create".to_string(), timestamp: now, details: None };
     save_skill_history(&history)?;
     Ok(skill)
 }
@@ -342,18 +313,7 @@ pub async fn cmd_update_skill(request: UpdateSkillRequest) -> Result<SkillData, 
         // Use fs for rename as FileUtils doesn't have rename
         std::fs::rename(&old_skill_dir, &new_skill_dir).map_err(|e| format!("Failed to move skill directory: {}", e))?;
         let new_skill_md_path = get_skill_md_path(&new_category, &new_id);
-        let skill = SkillData {
-            id: new_id.clone(),
-            name: request.name.clone(),
-            description: request.description.clone(),
-            category: new_category.clone(),
-            tags: request.tags.clone(),
-            steps: request.steps.clone(),
-            created_at: old_skill.created_at.clone(),
-            updated_at: now.clone(),
-            installed: true,
-            path: FileUtils::to_string_lossy(&new_skill_md_path),
-        };
+        let skill = SkillData { id: new_id.clone(), name: request.name.clone(), description: request.description.clone(), category: new_category.clone(), tags: request.tags.clone(), steps: request.steps.clone(), created_at: old_skill.created_at.clone(), updated_at: now.clone(), installed: true, path: FileUtils::to_string_lossy(&new_skill_md_path) };
         let markdown_content = skill_to_markdown(&skill);
         FileUtils::write_file_string(&new_skill_md_path, &markdown_content).map_err(|e| format!("Failed to write SKILL.md: {}", e))?;
         // Clean up old category if empty
@@ -382,30 +342,12 @@ pub async fn cmd_update_skill(request: UpdateSkillRequest) -> Result<SkillData, 
         }
         (skill, new_skill_md_path)
     } else {
-        let skill = SkillData {
-            id: new_id.clone(),
-            name: request.name.clone(),
-            description: request.description.clone(),
-            category: new_category.clone(),
-            tags: request.tags.clone(),
-            steps: request.steps.clone(),
-            created_at: old_skill.created_at.clone(),
-            updated_at: now.clone(),
-            installed: true,
-            path: FileUtils::to_string_lossy(&old_skill_md_path),
-        };
+        let skill = SkillData { id: new_id.clone(), name: request.name.clone(), description: request.description.clone(), category: new_category.clone(), tags: request.tags.clone(), steps: request.steps.clone(), created_at: old_skill.created_at.clone(), updated_at: now.clone(), installed: true, path: FileUtils::to_string_lossy(&old_skill_md_path) };
         let markdown_content = skill_to_markdown(&skill);
         FileUtils::write_file_string(&old_skill_md_path, &markdown_content).map_err(|e| format!("Failed to write SKILL.md: {}", e))?;
         (skill, old_skill_md_path)
     };
-    let history = SkillHistory {
-        id: Uuid::new_v4().to_string(),
-        skill_id: new_id.clone(),
-        skill_name: skill.name.clone(),
-        action: "update".to_string(),
-        timestamp: now,
-        details: None,
-    };
+    let history = SkillHistory { id: Uuid::new_v4().to_string(), skill_id: new_id.clone(), skill_name: skill.name.clone(), action: "update".to_string(), timestamp: now, details: None };
     save_skill_history(&history)?;
     Ok(skill)
 }
@@ -416,18 +358,10 @@ pub async fn cmd_delete_skill(skill_id: String, category: String) -> Result<bool
     if !FileUtils::path_exists(&skill_dir) {
         return Err(format!("Skill not found: {}", skill_id));
     }
-    let skill_name =
-        if let Ok(skill) = parse_skill_from_markdown(&get_skill_md_path(&category, &skill_id), &skill_id) { skill.name } else { skill_id.clone() };
+    let skill_name = if let Ok(skill) = parse_skill_from_markdown(&get_skill_md_path(&category, &skill_id), &skill_id) { skill.name } else { skill_id.clone() };
     FileUtils::remove_dir_all_force(&skill_dir).map_err(|e| format!("Failed to delete skill: {:?}", e))?;
     let now = chrono::Local::now().to_rfc3339();
-    let history = SkillHistory {
-        id: Uuid::new_v4().to_string(),
-        skill_id: skill_id.clone(),
-        skill_name,
-        action: "delete".to_string(),
-        timestamp: now,
-        details: None,
-    };
+    let history = SkillHistory { id: Uuid::new_v4().to_string(), skill_id: skill_id.clone(), skill_name, action: "delete".to_string(), timestamp: now, details: None };
     let _ = save_skill_history(&history);
     Ok(true)
 }

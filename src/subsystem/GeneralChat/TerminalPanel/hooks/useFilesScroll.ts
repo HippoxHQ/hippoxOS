@@ -1,14 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { FilesScrollState } from "../types";
 import { TaskInfo } from "../../../../core/types";
-
 export const useFilesScroll = (activeTasks: TaskInfo[]) => {
-  const [filesScrollStates, setFilesScrollStates] = useState<
-    Map<string, FilesScrollState>
-  >(new Map());
+  const [filesScrollStates, setFilesScrollStates] = useState<Map<string, FilesScrollState>>(new Map());
   const filesScrollRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const previousTaskIdsRef = useRef<string[]>([]);
-
   const checkFilesScroll = useCallback((taskId: string) => {
     const scrollElement = filesScrollRefs.current.get(taskId);
     if (scrollElement) {
@@ -17,11 +13,7 @@ export const useFilesScroll = (activeTasks: TaskInfo[]) => {
       const showRight = scrollLeft + clientWidth < scrollWidth - 1;
       setFilesScrollStates((prev) => {
         const currentState = prev.get(taskId);
-        if (
-          currentState &&
-          currentState.showLeft === showLeft &&
-          currentState.showRight === showRight
-        ) {
+        if (currentState && currentState.showLeft === showLeft && currentState.showRight === showRight) {
           return prev;
         }
         const newMap = new Map(prev);
@@ -30,27 +22,21 @@ export const useFilesScroll = (activeTasks: TaskInfo[]) => {
       });
     }
   }, []);
-
   const scrollFilesLeft = useCallback((taskId: string) => {
     const scrollElement = filesScrollRefs.current.get(taskId);
     if (scrollElement) {
       scrollElement.scrollBy({ left: -300, behavior: "smooth" });
     }
   }, []);
-
   const scrollFilesRight = useCallback((taskId: string) => {
     const scrollElement = filesScrollRefs.current.get(taskId);
     if (scrollElement) {
       scrollElement.scrollBy({ left: 300, behavior: "smooth" });
     }
   }, []);
-
   useEffect(() => {
     const currentTaskIds = activeTasks.map((task) => task.task_id);
-    const hasChanges =
-      currentTaskIds.length !== previousTaskIdsRef.current.length ||
-      currentTaskIds.some((id, index) => id !== previousTaskIdsRef.current[index]);
-
+    const hasChanges = currentTaskIds.length !== previousTaskIdsRef.current.length || currentTaskIds.some((id, index) => id !== previousTaskIdsRef.current[index]);
     if (hasChanges) {
       previousTaskIdsRef.current = currentTaskIds;
       activeTasks.forEach((task) => {
@@ -60,7 +46,6 @@ export const useFilesScroll = (activeTasks: TaskInfo[]) => {
       });
     }
   }, [activeTasks, checkFilesScroll]);
-
   return {
     filesScrollStates,
     setFilesScrollStates,

@@ -162,9 +162,7 @@ impl FileUtils {
             // All fallback shells run at the lowest CPU priority.
             let _ = low_priority_shell("cmd").args(&["/c", "rmdir", "/s", "/q", &path_str]).output();
             if path.exists() {
-                let _ = low_priority_shell("powershell")
-                    .args(&["-Command", &format!("Remove-Item -Path '{}' -Recurse -Force -ErrorAction SilentlyContinue", path_str)])
-                    .output();
+                let _ = low_priority_shell("powershell").args(&["-Command", &format!("Remove-Item -Path '{}' -Recurse -Force -ErrorAction SilentlyContinue", path_str)]).output();
             }
         }
         #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -264,9 +262,7 @@ impl FileUtils {
             // Fallback shells run at the lowest CPU priority.
             let _ = low_priority_shell("cmd").args(&["/c", "del", "/f", "/q", &path_str]).output();
             if path.exists() {
-                let _ = low_priority_shell("powershell")
-                    .args(&["-Command", &format!("Remove-Item -Path '{}' -Force -ErrorAction SilentlyContinue", path_str)])
-                    .output();
+                let _ = low_priority_shell("powershell").args(&["-Command", &format!("Remove-Item -Path '{}' -Force -ErrorAction SilentlyContinue", path_str)]).output();
             }
         }
         #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -301,15 +297,7 @@ impl FileUtils {
         #[cfg(target_os = "windows")]
         {
             // Match any process whose command line contains the path.
-            let _ = low_priority_shell("powershell")
-                .args(&[
-                    "-Command",
-                    &format!(
-                        "Get-CimInstance Win32_Process | Where-Object {{ $_.CommandLine -like '*{}*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}",
-                        path_str.replace('\\', "\\\\").replace('\'', "''")
-                    ),
-                ])
-                .output();
+            let _ = low_priority_shell("powershell").args(&["-Command", &format!("Get-CimInstance Win32_Process | Where-Object {{ $_.CommandLine -like '*{}*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}", path_str.replace('\\', "\\\\").replace('\'', "''"))]).output();
             // Also kill ffmpeg/ffprobe outright - they are the usual offenders.
             let _ = low_priority_shell("taskkill").args(&["/F", "/IM", "ffmpeg.exe", "/T"]).output();
             let _ = low_priority_shell("taskkill").args(&["/F", "/IM", "ffprobe.exe", "/T"]).output();
@@ -322,9 +310,7 @@ impl FileUtils {
                 let _ = low_priority_shell("cmd").args(&["/c", "del", "/f", "/q", &path_str]).output();
             }
             if path.exists() {
-                let _ = low_priority_shell("powershell")
-                    .args(&["-Command", &format!("Remove-Item -Path '{}' -Recurse -Force -ErrorAction SilentlyContinue", path_str)])
-                    .output();
+                let _ = low_priority_shell("powershell").args(&["-Command", &format!("Remove-Item -Path '{}' -Recurse -Force -ErrorAction SilentlyContinue", path_str)]).output();
             }
         }
         #[cfg(any(target_os = "macos", target_os = "linux"))]

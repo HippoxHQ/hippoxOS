@@ -236,12 +236,7 @@ async fn run_startup_update_check(app_handle: tauri::AppHandle) {
 pub async fn recreate_main_window(app_handle: &tauri::AppHandle, label: &str) -> Result<tauri::WebviewWindow, String> {
     log::info!("Recreating main window: {}", label);
     sleep(Duration::from_millis(500)).await;
-    let window = WebviewWindowBuilder::new(app_handle, label, WebviewUrl::App("index.html".into()))
-        .title("HippoxOS")
-        .inner_size(1200.0, 800.0)
-        .min_inner_size(800.0, 600.0)
-        .build()
-        .map_err(|e| e.to_string())?;
+    let window = WebviewWindowBuilder::new(app_handle, label, WebviewUrl::App("index.html".into())).title("HippoxOS").inner_size(1200.0, 800.0).min_inner_size(800.0, 600.0).build().map_err(|e| e.to_string())?;
     log::info!("Main window recreated successfully");
     Ok(window)
 }

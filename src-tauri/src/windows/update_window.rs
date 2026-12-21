@@ -13,12 +13,7 @@ impl UpdateWindowManager {
         let window_width = 630.0;
         let window_height = 700.0;
         let (pos_x, pos_y) = Self::calculate_center_position(app_handle, window_width, window_height)?;
-        let mut window_builder =
-            WebviewWindowBuilder::new(app_handle, &window_label, tauri::WebviewUrl::App(format!("index.html?type={}", url_type).into()))
-                .title("")
-                .inner_size(window_width, window_height)
-                .position(pos_x, pos_y)
-                .min_inner_size(500.0, 300.0);
+        let mut window_builder = WebviewWindowBuilder::new(app_handle, &window_label, tauri::WebviewUrl::App(format!("index.html?type={}", url_type).into())).title("").inner_size(window_width, window_height).position(pos_x, pos_y).min_inner_size(500.0, 300.0);
         if cfg!(target_os = "macos") {
             window_builder = window_builder.decorations(true);
         } else {

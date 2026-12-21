@@ -4,10 +4,7 @@ pub mod statistics;
 use crate::commands::{get_hippox_instance, ModelConfig, APP_CONFIG, HIPPOX_INSTANCES};
 pub use callback::*;
 pub use chat::*;
-use hippox::{
-    build_audio_config, build_image_config, build_video_config, AudioLLMConfig, AudioModelProvider, ChatModelProvider, Hippox, HippoxConfig,
-    IdentityInformation, ImageLLMConfig, ImageModelProvider, VideoLLMConfig, VideoModelProvider,
-};
+use hippox::{build_audio_config, build_image_config, build_video_config, AudioLLMConfig, AudioModelProvider, ChatModelProvider, Hippox, HippoxConfig, IdentityInformation, ImageLLMConfig, ImageModelProvider, VideoLLMConfig, VideoModelProvider};
 use serde::{Deserialize, Serialize};
 pub use statistics::*;
 use std::{collections::HashMap, sync::Arc};
@@ -113,12 +110,7 @@ pub(crate) async fn init_default_hippox_instance() -> Result<(), String> {
         let config = APP_CONFIG.read().await;
         let skills_dir = config.workspace.skills_dir.clone();
         // Find default instance or first one
-        let default_id = config
-            .llm_instances
-            .iter()
-            .find(|(_, instance)| instance.is_default == Some(true))
-            .map(|(id, _)| id.clone())
-            .or_else(|| config.llm_instances.keys().next().cloned());
+        let default_id = config.llm_instances.iter().find(|(_, instance)| instance.is_default == Some(true)).map(|(id, _)| id.clone()).or_else(|| config.llm_instances.keys().next().cloned());
         (skills_dir, default_id)
     };
     // If no LLM instances configured, skip initialization
@@ -196,14 +188,7 @@ pub(crate) async fn create_hippox_instance(instance: &LlmInstance, skills_dir: &
         }
     }
     let api_key_to_use = if instance.api_key.is_empty() { None } else { Some(instance.api_key.clone()) };
-    let hippox = Hippox::with_workflow_mode(
-        model_provider,
-        api_key_to_use,
-        if extra_keys.is_empty() { None } else { Some(extra_keys) },
-        Some(HippoxConfig::default()),
-    )
-    .await
-    .map_err(|e| format!("Failed to initialize Hippox for {}: {}", instance.name, e));
+    let hippox = Hippox::with_workflow_mode(model_provider, api_key_to_use, if extra_keys.is_empty() { None } else { Some(extra_keys) }, Some(HippoxConfig::default())).await.map_err(|e| format!("Failed to initialize Hippox for {}: {}", instance.name, e));
     match hippox {
         Ok(hippox) => {
             hippox.update_identity(|id: &mut IdentityInformation| {
@@ -228,21 +213,13 @@ pub(crate) async fn create_hippox_instance(instance: &LlmInstance, skills_dir: &
 pub(crate) async fn attach_multimodal_clients_to_hippox(hippox: Hippox) -> Result<Hippox, String> {
     let (image_instances, default_image_id, video_instances, default_video_id, audio_instances, default_audio_id) = {
         let config = APP_CONFIG.read().await;
-        (
-            config.image_instances.clone(),
-            config.default_image_instance_id.clone(),
-            config.video_instances.clone(),
-            config.default_video_instance_id.clone(),
-            config.audio_instances.clone(),
-            config.default_audio_instance_id.clone(),
-        )
+        (config.image_instances.clone(), config.default_image_instance_id.clone(), config.video_instances.clone(), config.default_video_instance_id.clone(), config.audio_instances.clone(), config.default_audio_instance_id.clone())
     };
     let mut hippox = hippox;
     let image_instance = if !default_image_id.is_empty() { image_instances.get(&default_image_id) } else { image_instances.values().next() };
     if let Some(instance) = image_instance {
         // Build the `ImageLLMConfig` from the persisted instance fields.
-        let provider = ImageModelProvider::parse_image_provider(&instance.provider)
-            .map_err(|e| format!("Failed to parse image provider '{}': {}", instance.provider, e))?;
+        let provider = ImageModelProvider::parse_image_provider(&instance.provider).map_err(|e| format!("Failed to parse image provider '{}': {}", instance.provider, e))?;
         let mut config = ImageLLMConfig::new();
         match provider {
             ImageModelProvider::Seedream => {
@@ -294,8 +271,7 @@ pub(crate) async fn attach_multimodal_clients_to_hippox(hippox: Hippox) -> Resul
     }
     let video_instance = if !default_video_id.is_empty() { video_instances.get(&default_video_id) } else { video_instances.values().next() };
     if let Some(instance) = video_instance {
-        let provider = VideoModelProvider::parse_video_provider(&instance.provider)
-            .map_err(|e| format!("Failed to parse video provider '{}': {}", instance.provider, e))?;
+        let provider = VideoModelProvider::parse_video_provider(&instance.provider).map_err(|e| format!("Failed to parse video provider '{}': {}", instance.provider, e))?;
         let mut config = VideoLLMConfig::new();
         match provider {
             VideoModelProvider::Seedance => {
@@ -380,8 +356,7 @@ pub(crate) async fn attach_multimodal_clients_to_hippox(hippox: Hippox) -> Resul
     let audio_instance = if !default_audio_id.is_empty() { audio_instances.get(&default_audio_id) } else { audio_instances.values().next() };
     if let Some(instance) = audio_instance {
         // Build the `AudioLLMConfig` from the persisted instance fields.
-        let provider = AudioModelProvider::parse_audio_provider(&instance.provider)
-            .map_err(|e| format!("Failed to parse audio provider '{}': {}", instance.provider, e))?;
+        let provider = AudioModelProvider::parse_audio_provider(&instance.provider).map_err(|e| format!("Failed to parse audio provider '{}': {}", instance.provider, e))?;
         let mut config = AudioLLMConfig::new();
         match provider {
             AudioModelProvider::QwenTts => {
@@ -452,17 +427,10 @@ pub(crate) async fn get_default_hippox_with_chat_model() -> Result<Arc<Hippox>, 
         if config.llm_instances.is_empty() {
             return Err("No LLM instance configured. Please add an LLM configuration in settings.".to_string());
         }
-        config
-            .llm_instances
-            .iter()
-            .find(|(_, instance)| instance.is_default == Some(true))
-            .map(|(id, _)| id.clone())
-            .or_else(|| config.llm_instances.keys().next().cloned())
-            .unwrap()
+        config.llm_instances.iter().find(|(_, instance)| instance.is_default == Some(true)).map(|(id, _)| id.clone()).or_else(|| config.llm_instances.keys().next().cloned()).unwrap()
     };
     get_hippox_instance(&default_instance_id).await
 }
-
 /// Builds a dedicated `Hippox` instance for the default image-generation instance configured in the app config.
 pub async fn get_default_hippox_with_image_model() -> Result<Arc<Hippox>, String> {
     let (provider_str, api_key, api_base) = {
@@ -477,11 +445,9 @@ pub async fn get_default_hippox_with_image_model() -> Result<Arc<Hippox>, String
     let provider: ImageModelProvider = ImageModelProvider::parse_image_provider(&provider_str)?;
     let base_url = if api_base.trim().is_empty() { None } else { Some(api_base) };
     let config = build_image_config(provider, api_key, base_url);
-    let hippox =
-        Hippox::builder_image(provider, config).build_with_model().await.map_err(|e| format!("Failed to build default image Hippox: {}", e))?;
+    let hippox = Hippox::builder_image(provider, config).build_with_model().await.map_err(|e| format!("Failed to build default image Hippox: {}", e))?;
     Ok(Arc::new(hippox))
 }
-
 /// Builds a dedicated `Hippox` instance for the default audio-generation instance configured in the app config.
 pub async fn get_default_hippox_with_audio_model() -> Result<Arc<Hippox>, String> {
     let (provider_str, api_key, api_base) = {
@@ -496,11 +462,9 @@ pub async fn get_default_hippox_with_audio_model() -> Result<Arc<Hippox>, String
     let provider: AudioModelProvider = AudioModelProvider::parse_audio_provider(&provider_str)?;
     let base_url = if api_base.trim().is_empty() { None } else { Some(api_base) };
     let config = build_audio_config(provider, api_key, base_url);
-    let hippox =
-        Hippox::builder_audio(provider, config).build_with_model().await.map_err(|e| format!("Failed to build default audio Hippox: {}", e))?;
+    let hippox = Hippox::builder_audio(provider, config).build_with_model().await.map_err(|e| format!("Failed to build default audio Hippox: {}", e))?;
     Ok(Arc::new(hippox))
 }
-
 /// Builds a dedicated `Hippox` instance for the default video-generation
 /// instance configured in the app config.
 pub async fn get_default_hippox_with_video_model() -> Result<Arc<Hippox>, String> {
@@ -516,11 +480,9 @@ pub async fn get_default_hippox_with_video_model() -> Result<Arc<Hippox>, String
     let provider: VideoModelProvider = VideoModelProvider::parse_video_provider(&provider_str)?;
     let base_url = if api_base.trim().is_empty() { None } else { Some(api_base) };
     let config = build_video_config(provider, api_key, base_url);
-    let hippox =
-        Hippox::builder_video(provider, config).build_with_model().await.map_err(|e| format!("Failed to build default video Hippox: {}", e))?;
+    let hippox = Hippox::builder_video(provider, config).build_with_model().await.map_err(|e| format!("Failed to build default video Hippox: {}", e))?;
     Ok(Arc::new(hippox))
 }
-
 pub(crate) async fn sync_all_to_hippox_core() -> Result<(), String> {
     let config = APP_CONFIG.read().await;
     for instance in &config.engine.database_instances {

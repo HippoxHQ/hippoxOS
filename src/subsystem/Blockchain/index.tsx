@@ -40,23 +40,7 @@ interface BlockchainPageProps {
    */
   initSessionId?: string | null;
 }
-const BlockchainPage: React.FC<BlockchainPageProps> = ({
-  t = (key: string) => key,
-  isFunctionPanelMaximized = false,
-  onCloseSkillsManager,
-  theme = "dark",
-  i18n = "en",
-  mapData,
-  onMapLoad,
-  onMapClick,
-  onMapMoveEnd,
-  onFileClick,
-  language = "en",
-  onDragOverInputChange,
-  executionLogs,
-  onClearLogs,
-  initSessionId = null,
-}) => {
+const BlockchainPage: React.FC<BlockchainPageProps> = ({ t = (key: string) => key, isFunctionPanelMaximized = false, onCloseSkillsManager, theme = "dark", i18n = "en", mapData, onMapLoad, onMapClick, onMapMoveEnd, onFileClick, language = "en", onDragOverInputChange, executionLogs, onClearLogs, initSessionId = null }) => {
   // Session management
   const { currentSessionId: blockchainSessionId, handleSendMessage: blockchainHandleSendMessage, handleSwitchSession: blockchainHandleSwitchSession, handleNewSession: blockchainHandleNewSession, shouldShowWelcome: blockchainShouldShowWelcome } = useBlockchainSession(language as "zh" | "en", true);
   // Panel state - using constants from GeneralChatPage

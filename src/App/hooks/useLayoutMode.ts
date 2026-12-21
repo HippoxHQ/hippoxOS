@@ -9,10 +9,7 @@ export function useLayoutMode() {
     localStorage.setItem("hippox-layout-mode", mode);
   };
   useEffect(() => {
-    const savedLayoutMode = localStorage.getItem("hippox-layout-mode") as
-      | "horizontal"
-      | "vertical"
-      | null;
+    const savedLayoutMode = localStorage.getItem("hippox-layout-mode") as "horizontal" | "vertical" | null;
     if (savedLayoutMode) {
       setLayoutMode(savedLayoutMode);
     }

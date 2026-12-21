@@ -2,7 +2,7 @@ import { UploadFile } from "../core/types";
 export interface ExecutionLog {
   id: string;
   timestamp: string;
-  level: 'info' | 'success' | 'error' | 'process';
+  level: "info" | "success" | "error" | "process";
   message: string;
   details?: string;
   duration?: number;
@@ -18,15 +18,15 @@ export interface ChatMessage {
   originalId?: string;
   rawResponse?: string;
 }
-export type Theme = 'dark' | 'light';
-export type Language = 'zh' | 'en';
+export type Theme = "dark" | "light";
+export type Language = "zh" | "en";
 export interface Translations {
   [key: string]: any;
 }
 export interface ExecutionLog {
   id: string;
   timestamp: string;
-  level: 'info' | 'success' | 'error' | 'process';
+  level: "info" | "success" | "error" | "process";
   message: string;
   details?: string;
   duration?: number;
@@ -41,7 +41,7 @@ export interface InitConfig {
   skills_dir: string;
   provider: string;
   api_key: string;
-  workflow_mode?: 'react' | 'batch' | 'chain' | 'plan_and_execute';
+  workflow_mode?: "react" | "batch" | "chain" | "plan_and_execute";
 }
 export interface DialogSession {
   session_id: string;
@@ -56,14 +56,14 @@ export interface DialogSession {
 }
 export interface TerminalEntry {
   id: string;
-  type: 'task' | 'step' | 'log';
+  type: "task" | "step" | "log";
   data: any;
   timestamp: string;
 }
 export enum RoleEnum {
-  User = 'User',
-  LLM = 'LLM',
-  System = 'System'
+  User = "User",
+  LLM = "LLM",
+  System = "System",
 }
 export enum MessageStatus {
   Pending = "pending",
@@ -73,19 +73,19 @@ export enum MessageStatus {
   Paused = "paused",
 }
 export enum SystemEvent {
-  NewSession = 'new-session',
-  OpenSkillsMarket = 'open-skills-market',
-  OpenHistory = 'open-history',
-  OpenFavorites = 'open-favorites',
-  OpenScheduledTasks = 'open-scheduled-tasks',
-  OpenSettings = 'open-settings',
-  OpenLlmConfig = 'open-llm-config',
-  CheckUpdates = 'check-updates',
-  ShowAbout = 'show-about',
-  ShowNotification = 'show-notification',
-  OpenHistoryDir = 'open-history-dir',
-  OpenNotificationDir = 'open-notification-dir',
-  OpenWorkspaceDir = 'open-workspace-dir',
+  NewSession = "new-session",
+  OpenSkillsMarket = "open-skills-market",
+  OpenHistory = "open-history",
+  OpenFavorites = "open-favorites",
+  OpenScheduledTasks = "open-scheduled-tasks",
+  OpenSettings = "open-settings",
+  OpenLlmConfig = "open-llm-config",
+  CheckUpdates = "check-updates",
+  ShowAbout = "show-about",
+  ShowNotification = "show-notification",
+  OpenHistoryDir = "open-history-dir",
+  OpenNotificationDir = "open-notification-dir",
+  OpenWorkspaceDir = "open-workspace-dir",
 }
 export interface StepInterruptionInfo {
   interrupted: boolean;

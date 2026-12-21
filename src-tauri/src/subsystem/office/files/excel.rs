@@ -1,8 +1,6 @@
 //! Excel workbook operations: contract layer over the f_excel engine.
 use crate::subsystem::{OfficeFileContent, OfficeFileEntry, OfficeSessionMetadata, OFFICE_FILE_CONTENT_CACHE, OFFICE_SESSION_METADATA_CACHE};
-use f_excel::{
-    FAutoFilter, FCell, FCellAlignment, FCellBorder, FCellBorders, FCellFill, FCellFont, FCellStyle, FCellValue, FExcel, FFreezePane, FRow, FSheet,
-};
+use f_excel::{FAutoFilter, FCell, FCellAlignment, FCellBorder, FCellBorders, FCellFill, FCellFont, FCellStyle, FCellValue, FExcel, FFreezePane, FRow, FSheet};
 use log::debug;
 /// Get the Excel workbook data of a file inside a task.
 pub fn get_excel_data(session_id: &str, task_id: &str, file_id: &str) -> Result<FExcel, String> {
@@ -68,19 +66,8 @@ pub fn remove_sheet(session_id: &str, task_id: &str, file_id: &str, index: usize
     save_excel_data(session_id, task_id, file_id, excel)
 }
 /// Set the value of the cell at the given row / column (1-based) on the sheet at the given index.
-pub fn set_cell_value(
-    session_id: &str,
-    task_id: &str,
-    file_id: &str,
-    sheet_index: usize,
-    row: u32,
-    col: u32,
-    value: FCellValue,
-) -> Result<(), String> {
-    debug!(
-        "set_cell_value - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}",
-        session_id, task_id, file_id, sheet_index, row, col
-    );
+pub fn set_cell_value(session_id: &str, task_id: &str, file_id: &str, sheet_index: usize, row: u32, col: u32, value: FCellValue) -> Result<(), String> {
+    debug!("set_cell_value - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}", session_id, task_id, file_id, sheet_index, row, col);
     let mut excel = get_excel_data(session_id, task_id, file_id)?;
     if sheet_index >= excel.sheets.len() {
         return Err(format!("Sheet index out of range: {}", sheet_index));
@@ -110,10 +97,7 @@ pub fn set_cell_value(
 }
 /// Set the font of the cell at the given row / column (1-based) on the sheet at the given index.
 pub fn set_cell_font(session_id: &str, task_id: &str, file_id: &str, sheet_index: usize, row: u32, col: u32, font: FCellFont) -> Result<(), String> {
-    debug!(
-        "set_cell_font - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}",
-        session_id, task_id, file_id, sheet_index, row, col
-    );
+    debug!("set_cell_font - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}", session_id, task_id, file_id, sheet_index, row, col);
     let mut excel = get_excel_data(session_id, task_id, file_id)?;
     if sheet_index >= excel.sheets.len() {
         return Err(format!("Sheet index out of range: {}", sheet_index));
@@ -139,35 +123,18 @@ pub fn merge_cells(session_id: &str, task_id: &str, file_id: &str, sheet_index: 
     save_excel_data(session_id, task_id, file_id, excel)
 }
 /// Set the freeze pane of the sheet at the given index.
-pub fn set_freeze_pane(
-    session_id: &str,
-    task_id: &str,
-    file_id: &str,
-    sheet_index: usize,
-    x_split: u32,
-    y_split: u32,
-    top_left_cell: &str,
-) -> Result<(), String> {
+pub fn set_freeze_pane(session_id: &str, task_id: &str, file_id: &str, sheet_index: usize, x_split: u32, y_split: u32, top_left_cell: &str) -> Result<(), String> {
     debug!("set_freeze_pane - START: session_id={}, task_id={}, file_id={}, sheet_index={}", session_id, task_id, file_id, sheet_index);
     let mut excel = get_excel_data(session_id, task_id, file_id)?;
     if sheet_index >= excel.sheets.len() {
         return Err(format!("Sheet index out of range: {}", sheet_index));
     }
-    excel.sheets[sheet_index].freeze = Some(FFreezePane {
-        top_left_cell: Some(top_left_cell.to_string()),
-        x_split: Some(x_split),
-        y_split: Some(y_split),
-        active_pane: None,
-        raw_xml: None,
-    });
+    excel.sheets[sheet_index].freeze = Some(FFreezePane { top_left_cell: Some(top_left_cell.to_string()), x_split: Some(x_split), y_split: Some(y_split), active_pane: None, raw_xml: None });
     save_excel_data(session_id, task_id, file_id, excel)
 }
 /// Set the auto filter of the sheet at the given index.
 pub fn set_auto_filter(session_id: &str, task_id: &str, file_id: &str, sheet_index: usize, range: &str) -> Result<(), String> {
-    debug!(
-        "set_auto_filter - START: session_id={}, task_id={}, file_id={}, sheet_index={}, range={}",
-        session_id, task_id, file_id, sheet_index, range
-    );
+    debug!("set_auto_filter - START: session_id={}, task_id={}, file_id={}, sheet_index={}, range={}", session_id, task_id, file_id, sheet_index, range);
     let mut excel = get_excel_data(session_id, task_id, file_id)?;
     if sheet_index >= excel.sheets.len() {
         return Err(format!("Sheet index out of range: {}", sheet_index));

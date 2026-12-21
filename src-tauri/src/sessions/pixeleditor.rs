@@ -31,14 +31,7 @@ fn save_pinned_sessions_to_config(pinned_sessions: &[String]) -> Result<(), Stri
     Ok(())
 }
 #[tauri::command]
-pub fn cmd_create_pixeleditor_dialog_session(
-    session_id: &str,
-    title: &str,
-    description: &str,
-    initial_chat_content: &str,
-    initial_terminal_content: &str,
-    workflow_mode: Option<String>,
-) -> Result<String, String> {
+pub fn cmd_create_pixeleditor_dialog_session(session_id: &str, title: &str, description: &str, initial_chat_content: &str, initial_terminal_content: &str, workflow_mode: Option<String>) -> Result<String, String> {
     let dir = get_pixeleditor_dialog_history_dir();
     if !FileUtils::path_exists(&dir) {
         FileUtils::ensure_dir(&dir).map_err(|e| format!("Failed to create pixeleditor dialog history directory: {}", e))?;
@@ -74,8 +67,7 @@ pub fn cmd_create_pixeleditor_dialog_session(
     }
     // Write the metadata straight to disk so the file exists immediately
     // after session creation, before the async cache has a chance to run.
-    let metadata_content =
-        serde_json::to_string_pretty(&session_metadata).map_err(|e| format!("Failed to serialize pixel editor session metadata: {}", e))?;
+    let metadata_content = serde_json::to_string_pretty(&session_metadata).map_err(|e| format!("Failed to serialize pixel editor session metadata: {}", e))?;
     FileUtils::write_file_string(&metadata_path, &metadata_content).map_err(|e| format!("Failed to save pixel editor session metadata: {}", e))?;
     // Seed the in-memory cache so subsequent reads hit memory instead of disk.
     let _ = save_pixeleditor_session_metadata(session_id, &session_metadata);

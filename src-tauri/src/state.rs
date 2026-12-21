@@ -42,14 +42,7 @@ pub struct AppState {
 }
 impl AppState {
     pub fn new() -> Self {
-        Self {
-            logs: Arc::new(Mutex::new(Vec::new())),
-            language: Arc::new(Mutex::new("en".to_string())),
-            tasks: Arc::new(Mutex::new(HashMap::new())),
-            memcontext: Arc::new(Mutex::new(None)),
-            task_pool: Arc::new(Mutex::new(None)),
-            material_preview_data: Arc::new(Mutex::new(None)),
-        }
+        Self { logs: Arc::new(Mutex::new(Vec::new())), language: Arc::new(Mutex::new("en".to_string())), tasks: Arc::new(Mutex::new(HashMap::new())), memcontext: Arc::new(Mutex::new(None)), task_pool: Arc::new(Mutex::new(None)), material_preview_data: Arc::new(Mutex::new(None)) }
     }
     pub async fn set_material_preview_data(&self, data: serde_json::Value) {
         let mut guard = self.material_preview_data.lock().await;
@@ -86,14 +79,7 @@ impl AppState {
     }
     pub async fn add_log(&self, level: String, message: String, details: Option<String>, duration: Option<u64>) {
         let mut logs = self.logs.lock().await;
-        logs.push(crate::ExecutionLog {
-            id: Uuid::new_v4().to_string(),
-            timestamp: chrono::Local::now().format("%H:%M:%S").to_string(),
-            level: level.clone(),
-            message: message.clone(),
-            details: details.clone(),
-            duration,
-        });
+        logs.push(crate::ExecutionLog { id: Uuid::new_v4().to_string(), timestamp: chrono::Local::now().format("%H:%M:%S").to_string(), level: level.clone(), message: message.clone(), details: details.clone(), duration });
         if logs.len() > 1000 {
             logs.remove(0);
         }
@@ -112,16 +98,7 @@ impl AppState {
     }
     pub async fn create_task(&self, task_id: String, session_id: String, user_input: String) {
         let now = chrono::Local::now().to_rfc3339();
-        let task = StoredTask {
-            id: task_id.clone(),
-            session_id,
-            input: user_input,
-            status: "pending".to_string(),
-            steps: vec![],
-            final_output: None,
-            created_at: now.clone(),
-            updated_at: now,
-        };
+        let task = StoredTask { id: task_id.clone(), session_id, input: user_input, status: "pending".to_string(), steps: vec![], final_output: None, created_at: now.clone(), updated_at: now };
         let mut tasks = self.tasks.lock().await;
         tasks.insert(task_id, task);
     }
@@ -132,15 +109,7 @@ impl AppState {
             task.updated_at = chrono::Local::now().to_rfc3339();
         }
     }
-    pub async fn add_task_step(
-        &self,
-        task_id: &str,
-        step_index: usize,
-        step_name: &str,
-        status: &str,
-        output: Option<String>,
-        error: Option<String>,
-    ) {
+    pub async fn add_task_step(&self, task_id: &str, step_index: usize, step_name: &str, status: &str, output: Option<String>, error: Option<String>) {
         let mut tasks = self.tasks.lock().await;
         if let Some(task) = tasks.get_mut(task_id) {
             task.steps.push(StoredStep { step_index, step_name: step_name.to_string(), status: status.to_string(), output, error });
@@ -170,18 +139,7 @@ impl AppState {
             task_type: "natural_language".to_string(),
             input: t.input.clone(),
             status: t.status.clone(),
-            steps: t
-                .steps
-                .iter()
-                .map(|s| StepInfo {
-                    step_index: s.step_index,
-                    driver_name: s.step_name.clone(),
-                    status: s.status.clone(),
-                    output: s.output.clone(),
-                    error: s.error.clone(),
-                    duration_ms: None,
-                })
-                .collect(),
+            steps: t.steps.iter().map(|s| StepInfo { step_index: s.step_index, driver_name: s.step_name.clone(), status: s.status.clone(), output: s.output.clone(), error: s.error.clone(), duration_ms: None }).collect(),
             final_output: t.final_output.clone(),
             error: None,
             created_at: chrono::DateTime::parse_from_rfc3339(&t.created_at).map(|dt| dt.timestamp() as u64).unwrap_or(0),
@@ -201,18 +159,7 @@ impl AppState {
                 task_type: "natural_language".to_string(),
                 input: t.input.clone(),
                 status: t.status.clone(),
-                steps: t
-                    .steps
-                    .iter()
-                    .map(|s| StepInfo {
-                        step_index: s.step_index,
-                        driver_name: s.step_name.clone(),
-                        status: s.status.clone(),
-                        output: s.output.clone(),
-                        error: s.error.clone(),
-                        duration_ms: None,
-                    })
-                    .collect(),
+                steps: t.steps.iter().map(|s| StepInfo { step_index: s.step_index, driver_name: s.step_name.clone(), status: s.status.clone(), output: s.output.clone(), error: s.error.clone(), duration_ms: None }).collect(),
                 final_output: t.final_output.clone(),
                 error: None,
                 created_at: chrono::DateTime::parse_from_rfc3339(&t.created_at).map(|dt| dt.timestamp() as u64).unwrap_or(0),

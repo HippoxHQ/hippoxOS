@@ -1,8 +1,5 @@
 use crate::{
-    commands::{
-        get_system_update_download_dir, HIPPOXOS_GITHUB_API_URL, HIPPOXOS_GITHUB_MIRROR_API_URL, HIPPOXOS_GITHUB_MIRROR_RELEASES_URL,
-        HIPPOXOS_GITHUB_RELEASES_URL,
-    },
+    commands::{get_system_update_download_dir, HIPPOXOS_GITHUB_API_URL, HIPPOXOS_GITHUB_MIRROR_API_URL, HIPPOXOS_GITHUB_MIRROR_RELEASES_URL, HIPPOXOS_GITHUB_RELEASES_URL},
     commons::{get_app_version, HttpClient},
 };
 use serde::{Deserialize, Serialize};
@@ -131,9 +128,7 @@ fn extract_platform_asset(release: &GitHubRelease, platform: &str, arch: &str) -
 }
 /// Compare two version strings
 fn compare_versions(current: &str, latest: &str) -> bool {
-    let parse_version = |v: &str| -> Vec<u32> {
-        v.trim().split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).filter_map(|s| s.parse::<u32>().ok()).collect()
-    };
+    let parse_version = |v: &str| -> Vec<u32> { v.trim().split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).filter_map(|s| s.parse::<u32>().ok()).collect() };
     let current_parts = parse_version(current);
     let latest_parts = parse_version(latest);
     for (c, l) in current_parts.iter().zip(latest_parts.iter()) {
@@ -159,13 +154,7 @@ pub async fn cmd_check_version_update() -> Result<VersionInfo, String> {
         Some(pair) => pair,
         None => {
             let available: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
-            log::error!(
-                "No matching asset for platform={} arch={} in release {}. Available assets: {:?}",
-                platform,
-                arch,
-                release.tag_name,
-                available
-            );
+            log::error!("No matching asset for platform={} arch={} in release {}. Available assets: {:?}", platform, arch, release.tag_name, available);
             return Err(format!("No matching asset found for {}/{} in release {}", platform, arch, release.tag_name));
         }
     };
@@ -259,15 +248,7 @@ pub async fn cmd_download_and_install_update(app_handle: AppHandle, download_url
         let path_str = file_path.to_string_lossy();
         // The command we are going to run:
         //   cmd /c start "" msiexec /i "<absolute path to installer>"
-        hidden_cmd("cmd")
-            .arg("/c")
-            .arg("start")
-            .arg("")
-            .arg("msiexec")
-            .arg("/i")
-            .arg(path_str.as_ref())
-            .spawn()
-            .map_err(|e| format!("Failed to launch installer: {}", e))?;
+        hidden_cmd("cmd").arg("/c").arg("start").arg("").arg("msiexec").arg("/i").arg(path_str.as_ref()).spawn().map_err(|e| format!("Failed to launch installer: {}", e))?;
     }
     #[cfg(not(target_os = "windows"))]
     {

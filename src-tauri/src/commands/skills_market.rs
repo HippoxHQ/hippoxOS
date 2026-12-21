@@ -164,10 +164,7 @@ fn clone_or_pull_repo(market_dir: &Path, config: &MarketConfig) -> Result<bool, 
  * Helper: Clone repository from given URL
  */
 fn clone_repo(url: &str, target_dir: &Path, branch: &str) -> Result<(), String> {
-    let output = hidden_cmd("git")
-        .args(["clone", "--branch", branch, url, target_dir.to_str().unwrap()])
-        .output()
-        .map_err(|e| format!("Git clone failed: {}. Is git installed?", e))?;
+    let output = hidden_cmd("git").args(["clone", "--branch", branch, url, target_dir.to_str().unwrap()]).output().map_err(|e| format!("Git clone failed: {}. Is git installed?", e))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!("Failed to clone repository: {}", stderr));
@@ -189,11 +186,7 @@ fn pull_repo(repo_dir: &Path, branch: &str) -> Result<(), String> {
  * Helper: Set remote URL for existing repository
  */
 fn set_remote_url(repo_dir: &Path, url: &str) -> Result<(), String> {
-    let output = hidden_cmd("git")
-        .current_dir(repo_dir)
-        .args(["remote", "set-url", "origin", url])
-        .output()
-        .map_err(|e| format!("Failed to set remote URL: {}", e))?;
+    let output = hidden_cmd("git").current_dir(repo_dir).args(["remote", "set-url", "origin", url]).output().map_err(|e| format!("Failed to set remote URL: {}", e))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!("Failed to set remote URL: {}", stderr));
@@ -239,12 +232,7 @@ fn parse_skill_markdown(content: &str, skill_name: &str, category: &str) -> Opti
                             if line.trim().starts_with('-') {
                                 if let Some(param_name) = line.trim().strip_prefix('-') {
                                     let param_name = param_name.trim();
-                                    parameters.push(SkillParameterInfo {
-                                        name: param_name.to_string(),
-                                        param_type: "string".to_string(),
-                                        description: String::new(),
-                                        required: false,
-                                    });
+                                    parameters.push(SkillParameterInfo { name: param_name.to_string(), param_type: "string".to_string(), description: String::new(), required: false });
                                 }
                             }
                         }
@@ -259,21 +247,7 @@ fn parse_skill_markdown(content: &str, skill_name: &str, category: &str) -> Opti
     if name.is_empty() {
         return None;
     }
-    Some(MarketSkill {
-        id: format!("{}/{}", category, skill_name),
-        name,
-        description: description.chars().take(200).collect(),
-        category: category.to_string(),
-        version,
-        author,
-        author_avatar,
-        installed: false,
-        favorited: false,
-        installed_version: None,
-        local_path: None,
-        readme: Some(readme.chars().take(2000).collect()),
-        parameters,
-    })
+    Some(MarketSkill { id: format!("{}/{}", category, skill_name), name, description: description.chars().take(200).collect(), category: category.to_string(), version, author, author_avatar, installed: false, favorited: false, installed_version: None, local_path: None, readme: Some(readme.chars().take(2000).collect()), parameters })
 }
 /**
  * Get all categories from market directory (first-level folders)

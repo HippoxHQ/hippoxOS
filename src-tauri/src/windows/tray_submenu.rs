@@ -47,12 +47,8 @@ impl SubmenuManager {
         Ok(())
     }
     /// Show the (already pre-created) submenu window next to the tray popover
-    /// and push fresh data to it. 
-    pub fn create_submenu_window<R: Runtime>(
-        app_handle: &AppHandle<R>,
-        items: Vec<serde_json::Value>,
-        current_default_id: String,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    /// and push fresh data to it.
+    pub fn create_submenu_window<R: Runtime>(app_handle: &AppHandle<R>, items: Vec<serde_json::Value>, current_default_id: String) -> Result<(), Box<dyn std::error::Error>> {
         let window_label = format!("{}", WindowIdentifier::TraySubmenu);
         // Ensure the window exists; otherwise create it once.
         if app_handle.get_webview_window(&window_label).is_none() {
@@ -70,11 +66,7 @@ impl SubmenuManager {
             #[cfg(target_os = "macos")]
             {
                 // Cocoa: origin bottom-left, physical points -> flip Y.
-                let (scale, screen_h_logical) = if let Some(monitor) = app_handle.primary_monitor()? {
-                    (monitor.scale_factor(), monitor.size().height as f64 / monitor.scale_factor())
-                } else {
-                    (1.0, 0.0)
-                };
+                let (scale, screen_h_logical) = if let Some(monitor) = app_handle.primary_monitor()? { (monitor.scale_factor(), monitor.size().height as f64 / monitor.scale_factor()) } else { (1.0, 0.0) };
                 (mouse_x / scale, screen_h_logical - (mouse_y / scale))
             }
             #[cfg(not(target_os = "macos"))]

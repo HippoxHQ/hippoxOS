@@ -399,7 +399,7 @@ const CollapsedHistoryList: React.FC<CollapsedHistoryListProps> = ({ sessions, c
   const sortedSessions = [...sessions].sort((a, b) => {
     if (a.is_pinned && !b.is_pinned) return -1;
     if (!a.is_pinned && b.is_pinned) return 1;
-   const getTimestamp = (id: string) => parseInt(id.split('_').pop() || '0', 10) || 0;
+    const getTimestamp = (id: string) => parseInt(id.split("_").pop() || "0", 10) || 0;
     const aTs = getTimestamp(a.session_id);
     const bTs = getTimestamp(b.session_id);
     return bTs - aTs;
@@ -598,25 +598,7 @@ const CollapsedHistoryList: React.FC<CollapsedHistoryListProps> = ({ sessions, c
     </div>
   );
 };
-const GeneralChatPage: React.FC<GeneralChatPageProps> = ({
-  layoutMode = "vertical",
-  onLayoutModeChange,
-  leftTitle = "Chat",
-  rightTitle = "Terminal",
-  leftIcon = <MessageCircleIcon size={16} />,
-  rightIcon = <MonitorIcon size={16} />,
-  t = (key: string) => key,
-  isFunctionPanelMaximized = false,
-  currentSessionId,
-  onSwitchSession,
-  onCloseSkillsManager,
-  onSendMessage,
-  onFileClick,
-  language = "en",
-  onDragOverInputChange,
-  executionLogs,
-  onClearLogs,
-}) => {
+const GeneralChatPage: React.FC<GeneralChatPageProps> = ({ layoutMode = "vertical", onLayoutModeChange, leftTitle = "Chat", rightTitle = "Terminal", leftIcon = <MessageCircleIcon size={16} />, rightIcon = <MonitorIcon size={16} />, t = (key: string) => key, isFunctionPanelMaximized = false, currentSessionId, onSwitchSession, onCloseSkillsManager, onSendMessage, onFileClick, language = "en", onDragOverInputChange, executionLogs, onClearLogs }) => {
   // Determine language
   const isZh = t("i18n") === "zh";
   const [leftWidth, setLeftWidth] = useState<number>(LEFT_PANEL_DEFAULT_PERCENT);

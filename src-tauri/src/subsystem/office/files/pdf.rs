@@ -32,16 +32,7 @@ pub fn append_page(session_id: &str, task_id: &str, file_id: &str, width: f32, h
     debug!("append_page - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
     let mut pdf = get_pdf_data(session_id, task_id, file_id)?;
     let page_number = (pdf.pages.len() as u32) + 1;
-    let page = FPage {
-        page_number,
-        media_box: [0.0, 0.0, width, height],
-        crop_box: None,
-        rotation: 0,
-        contents: Vec::new(),
-        resources: None,
-        annotations: Vec::new(),
-        raw_dict: None,
-    };
+    let page = FPage { page_number, media_box: [0.0, 0.0, width, height], crop_box: None, rotation: 0, contents: Vec::new(), resources: None, annotations: Vec::new(), raw_dict: None };
     pdf.pages.push(page);
     save_pdf_data(session_id, task_id, file_id, pdf)
 }
@@ -70,46 +61,19 @@ pub fn set_page_rotation(session_id: &str, task_id: &str, file_id: &str, index: 
     save_pdf_data(session_id, task_id, file_id, pdf)
 }
 /// Append a text annotation to the page at the given index.
-pub fn add_text_annotation(
-    session_id: &str,
-    task_id: &str,
-    file_id: &str,
-    page_index: usize,
-    contents: &str,
-    author: &str,
-    rect: [f32; 4],
-) -> Result<(), String> {
+pub fn add_text_annotation(session_id: &str, task_id: &str, file_id: &str, page_index: usize, contents: &str, author: &str, rect: [f32; 4]) -> Result<(), String> {
     debug!("add_text_annotation - START: session_id={}, task_id={}, file_id={}, page_index={}", session_id, task_id, file_id, page_index);
     let mut pdf = get_pdf_data(session_id, task_id, file_id)?;
     if page_index >= pdf.pages.len() {
         return Err(format!("Page index out of range: {}", page_index));
     }
-    let annotation = FAnnotation {
-        annot_type: "Text".to_string(),
-        rect,
-        contents: Some(contents.to_string()),
-        author: Some(author.to_string()),
-        subject: None,
-        creation_date: None,
-        modification_date: None,
-        name: None,
-        flags: FAnnotationFlags::default(),
-        border: Some(FBorderStyle { width: 0.0, style: "Solid".to_string(), dash_pattern: Vec::new() }),
-        color: None,
-        destination: None,
-        action: None,
-        appearance: None,
-        raw_dict: None,
-    };
+    let annotation = FAnnotation { annot_type: "Text".to_string(), rect, contents: Some(contents.to_string()), author: Some(author.to_string()), subject: None, creation_date: None, modification_date: None, name: None, flags: FAnnotationFlags::default(), border: Some(FBorderStyle { width: 0.0, style: "Solid".to_string(), dash_pattern: Vec::new() }), color: None, destination: None, action: None, appearance: None, raw_dict: None };
     pdf.pages[page_index].annotations.push(annotation);
     save_pdf_data(session_id, task_id, file_id, pdf)
 }
 /// Remove the annotation at the given index from the page at the given index.
 pub fn remove_annotation(session_id: &str, task_id: &str, file_id: &str, page_index: usize, annotation_index: usize) -> Result<(), String> {
-    debug!(
-        "remove_annotation - START: session_id={}, task_id={}, file_id={}, page_index={}, annotation_index={}",
-        session_id, task_id, file_id, page_index, annotation_index
-    );
+    debug!("remove_annotation - START: session_id={}, task_id={}, file_id={}, page_index={}, annotation_index={}", session_id, task_id, file_id, page_index, annotation_index);
     let mut pdf = get_pdf_data(session_id, task_id, file_id)?;
     if page_index >= pdf.pages.len() {
         return Err(format!("Page index out of range: {}", page_index));

@@ -1,7 +1,4 @@
-use crate::subsystem::{
-    create_office_empty_file, create_office_task, delete_office_file, delete_office_task, get_office_task_file_list, get_office_task_list,
-    import_office_file, OfficeFileKind,
-};
+use crate::subsystem::{create_office_empty_file, create_office_task, delete_office_file, delete_office_task, get_office_task_file_list, get_office_task_list, import_office_file, OfficeFileKind};
 use log::{debug, error};
 /// Get the on-disk directory path of an Office session (project).
 #[tauri::command]
@@ -125,92 +122,25 @@ pub fn cmd_office_word_update_paragraph_text(session_id: String, task_id: String
 }
 /// Set the alignment of the paragraph at the given block index.
 #[tauri::command]
-pub fn cmd_office_word_set_paragraph_alignment(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    index: usize,
-    alignment: f_word::FParagraphAlignment,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_word_set_paragraph_alignment - START: session_id={}, task_id={}, file_id={}, index={:?}",
-        session_id, task_id, file_id, alignment
-    );
+pub fn cmd_office_word_set_paragraph_alignment(session_id: String, task_id: String, file_id: String, index: usize, alignment: f_word::FParagraphAlignment) -> Result<(), String> {
+    debug!("cmd_office_word_set_paragraph_alignment - START: session_id={}, task_id={}, file_id={}, index={:?}", session_id, task_id, file_id, alignment);
     let result = crate::subsystem::word::set_paragraph_alignment(&session_id, &task_id, &file_id, index, alignment);
     debug!("cmd_office_word_set_paragraph_alignment - DONE: {:?}", result);
     result
 }
 /// Set the run formatting of the paragraph at the given block index.
 #[tauri::command]
-pub fn cmd_office_word_set_run_formatting(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    index: usize,
-    bold: Option<bool>,
-    italic: Option<bool>,
-    underline: Option<bool>,
-    strike: Option<bool>,
-    font_family: Option<String>,
-    size: Option<u32>,
-    color: Option<String>,
-    highlight: Option<String>,
-    superscript: Option<bool>,
-    subscript: Option<bool>,
-) -> Result<(), String> {
+pub fn cmd_office_word_set_run_formatting(session_id: String, task_id: String, file_id: String, index: usize, bold: Option<bool>, italic: Option<bool>, underline: Option<bool>, strike: Option<bool>, font_family: Option<String>, size: Option<u32>, color: Option<String>, highlight: Option<String>, superscript: Option<bool>, subscript: Option<bool>) -> Result<(), String> {
     debug!("cmd_office_word_set_run_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
-    let result = crate::subsystem::word::set_run_formatting(
-        &session_id,
-        &task_id,
-        &file_id,
-        index,
-        bold,
-        italic,
-        underline,
-        strike,
-        font_family,
-        size,
-        color,
-        highlight,
-        superscript,
-        subscript,
-    );
+    let result = crate::subsystem::word::set_run_formatting(&session_id, &task_id, &file_id, index, bold, italic, underline, strike, font_family, size, color, highlight, superscript, subscript);
     debug!("cmd_office_word_set_run_formatting - DONE: {:?}", result);
     result
 }
 /// Set the paragraph formatting of the paragraph at the given block index.
 #[tauri::command]
-pub fn cmd_office_word_set_paragraph_formatting(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    index: usize,
-    indent_left: Option<i32>,
-    indent_right: Option<i32>,
-    indent_first_line: Option<i32>,
-    spacing_before: Option<i32>,
-    spacing_after: Option<i32>,
-    line_spacing: Option<i32>,
-    line_spacing_rule: Option<f_word::FLineSpacingRule>,
-    style_id: Option<String>,
-    outline_level: Option<u32>,
-) -> Result<(), String> {
+pub fn cmd_office_word_set_paragraph_formatting(session_id: String, task_id: String, file_id: String, index: usize, indent_left: Option<i32>, indent_right: Option<i32>, indent_first_line: Option<i32>, spacing_before: Option<i32>, spacing_after: Option<i32>, line_spacing: Option<i32>, line_spacing_rule: Option<f_word::FLineSpacingRule>, style_id: Option<String>, outline_level: Option<u32>) -> Result<(), String> {
     debug!("cmd_office_word_set_paragraph_formatting - START: session_id={}, task_id={}, file_id={}, index={}", session_id, task_id, file_id, index);
-    let result = crate::subsystem::word::set_paragraph_formatting(
-        &session_id,
-        &task_id,
-        &file_id,
-        index,
-        indent_left,
-        indent_right,
-        indent_first_line,
-        spacing_before,
-        spacing_after,
-        line_spacing,
-        line_spacing_rule,
-        style_id,
-        outline_level,
-    );
+    let result = crate::subsystem::word::set_paragraph_formatting(&session_id, &task_id, &file_id, index, indent_left, indent_right, indent_first_line, spacing_before, spacing_after, line_spacing, line_spacing_rule, style_id, outline_level);
     debug!("cmd_office_word_set_paragraph_formatting - DONE: {:?}", result);
     result
 }
@@ -258,46 +188,23 @@ pub fn cmd_office_pdf_remove_page(session_id: String, task_id: String, file_id: 
 /// Set the rotation of the page at the given index.
 #[tauri::command]
 pub fn cmd_office_pdf_set_page_rotation(session_id: String, task_id: String, file_id: String, index: usize, rotation: u32) -> Result<(), String> {
-    debug!(
-        "cmd_office_pdf_set_page_rotation - START: session_id={}, task_id={}, file_id={}, index={}, rotation={}",
-        session_id, task_id, file_id, index, rotation
-    );
+    debug!("cmd_office_pdf_set_page_rotation - START: session_id={}, task_id={}, file_id={}, index={}, rotation={}", session_id, task_id, file_id, index, rotation);
     let result = crate::subsystem::pdf::set_page_rotation(&session_id, &task_id, &file_id, index, rotation);
     debug!("cmd_office_pdf_set_page_rotation - DONE: {:?}", result);
     result
 }
 /// Append a text annotation to the page at the given index.
 #[tauri::command]
-pub fn cmd_office_pdf_add_text_annotation(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    page_index: usize,
-    contents: String,
-    author: String,
-    rect: [f32; 4],
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_pdf_add_text_annotation - START: session_id={}, task_id={}, file_id={}, page_index={}",
-        session_id, task_id, file_id, page_index
-    );
+pub fn cmd_office_pdf_add_text_annotation(session_id: String, task_id: String, file_id: String, page_index: usize, contents: String, author: String, rect: [f32; 4]) -> Result<(), String> {
+    debug!("cmd_office_pdf_add_text_annotation - START: session_id={}, task_id={}, file_id={}, page_index={}", session_id, task_id, file_id, page_index);
     let result = crate::subsystem::pdf::add_text_annotation(&session_id, &task_id, &file_id, page_index, &contents, &author, rect);
     debug!("cmd_office_pdf_add_text_annotation - DONE: {:?}", result);
     result
 }
 /// Remove the annotation at the given index from the page at the given index.
 #[tauri::command]
-pub fn cmd_office_pdf_remove_annotation(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    page_index: usize,
-    annotation_index: usize,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_pdf_remove_annotation - START: session_id={}, task_id={}, file_id={}, page_index={}, annotation_index={}",
-        session_id, task_id, file_id, page_index, annotation_index
-    );
+pub fn cmd_office_pdf_remove_annotation(session_id: String, task_id: String, file_id: String, page_index: usize, annotation_index: usize) -> Result<(), String> {
+    debug!("cmd_office_pdf_remove_annotation - START: session_id={}, task_id={}, file_id={}, page_index={}, annotation_index={}", session_id, task_id, file_id, page_index, annotation_index);
     let result = crate::subsystem::pdf::remove_annotation(&session_id, &task_id, &file_id, page_index, annotation_index);
     debug!("cmd_office_pdf_remove_annotation - DONE: {:?}", result);
     result
@@ -337,17 +244,7 @@ pub fn cmd_office_ppt_remove_slide(session_id: String, task_id: String, file_id:
 }
 /// Add a text box shape to the slide at the given index.
 #[tauri::command]
-pub fn cmd_office_ppt_add_text_box(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    slide_index: usize,
-    text: String,
-    x: i64,
-    y: i64,
-    width: u32,
-    height: u32,
-) -> Result<(), String> {
+pub fn cmd_office_ppt_add_text_box(session_id: String, task_id: String, file_id: String, slide_index: usize, text: String, x: i64, y: i64, width: u32, height: u32) -> Result<(), String> {
     debug!("cmd_office_ppt_add_text_box - START: session_id={}, task_id={}, file_id={}, slide_index={}", session_id, task_id, file_id, slide_index);
     let result = crate::subsystem::ppt::add_text_box(&session_id, &task_id, &file_id, slide_index, &text, x, y, width, height);
     debug!("cmd_office_ppt_add_text_box - DONE: {:?}", result);
@@ -355,17 +252,8 @@ pub fn cmd_office_ppt_add_text_box(
 }
 /// Set the solid background color of the slide at the given index.
 #[tauri::command]
-pub fn cmd_office_ppt_set_slide_background_color(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    slide_index: usize,
-    color: String,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_ppt_set_slide_background_color - START: session_id={}, task_id={}, file_id={}, slide_index={}",
-        session_id, task_id, file_id, slide_index
-    );
+pub fn cmd_office_ppt_set_slide_background_color(session_id: String, task_id: String, file_id: String, slide_index: usize, color: String) -> Result<(), String> {
+    debug!("cmd_office_ppt_set_slide_background_color - START: session_id={}, task_id={}, file_id={}, slide_index={}", session_id, task_id, file_id, slide_index);
     let result = crate::subsystem::ppt::set_slide_background_color(&session_id, &task_id, &file_id, slide_index, &color);
     debug!("cmd_office_ppt_set_slide_background_color - DONE: {:?}", result);
     result
@@ -405,38 +293,16 @@ pub fn cmd_office_excel_remove_sheet(session_id: String, task_id: String, file_i
 }
 /// Set the value of the cell at the given row / column (1-based) on the sheet at the given index.
 #[tauri::command]
-pub fn cmd_office_excel_set_cell_value(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    sheet_index: usize,
-    row: u32,
-    col: u32,
-    value: f_excel::FCellValue,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_excel_set_cell_value - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}",
-        session_id, task_id, file_id, sheet_index, row, col
-    );
+pub fn cmd_office_excel_set_cell_value(session_id: String, task_id: String, file_id: String, sheet_index: usize, row: u32, col: u32, value: f_excel::FCellValue) -> Result<(), String> {
+    debug!("cmd_office_excel_set_cell_value - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}", session_id, task_id, file_id, sheet_index, row, col);
     let result = crate::subsystem::excel::set_cell_value(&session_id, &task_id, &file_id, sheet_index, row, col, value);
     debug!("cmd_office_excel_set_cell_value - DONE: {:?}", result);
     result
 }
 /// Set the font of the cell at the given row / column (1-based) on the sheet at the given index.
 #[tauri::command]
-pub fn cmd_office_excel_set_cell_font(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    sheet_index: usize,
-    row: u32,
-    col: u32,
-    font: f_excel::FCellFont,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_excel_set_cell_font - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}",
-        session_id, task_id, file_id, sheet_index, row, col
-    );
+pub fn cmd_office_excel_set_cell_font(session_id: String, task_id: String, file_id: String, sheet_index: usize, row: u32, col: u32, font: f_excel::FCellFont) -> Result<(), String> {
+    debug!("cmd_office_excel_set_cell_font - START: session_id={}, task_id={}, file_id={}, sheet_index={}, row={}, col={}", session_id, task_id, file_id, sheet_index, row, col);
     let result = crate::subsystem::excel::set_cell_font(&session_id, &task_id, &file_id, sheet_index, row, col, font);
     debug!("cmd_office_excel_set_cell_font - DONE: {:?}", result);
     result
@@ -444,46 +310,23 @@ pub fn cmd_office_excel_set_cell_font(
 /// Merge the cell range on the sheet at the given index. Range format: "A1:B2".
 #[tauri::command]
 pub fn cmd_office_excel_merge_cells(session_id: String, task_id: String, file_id: String, sheet_index: usize, range: String) -> Result<(), String> {
-    debug!(
-        "cmd_office_excel_merge_cells - START: session_id={}, task_id={}, file_id={}, sheet_index={}, range={}",
-        session_id, task_id, file_id, sheet_index, range
-    );
+    debug!("cmd_office_excel_merge_cells - START: session_id={}, task_id={}, file_id={}, sheet_index={}, range={}", session_id, task_id, file_id, sheet_index, range);
     let result = crate::subsystem::excel::merge_cells(&session_id, &task_id, &file_id, sheet_index, &range);
     debug!("cmd_office_excel_merge_cells - DONE: {:?}", result);
     result
 }
 /// Set the freeze pane of the sheet at the given index.
 #[tauri::command]
-pub fn cmd_office_excel_set_freeze_pane(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    sheet_index: usize,
-    x_split: u32,
-    y_split: u32,
-    top_left_cell: String,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_excel_set_freeze_pane - START: session_id={}, task_id={}, file_id={}, sheet_index={}",
-        session_id, task_id, file_id, sheet_index
-    );
+pub fn cmd_office_excel_set_freeze_pane(session_id: String, task_id: String, file_id: String, sheet_index: usize, x_split: u32, y_split: u32, top_left_cell: String) -> Result<(), String> {
+    debug!("cmd_office_excel_set_freeze_pane - START: session_id={}, task_id={}, file_id={}, sheet_index={}", session_id, task_id, file_id, sheet_index);
     let result = crate::subsystem::excel::set_freeze_pane(&session_id, &task_id, &file_id, sheet_index, x_split, y_split, &top_left_cell);
     debug!("cmd_office_excel_set_freeze_pane - DONE: {:?}", result);
     result
 }
 /// Set the auto filter of the sheet at the given index.
 #[tauri::command]
-pub fn cmd_office_excel_set_auto_filter(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    sheet_index: usize,
-    range: String,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_excel_set_auto_filter - START: session_id={}, task_id={}, file_id={}, sheet_index={}, range={}",
-        session_id, task_id, file_id, sheet_index, range
-    );
+pub fn cmd_office_excel_set_auto_filter(session_id: String, task_id: String, file_id: String, sheet_index: usize, range: String) -> Result<(), String> {
+    debug!("cmd_office_excel_set_auto_filter - START: session_id={}, task_id={}, file_id={}, sheet_index={}, range={}", session_id, task_id, file_id, sheet_index, range);
     let result = crate::subsystem::excel::set_auto_filter(&session_id, &task_id, &file_id, sheet_index, &range);
     debug!("cmd_office_excel_set_auto_filter - DONE: {:?}", result);
     result
@@ -523,13 +366,7 @@ pub fn cmd_office_md_append_paragraph(session_id: String, task_id: String, file_
 }
 /// Append a fenced code block at the end of the Markdown document.
 #[tauri::command]
-pub fn cmd_office_md_append_code_block(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    language: Option<String>,
-    code: String,
-) -> Result<(), String> {
+pub fn cmd_office_md_append_code_block(session_id: String, task_id: String, file_id: String, language: Option<String>, code: String) -> Result<(), String> {
     debug!("cmd_office_md_append_code_block - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
     let result = crate::subsystem::md::append_code_block(&session_id, &task_id, &file_id, language.as_deref(), &code);
     debug!("cmd_office_md_append_code_block - DONE: {:?}", result);
@@ -546,13 +383,7 @@ pub fn cmd_office_md_append_list(session_id: String, task_id: String, file_id: S
 }
 /// Append a table at the end of the Markdown document.
 #[tauri::command]
-pub fn cmd_office_md_append_table(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    header: Vec<String>,
-    rows: Vec<Vec<String>>,
-) -> Result<(), String> {
+pub fn cmd_office_md_append_table(session_id: String, task_id: String, file_id: String, header: Vec<String>, rows: Vec<Vec<String>>) -> Result<(), String> {
     debug!("cmd_office_md_append_table - START: session_id={}, task_id={}, file_id={}", session_id, task_id, file_id);
     let header_ref: Vec<&str> = header.iter().map(|s| s.as_str()).collect();
     let rows_ref: Vec<Vec<&str>> = rows.iter().map(|r| r.iter().map(|s| s.as_str()).collect()).collect();
@@ -595,13 +426,7 @@ pub fn cmd_office_tex_append_section(session_id: String, task_id: String, file_i
 }
 /// Append a preamble command (e.g. \usepackage{...}).
 #[tauri::command]
-pub fn cmd_office_tex_append_preamble_command(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    name: String,
-    args: Vec<String>,
-) -> Result<(), String> {
+pub fn cmd_office_tex_append_preamble_command(session_id: String, task_id: String, file_id: String, name: String, args: Vec<String>) -> Result<(), String> {
     debug!("cmd_office_tex_append_preamble_command - START: session_id={}, task_id={}, file_id={}, name={}", session_id, task_id, file_id, name);
     let args_ref: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let result = crate::subsystem::tex::append_preamble_command(&session_id, &task_id, &file_id, &name, args_ref);
@@ -618,17 +443,8 @@ pub fn cmd_office_tex_append_math(session_id: String, task_id: String, file_id: 
 }
 /// Set the document class command.
 #[tauri::command]
-pub fn cmd_office_tex_set_document_class(
-    session_id: String,
-    task_id: String,
-    file_id: String,
-    class_name: String,
-    options: Vec<String>,
-) -> Result<(), String> {
-    debug!(
-        "cmd_office_tex_set_document_class - START: session_id={}, task_id={}, file_id={}, class_name={}",
-        session_id, task_id, file_id, class_name
-    );
+pub fn cmd_office_tex_set_document_class(session_id: String, task_id: String, file_id: String, class_name: String, options: Vec<String>) -> Result<(), String> {
+    debug!("cmd_office_tex_set_document_class - START: session_id={}, task_id={}, file_id={}, class_name={}", session_id, task_id, file_id, class_name);
     let options_ref: Vec<&str> = options.iter().map(|s| s.as_str()).collect();
     let result = crate::subsystem::tex::set_document_class(&session_id, &task_id, &file_id, &class_name, options_ref);
     debug!("cmd_office_tex_set_document_class - DONE: {:?}", result);

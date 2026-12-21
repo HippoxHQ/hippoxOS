@@ -114,11 +114,7 @@ pub async fn cmd_verify_github_repo(repo_url: String) -> Result<serde_json::Valu
     let owner = repo_parts[0];
     let repo_name = repo_parts[1];
     let api_url = format!("https://api.github.com/repos/{}/{}", owner, repo_name);
-    let client = reqwest::Client::builder()
-        .user_agent("hippox-app/0.1.0 (https://github.com/your-org/hippox)")
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| format!("Failed to build client: {}", e))?;
+    let client = reqwest::Client::builder().user_agent("hippox-app/0.1.0 (https://github.com/your-org/hippox)").timeout(std::time::Duration::from_secs(10)).build().map_err(|e| format!("Failed to build client: {}", e))?;
     match client.get(&api_url).header(ACCEPT, "application/vnd.github.v3+json").send().await {
         Ok(response) => {
             let status = response.status();
@@ -187,11 +183,7 @@ pub async fn cmd_get_github_branches(repo_url: String) -> Result<serde_json::Val
     let owner = repo_parts[0];
     let repo_name = repo_parts[1];
     let api_url = format!("https://api.github.com/repos/{}/{}/branches", owner, repo_name);
-    let client = reqwest::Client::builder()
-        .user_agent("hippox-app/0.1.0 (https://github.com/your-org/hippox)")
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| format!("Failed to build client: {}", e))?;
+    let client = reqwest::Client::builder().user_agent("hippox-app/0.1.0 (https://github.com/your-org/hippox)").timeout(std::time::Duration::from_secs(10)).build().map_err(|e| format!("Failed to build client: {}", e))?;
     match client.get(&api_url).header(ACCEPT, "application/vnd.github.v3+json").send().await {
         Ok(response) => {
             let status = response.status();
@@ -396,34 +388,9 @@ pub async fn cmd_git_push(path: String, branch: String) -> Result<String, String
 }
 #[command]
 pub async fn cmd_get_file_diff(path: String, file: String) -> Result<serde_json::Value, String> {
-    let diff_content = run_git(
-        path.clone(),
-        vec![
-            "-c".into(),
-            "core.quotepath=false".into(),
-            "diff".into(),
-            "--no-color".into(),
-            "--no-prefix".into(),
-            "--unified=3".into(),
-            "--".into(),
-            file.clone(),
-        ],
-    )
-    .await?;
+    let diff_content = run_git(path.clone(), vec!["-c".into(), "core.quotepath=false".into(), "diff".into(), "--no-color".into(), "--no-prefix".into(), "--unified=3".into(), "--".into(), file.clone()]).await?;
     if diff_content.is_empty() {
-        let check = run_git_allow_fail(
-            path.clone(),
-            vec![
-                "-c".into(),
-                "core.quotepath=false".into(),
-                "ls-files".into(),
-                "--others".into(),
-                "--exclude-standard".into(),
-                "--".into(),
-                file.clone(),
-            ],
-        )
-        .await;
+        let check = run_git_allow_fail(path.clone(), vec!["-c".into(), "core.quotepath=false".into(), "ls-files".into(), "--others".into(), "--exclude-standard".into(), "--".into(), file.clone()]).await;
         let is_untracked = check.map(|o| !o.trim().is_empty()).unwrap_or(false);
         if is_untracked {
             let file_path = Path::new(&path).join(&file);
@@ -534,21 +501,7 @@ pub async fn cmd_git_unstage_all(path: String) -> Result<bool, String> {
 /// Diff of a single staged file (git diff --cached -- <file>).
 #[command]
 pub async fn cmd_git_staged_file_diff(path: String, file: String) -> Result<serde_json::Value, String> {
-    let diff_content = run_git(
-        path,
-        vec![
-            "-c".into(),
-            "core.quotepath=false".into(),
-            "diff".into(),
-            "--cached".into(),
-            "--no-color".into(),
-            "--no-prefix".into(),
-            "--unified=3".into(),
-            "--".into(),
-            file,
-        ],
-    )
-    .await?;
+    let diff_content = run_git(path, vec!["-c".into(), "core.quotepath=false".into(), "diff".into(), "--cached".into(), "--no-color".into(), "--no-prefix".into(), "--unified=3".into(), "--".into(), file]).await?;
     if diff_content.is_empty() {
         return Ok(serde_json::json!({
             "type": "no_diff",
@@ -588,11 +541,7 @@ pub async fn cmd_git_commit(path: String, message: String, author: Option<Commit
     if trimmed.is_empty() {
         return Err("Commit message cannot be empty".to_string());
     }
-    let _ = run_git_allow_fail(
-        path.clone(),
-        vec!["reset".into(), "-q".into(), "HEAD".into(), "--".into(), crate::commands::CODEEDITOR_METADATA_PATH.into()],
-    )
-    .await;
+    let _ = run_git_allow_fail(path.clone(), vec!["reset".into(), "-q".into(), "HEAD".into(), "--".into(), crate::commands::CODEEDITOR_METADATA_PATH.into()]).await;
     let mut envs: Vec<(String, String)> = Vec::new();
     if let Some(a) = author {
         if !a.author_name.trim().is_empty() {
@@ -669,18 +618,7 @@ pub async fn cmd_git_ahead_count(path: String) -> Result<i64, String> {
 }
 #[command]
 pub async fn cmd_get_commit_history(path: String) -> Result<serde_json::Value, String> {
-    let raw = run_git(
-        path,
-        vec![
-            "-c".into(),
-            "core.quotepath=false".into(),
-            "log".into(),
-            "--all".into(),
-            "--pretty=format:%H|%h|%s|%an|%ae|%ai|%cn|%d|%p".into(),
-            "--topo-order".into(),
-        ],
-    )
-    .await?;
+    let raw = run_git(path, vec!["-c".into(), "core.quotepath=false".into(), "log".into(), "--all".into(), "--pretty=format:%H|%h|%s|%an|%ae|%ai|%cn|%d|%p".into(), "--topo-order".into()]).await?;
     let mut commits = Vec::new();
     for line in raw.lines() {
         if line.is_empty() {
@@ -742,8 +680,7 @@ pub async fn cmd_get_commit_history(path: String) -> Result<serde_json::Value, S
 /// List files changed by a specific commit.
 #[command]
 pub async fn cmd_git_commit_files(path: String, hash: String) -> Result<serde_json::Value, String> {
-    let raw =
-        run_git(path, vec!["-c".into(), "core.quotepath=false".into(), "show".into(), "--name-status".into(), "--format=".into(), hash]).await?;
+    let raw = run_git(path, vec!["-c".into(), "core.quotepath=false".into(), "show".into(), "--name-status".into(), "--format=".into(), hash]).await?;
     let mut files: Vec<serde_json::Value> = Vec::new();
     for line in raw.lines() {
         let line = line.trim();
@@ -776,21 +713,7 @@ pub async fn cmd_git_commit_files(path: String, hash: String) -> Result<serde_js
 /// Diff of a single file in a specific commit.
 #[command]
 pub async fn cmd_git_commit_file_diff(path: String, hash: String, file: String) -> Result<serde_json::Value, String> {
-    let diff_content = run_git(
-        path,
-        vec![
-            "-c".into(),
-            "core.quotepath=false".into(),
-            "show".into(),
-            "--no-color".into(),
-            "--no-prefix".into(),
-            "--unified=3".into(),
-            hash,
-            "--".into(),
-            file,
-        ],
-    )
-    .await?;
+    let diff_content = run_git(path, vec!["-c".into(), "core.quotepath=false".into(), "show".into(), "--no-color".into(), "--no-prefix".into(), "--unified=3".into(), hash, "--".into(), file]).await?;
     if diff_content.is_empty() {
         return Ok(serde_json::json!({
             "type": "no_diff",
@@ -885,10 +808,7 @@ pub async fn cmd_git_all_remote_branches(path: String) -> Result<Vec<String>, St
 /// Return the list of local commits that are not yet pushed to `origin`.
 #[command]
 pub async fn cmd_git_unpushed_commits(path: String) -> Result<serde_json::Value, String> {
-    let branch = run_git_allow_fail(path.clone(), vec!["rev-parse".into(), "--abbrev-ref".into(), "HEAD".into()])
-        .await
-        .map(|s| s.trim().to_string())
-        .unwrap_or_default();
+    let branch = run_git_allow_fail(path.clone(), vec!["rev-parse".into(), "--abbrev-ref".into(), "HEAD".into()]).await.map(|s| s.trim().to_string()).unwrap_or_default();
     let mut candidates: Vec<Vec<String>> = Vec::new();
     candidates.push(vec!["@{u}..HEAD".to_string()]);
     if !branch.is_empty() {
@@ -942,12 +862,8 @@ pub async fn cmd_git_push_selected(path: String, branches: Vec<String>, tags: Ve
 /// Count local branches that do NOT have a matching origin/<name> ref.
 #[command]
 pub async fn cmd_git_unpushed_branch_count(path: String) -> Result<i64, String> {
-    let locals =
-        run_git(path.clone(), vec!["branch".into(), "--format=%(refname:short)".into()]).await.map(|raw| lines_to_vec(&raw)).unwrap_or_default();
-    let remotes: std::collections::HashSet<String> = run_git(path, vec!["branch".into(), "-r".into(), "--format=%(refname:short)".into()])
-        .await
-        .map(|raw| raw.lines().filter_map(normalize_remote_branch).collect())
-        .unwrap_or_default();
+    let locals = run_git(path.clone(), vec!["branch".into(), "--format=%(refname:short)".into()]).await.map(|raw| lines_to_vec(&raw)).unwrap_or_default();
+    let remotes: std::collections::HashSet<String> = run_git(path, vec!["branch".into(), "-r".into(), "--format=%(refname:short)".into()]).await.map(|raw| raw.lines().filter_map(normalize_remote_branch).collect()).unwrap_or_default();
     let count = locals.iter().filter(|b| !remotes.contains(*b)).count() as i64;
     Ok(count)
 }
@@ -1052,18 +968,7 @@ pub async fn cmd_git_revert_commit(path: String, hash: String) -> Result<String,
 }
 #[command]
 pub async fn cmd_git_graph(path: String) -> Result<serde_json::Value, String> {
-    let raw = run_git(
-        path,
-        vec![
-            "-c".into(),
-            "core.quotepath=false".into(),
-            "log".into(),
-            "--all".into(),
-            "--pretty=format:%H|%h|%s|%an|%ae|%ai|%cn|%d|%p".into(),
-            "--topo-order".into(),
-        ],
-    )
-    .await?;
+    let raw = run_git(path, vec!["-c".into(), "core.quotepath=false".into(), "log".into(), "--all".into(), "--pretty=format:%H|%h|%s|%an|%ae|%ai|%cn|%d|%p".into(), "--topo-order".into()]).await?;
     let mut commits: Vec<serde_json::Value> = Vec::new();
     for line in raw.lines() {
         if line.is_empty() {

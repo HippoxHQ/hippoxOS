@@ -1,8 +1,6 @@
 use crate::commands::{get_notifications_dir, get_skill_history_dir, get_skills_dir};
 use crate::commons::FileUtils;
-use crate::subsystem::{
-    get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_download_task_dir, get_downloads_root_dir, get_imageeditor_dialog_history_dir, get_pixeleditor_dialog_history_dir, get_video_editing_system_dialog_history_dir,
-};
+use crate::subsystem::{get_apiclient_dialog_history_dir, get_databaseclient_dialog_history_dir, get_dockerclient_dialog_history_dir, get_download_task_dir, get_downloads_root_dir, get_imageeditor_dialog_history_dir, get_pixeleditor_dialog_history_dir, get_video_editing_system_dialog_history_dir};
 use chrono::Local;
 use log::{debug, error};
 use serde::{Deserialize, Serialize};
@@ -236,11 +234,7 @@ pub fn get_logs_size() -> Result<u64, String> {
         return Ok(0);
     }
     let mut total_size = 0;
-    for entry in WalkDir::new(&log_dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "log"))
-    {
+    for entry in WalkDir::new(&log_dir).into_iter().filter_map(|e| e.ok()).filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "log")) {
         if let Ok(metadata) = entry.metadata() {
             total_size += metadata.len();
         }
@@ -255,11 +249,7 @@ pub fn cleanup_old_logs(max_size_mb: u64) -> Result<u64, String> {
     }
     let max_size_bytes = max_size_mb * 1024 * 1024;
     let mut log_files: Vec<(PathBuf, std::time::SystemTime, u64)> = Vec::new();
-    for entry in WalkDir::new(&log_dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "log"))
-    {
+    for entry in WalkDir::new(&log_dir).into_iter().filter_map(|e| e.ok()).filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == "log")) {
         if let Ok(metadata) = entry.metadata() {
             if let Ok(modified) = metadata.modified() {
                 log_files.push((entry.path().to_path_buf(), modified, metadata.len()));
@@ -433,14 +423,7 @@ fn default_page_size() -> usize {
 }
 impl Default for DialogHistoryConfig {
     fn default() -> Self {
-        Self {
-            pinned_sessions: vec![],
-            sort_by: "updated_at".to_string(),
-            sort_order: "desc".to_string(),
-            page_size: 50,
-            expanded_categories: vec![],
-            extra: HashMap::new(),
-        }
+        Self { pinned_sessions: vec![], sort_by: "updated_at".to_string(), sort_order: "desc".to_string(), page_size: 50, expanded_categories: vec![], extra: HashMap::new() }
     }
 }
 #[tauri::command]
