@@ -286,6 +286,12 @@ const CommonColorPicker: React.FC<CommonColorPickerProps> = ({ color, onChange, 
         background: "var(--bg-secondary)",
         ...style,
       }}
+      onMouseDown={(e) => e.stopPropagation()}
+      onMouseUp={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
     >
       <div
         style={{

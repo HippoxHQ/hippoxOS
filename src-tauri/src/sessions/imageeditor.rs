@@ -96,7 +96,7 @@ pub fn cmd_create_imageeditor_dialog_session_with_config(session_id: &str, title
     if let Some(bg_color) = background {
         if bg_color != "transparent" {
             let layer_id = uuid::Uuid::new_v4().to_string();
-            let mut layer = crate::subsystem::ImageEditorLayer::new(&layer_id, "bg");
+            let mut layer = crate::subsystem::ImageEditorLayer::new(&layer_id, "bg", true);
             layer.background_color = Some(bg_color.clone());
             layer.pixel_x = 0.0;
             layer.pixel_y = 0.0;

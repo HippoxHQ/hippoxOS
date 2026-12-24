@@ -763,11 +763,8 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         // Video Player Commands
         subsystem::cmd_player_extract_frame_at_time,
         subsystem::cmd_player_extract_full_frame_at_time,
-        subsystem::cmd_player_extract_full_frame_at_time_by_track_id,
-        subsystem::cmd_prefetch_frame_cache,
         subsystem::cmd_clear_non_session_frame_cache,
         subsystem::cmd_get_transition_frames_by_id,
-        subsystem::cmd_player_extract_frames_at_time_range,
         subsystem::cmd_extract_material_frame,
         // Track block playback frames
         subsystem::cmd_get_track_block_frame_at_time,
@@ -1450,6 +1447,9 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_set_burn_points,
         subsystem::cmd_append_sponge_point,
         subsystem::cmd_set_sponge_points,
+        subsystem::cmd_create_background_layer,
+        subsystem::cmd_export_image,
+        subsystem::cmd_composite_session_preview,
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]
