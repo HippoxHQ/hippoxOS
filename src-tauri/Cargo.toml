@@ -27,7 +27,7 @@ tauri = { version = "2.8.5", features = [
 tauri-plugin-log = "2.7.0"
 # hippox = { path = "D:\\gitproject\\hippox\\core", features = ["drivers"] }
 # hippox = "0.7.50" 
-hippox = { version = "0.7.51", features = ["drivers"] }
+hippox = { version = "0.7.52", features = ["drivers"] }
 # ffmpegx = { path = "D:\\gitproject\\ffmpegx" }
 ffmpegx = "0.2.88"
 # ytdlp = { path = "D:\\gitproject\\ytdlp" }

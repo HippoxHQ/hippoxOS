@@ -148,6 +148,9 @@ const RegionSelectWindow: React.FC<RegionSelectWindowProps> = ({ onConfirm, onCa
   const [inputWidth, setInputWidth] = useState<string>("");
   const [inputHeight, setInputHeight] = useState<string>("");
   const [preset, setPreset] = useState<string>("");
+  // Ants marching animation offset.
+  const antsRafRef = useRef<number | null>(null);
+  const antsOffsetRef = useRef(0);
   /**
    * Force every layer of the document to be fully transparent so the desktop shows through outside the selection.
    */
@@ -275,6 +278,44 @@ const RegionSelectWindow: React.FC<RegionSelectWindowProps> = ({ onConfirm, onCa
     videoEditorStateManager.setScreenRecordRect(rect.x, rect.y, rect.width, rect.height);
     void emit(WINDOW_EVENTS.REGION_RECT_CHANGED, rect);
   }, [rect]);
+  /**
+   * Stop ants animation.
+   */
+  const stopAntsAnimation = useCallback(() => {
+    if (antsRafRef.current !== null) {
+      cancelAnimationFrame(antsRafRef.current);
+      antsRafRef.current = null;
+    }
+  }, []);
+  /**
+   * Start ants animation.
+   */
+  const startAntsAnimation = useCallback(() => {
+    stopAntsAnimation();
+    const loop = () => {
+      antsOffsetRef.current = (antsOffsetRef.current - 1) % 16;
+      const off = String(antsOffsetRef.current);
+      const border = containerRef.current?.querySelector(".region-select-ants-border");
+      if (border instanceof SVGRectElement) {
+        border.setAttribute("stroke-dashoffset", off);
+      }
+      antsRafRef.current = requestAnimationFrame(loop);
+    };
+    antsRafRef.current = requestAnimationFrame(loop);
+  }, [stopAntsAnimation]);
+  /**
+   * Run ants animation while a selection rect exists.
+   */
+  useEffect(() => {
+    if (rect) {
+      startAntsAnimation();
+    } else {
+      stopAntsAnimation();
+    }
+    return () => {
+      stopAntsAnimation();
+    };
+  }, [rect, startAntsAnimation, stopAntsAnimation]);
   /**
    * Active translation helper bound to the current language.
    */
@@ -499,8 +540,8 @@ const RegionSelectWindow: React.FC<RegionSelectWindowProps> = ({ onConfirm, onCa
     position: "absolute",
     width: `${HANDLE_SIZE}px`,
     height: `${HANDLE_SIZE}px`,
-    background: "var(--accent-color, #3b82f6)",
-    border: "2px solid #ffffff",
+    background: "#ffffff",
+    border: "1px solid #000000",
     borderRadius: "2px",
     boxSizing: "border-box",
     cursor,
@@ -591,13 +632,27 @@ const RegionSelectWindow: React.FC<RegionSelectWindowProps> = ({ onConfirm, onCa
             top: `${rect.y}px`,
             width: `${rect.width}px`,
             height: `${rect.height}px`,
-            border: `${BORDER_WIDTH}px dashed var(--accent-color, #3b82f6)`,
             boxSizing: "border-box",
             background: "transparent",
             cursor: confirmed ? "default" : "move",
             pointerEvents: "auto",
           }}
         >
+          <svg
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: "100%",
+              height: "100%",
+              display: "block",
+              pointerEvents: "none",
+              overflow: "visible",
+            }}
+          >
+            <rect className="region-select-ants-border" x={BORDER_WIDTH / 2} y={BORDER_WIDTH / 2} width={Math.max(0, rect.width - BORDER_WIDTH)} height={Math.max(0, rect.height - BORDER_WIDTH)} fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth={BORDER_WIDTH + 1} shapeRendering="crispEdges" />
+            <rect className="region-select-ants-border" x={BORDER_WIDTH / 2} y={BORDER_WIDTH / 2} width={Math.max(0, rect.width - BORDER_WIDTH)} height={Math.max(0, rect.height - BORDER_WIDTH)} fill="none" stroke="#ffffff" strokeWidth={BORDER_WIDTH} strokeDasharray="4 4" shapeRendering="crispEdges" />
+          </svg>
           {!confirmed && (
             <>
               <div data-resize-handle="true" onPointerDown={(e) => beginDrag("nw", e)} style={handleStyle("nwse-resize", { left: -HANDLE_SIZE / 2, top: -HANDLE_SIZE / 2 })} />

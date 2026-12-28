@@ -1450,6 +1450,22 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_create_background_layer,
         subsystem::cmd_export_image,
         subsystem::cmd_composite_session_preview,
+        subsystem::cmd_undo_image_editor,
+        subsystem::cmd_redo_image_editor,
+        subsystem::cmd_get_image_editor_rgba_channel,
+        subsystem::cmd_update_image_editor_rgba_channel,
+        subsystem::cmd_imageeditor_generate_image,
+        subsystem::cmd_imageeditor_poll_generate_image,
+        subsystem::cmd_imageeditor_download_generate_image,
+        subsystem::cmd_imageeditor_get_generate_image_task,
+        subsystem::cmd_imageeditor_list_generate_image_tasks,
+        subsystem::cmd_imageeditor_delete_generate_image_task,
+        subsystem::cmd_imageeditor_cancel_generate_image_task,
+        subsystem::cmd_imageeditor_get_generate_image_session_tasks,
+        subsystem::cmd_imageeditor_set_generate_image_material_id,
+        subsystem::cmd_imageeditor_get_generate_image_statistics,
+        subsystem::cmd_imageeditor_rebuild_generate_image_statistics,
+        subsystem::cmd_imageeditor_warm_session_cache,
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]

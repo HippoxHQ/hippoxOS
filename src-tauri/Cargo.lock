@@ -4468,9 +4468,9 @@ checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 
 [[package]]
 name = "hippox"
-version = "0.7.51"
+version = "0.7.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "45340d957f40f742977797af98b168ba3ba884327f4e7cadef021b995d2a8c0f"
+checksum = "7044a04b570d31e452fb7f5ded38765621a15cef0aedd7b02c1614b663b5d349"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5051,8 +5051,6 @@ dependencies = [
 [[package]]
 name = "imagex"
 version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a63eefbf8bfd6a5a0d5663a3b240429d8fee91dd29d9a1b5a95e68fb496880f"
 dependencies = [
  "bytemuck",
  "image-webp",

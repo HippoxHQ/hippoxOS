@@ -46,6 +46,7 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
   const [databaseClientDialogHistoryDir, setDatabaseClientDialogHistoryDir] = useState("");
   const [dockerClientDialogHistoryDir, setDockerClientDialogHistoryDir] = useState("");
   const [apiClientDialogHistoryDir, setApiClientDialogHistoryDir] = useState("");
+  const [infiniteCanvasDialogHistoryDir, setInfiniteCanvasDialogHistoryDir] = useState("");
   const [financeDialogSize, setFinanceDialogSize] = useState<number>(0);
   const [mapDialogSize, setMapDialogSize] = useState<number>(0);
   const [codeEditorDialogSize, setCodeEditorDialogSize] = useState<number>(0);
@@ -56,6 +57,7 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
   const [databaseClientDialogSize, setDatabaseClientDialogSize] = useState<number>(0);
   const [dockerClientDialogSize, setDockerClientDialogSize] = useState<number>(0);
   const [apiClientDialogSize, setApiClientDialogSize] = useState<number>(0);
+  const [infiniteCanvasDialogSize, setInfiniteCanvasDialogSize] = useState<number>(0);
   const [diskInfo, setDiskInfo] = useState<{
     total: number;
     free: number;
@@ -94,28 +96,8 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
       setDatabaseClientDialogHistoryDir(String((paths as any).databaseclient_dialog_history_dir ?? ""));
       setDockerClientDialogHistoryDir(String((paths as any).dockerclient_dialog_history_dir ?? ""));
       setApiClientDialogHistoryDir(String((paths as any).apiclient_dialog_history_dir ?? ""));
-      const [
-        logsSizeVal,
-        dialogSizeVal,
-        favoritesSizeVal,
-        skillsMarketSizeVal,
-        scheduledTasksSizeVal,
-        settingsSizeVal,
-        maxLogSizeVal,
-        maxDialogSizeVal,
-        maxFavoritesSizeVal,
-        diskInfoVal,
-        financeDialogSizeVal,
-        mapDialogSizeVal,
-        codeEditorDialogSizeVal,
-        videoDialogSizeVal,
-        sandbox3dDialogSizeVal,
-        imageEditorDialogSizeVal,
-        pixelEditorDialogSizeVal,
-        databaseClientDialogSizeVal,
-        dockerClientDialogSizeVal,
-        apiClientDialogSizeVal,
-      ] = await Promise.all([
+      setInfiniteCanvasDialogHistoryDir(String((paths as any).infinitecanvas_dialog_history_dir ?? ""));
+      const [logsSizeVal, dialogSizeVal, favoritesSizeVal, skillsMarketSizeVal, scheduledTasksSizeVal, settingsSizeVal, maxLogSizeVal, maxDialogSizeVal, maxFavoritesSizeVal, diskInfoVal, financeDialogSizeVal, mapDialogSizeVal, codeEditorDialogSizeVal, videoDialogSizeVal, sandbox3dDialogSizeVal, imageEditorDialogSizeVal, pixelEditorDialogSizeVal, databaseClientDialogSizeVal, dockerClientDialogSizeVal, apiClientDialogSizeVal, infiniteCanvasDialogSizeVal] = await Promise.all([
         storageCommands.getDirectorySize(paths.log_dir),
         storageCommands.getDirectorySize(paths.general_history_dir),
         storageCommands.getDirectorySize(favoritesDirPath),
@@ -136,6 +118,7 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
         storageCommands.getDirectorySize(String((paths as any).databaseclient_dialog_history_dir ?? "")),
         storageCommands.getDirectorySize(String((paths as any).dockerclient_dialog_history_dir ?? "")),
         storageCommands.getDirectorySize(String((paths as any).apiclient_dialog_history_dir ?? "")),
+        storageCommands.getDirectorySize(String((paths as any).infinitecanvas_dialog_history_dir ?? "")),
       ]);
       setLogsSize(logsSizeVal);
       setDialogSize(dialogSizeVal);
@@ -157,23 +140,8 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
       setDatabaseClientDialogSize(databaseClientDialogSizeVal);
       setDockerClientDialogSize(dockerClientDialogSizeVal);
       setApiClientDialogSize(apiClientDialogSizeVal);
-      const total =
-        logsSizeVal +
-        dialogSizeVal +
-        favoritesSizeVal +
-        skillsMarketSizeVal +
-        scheduledTasksSizeVal +
-        settingsSizeVal +
-        financeDialogSizeVal +
-        mapDialogSizeVal +
-        codeEditorDialogSizeVal +
-        videoDialogSizeVal +
-        sandbox3dDialogSizeVal +
-        imageEditorDialogSizeVal +
-        pixelEditorDialogSizeVal +
-        databaseClientDialogSizeVal +
-        dockerClientDialogSizeVal +
-        apiClientDialogSizeVal;
+      setInfiniteCanvasDialogSize(infiniteCanvasDialogSizeVal);
+      const total = logsSizeVal + dialogSizeVal + favoritesSizeVal + skillsMarketSizeVal + scheduledTasksSizeVal + settingsSizeVal + financeDialogSizeVal + mapDialogSizeVal + codeEditorDialogSizeVal + videoDialogSizeVal + sandbox3dDialogSizeVal + imageEditorDialogSizeVal + pixelEditorDialogSizeVal + databaseClientDialogSizeVal + dockerClientDialogSizeVal + apiClientDialogSizeVal;
       setAppTotalSize(total);
     } catch (error) {
       showToast(ToastType.ERROR, l("加载存储数据失败", "Failed to load storage data"));
@@ -905,7 +873,7 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
                   flexShrink: 0,
                 }}
               >
-                {formatSize(dialogSize + financeDialogSize + mapDialogSize + codeEditorDialogSize + videoDialogSize + sandbox3dDialogSize + imageEditorDialogSize + pixelEditorDialogSize + databaseClientDialogSize + dockerClientDialogSize + apiClientDialogSize)}
+                {formatSize(dialogSize + infiniteCanvasDialogSize + financeDialogSize + mapDialogSize + codeEditorDialogSize + videoDialogSize + sandbox3dDialogSize + imageEditorDialogSize + pixelEditorDialogSize + databaseClientDialogSize + dockerClientDialogSize + apiClientDialogSize)}
               </span>
             </div>
             <div
@@ -1242,51 +1210,9 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
             </div>
           </div>
         </div>
-        <StatsCard
-          icon={<FileText size={16} />}
-          title={l("日志统计", "Logs Statistics")}
-          currentSize={logsSize}
-          maxSize={maxLogSize}
-          percent={logsPercent}
-          showSettings={true}
-          maxSizeValue={maxLogSize}
-          onMaxSizeChange={setMaxLogSize}
-          onSave={handleSaveMaxLogSize}
-          saving={savingLogs}
-          showClear={true}
-          onClear={handleClearLogs}
-          clearing={cleaningLogs}
-        />
-        <StatsCard
-          icon={<MessageSquare size={16} />}
-          title={l("对话历史统计", "Dialog History Statistics")}
-          currentSize={dialogSize}
-          maxSize={maxDialogSize}
-          percent={dialogPercent}
-          showSettings={true}
-          maxSizeValue={maxDialogSize}
-          onMaxSizeChange={setMaxDialogSize}
-          onSave={handleSaveMaxDialogSize}
-          saving={savingDialog}
-          showClear={true}
-          onClear={handleClearDialogHistory}
-          clearing={cleaningDialog}
-        />
-        <StatsCard
-          icon={<Star size={16} />}
-          title={l("收藏统计", "Favorites Statistics")}
-          currentSize={favoritesSize}
-          maxSize={maxFavoritesSize}
-          percent={favoritesPercent}
-          showSettings={true}
-          maxSizeValue={maxFavoritesSize}
-          onMaxSizeChange={setMaxFavoritesSize}
-          onSave={handleSaveMaxFavoritesSize}
-          saving={savingFavorites}
-          showClear={true}
-          onClear={handleClearFavorites}
-          clearing={cleaningFavorites}
-        />
+        <StatsCard icon={<FileText size={16} />} title={l("日志统计", "Logs Statistics")} currentSize={logsSize} maxSize={maxLogSize} percent={logsPercent} showSettings={true} maxSizeValue={maxLogSize} onMaxSizeChange={setMaxLogSize} onSave={handleSaveMaxLogSize} saving={savingLogs} showClear={true} onClear={handleClearLogs} clearing={cleaningLogs} />
+        <StatsCard icon={<MessageSquare size={16} />} title={l("对话历史统计", "Dialog History Statistics")} currentSize={dialogSize} maxSize={maxDialogSize} percent={dialogPercent} showSettings={true} maxSizeValue={maxDialogSize} onMaxSizeChange={setMaxDialogSize} onSave={handleSaveMaxDialogSize} saving={savingDialog} showClear={true} onClear={handleClearDialogHistory} clearing={cleaningDialog} />
+        <StatsCard icon={<Star size={16} />} title={l("收藏统计", "Favorites Statistics")} currentSize={favoritesSize} maxSize={maxFavoritesSize} percent={favoritesPercent} showSettings={true} maxSizeValue={maxFavoritesSize} onMaxSizeChange={setMaxFavoritesSize} onSave={handleSaveMaxFavoritesSize} saving={savingFavorites} showClear={true} onClear={handleClearFavorites} clearing={cleaningFavorites} />
         <div style={cardStyle}>
           <div
             style={{
@@ -1324,6 +1250,7 @@ const StorageConfig: React.FC<StorageConfigProps> = ({ t, onSave }) => {
               <DirectoryRow icon={<Database size={14} />} label={l("数据库客户端对话历史", "Database Client Dialog History")} path={databaseClientDialogHistoryDir} />
               <DirectoryRow icon={<Container size={14} />} label={l("Docker 客户端对话历史", "Docker Client Dialog History")} path={dockerClientDialogHistoryDir} />
               <DirectoryRow icon={<Globe size={14} />} label={l("API 客户端对话历史", "API Client Dialog History")} path={apiClientDialogHistoryDir} />
+              <DirectoryRow icon={<Globe size={14} />} label={l("无限画布对话历史", "Infinite Canvas Dialog History")} path={infiniteCanvasDialogHistoryDir} />
             </div>
           )}
           <GroupHeader title={l("其他目录", "Other Directories")} expanded={showOtherDirs} onToggle={() => setShowOtherDirs((v) => !v)} count={3} />
