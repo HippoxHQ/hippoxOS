@@ -282,7 +282,6 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         commands::cmd_get_profile_dir,
         commands::cmd_update_profile_settings,
         commands::cmd_set_profile_setting,
-        commands::cmd_get_hippox_versions,
         commands::cmd_fetch_about_markdown,
         commands::cmd_get_settings_general_chat_layout_swap_mode,
         commands::cmd_save_settings_general_chat_layout_swap_mode,
@@ -378,6 +377,7 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         commands::cmd_close_material_preview,
         commands::cmd_get_material_preview_data,
         // ================================================ Session ================================================
+        hippox_core::cmd_get_hippox_versions,
         // Chat
         hippox_core::cmd_is_hippox_initialized,
         hippox_core::cmd_get_atomic_skills_list,

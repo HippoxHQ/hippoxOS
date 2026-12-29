@@ -13,6 +13,7 @@ import { windowsCommands } from "../../command/windows";
 import { osCommands } from "../../command/os";
 import { zh, en } from "../../i18n";
 import { getStyles } from "./styles";
+import { materialsPreviewCommands } from "../../command/MaterialsPreview";
 interface MaterialPreviewWindowProps {
   material?: Material;
 }
@@ -326,7 +327,7 @@ const MaterialPreviewWindow: React.FC = () => {
         console.error("Failed to load config:", error);
       }
       try {
-        const data = await materialsCommands.getMaterialPreviewData();
+        const data = await materialsPreviewCommands.getMaterialPreviewData();
         if (data) {
           setMaterial(data);
           if (data.file_path) {

@@ -15,6 +15,7 @@ mod subsystem;
 mod types;
 mod windows;
 mod workspace;
+mod constant;
 use crate::cmd_registry::*;
 use crate::commons::init_default_settings;
 use crate::commons::FileUtils;
@@ -42,14 +43,28 @@ use tauri_plugin_dialog;
 use tauri_plugin_fs;
 use tokio::time::sleep;
 static STARTUP_UPDATE_CHECK_RUN: AtomicBool = AtomicBool::new(false);
-// File path captured from argv at startup; consumed by the frontend once ready.
-static PENDING_FILE_OPEN: once_cell::sync::Lazy<std::sync::Mutex<Option<String>>> = once_cell::sync::Lazy::new(|| std::sync::Mutex::new(None));
+// File path and mode captured from argv at startup; consumed by the frontend once ready.
+static PENDING_FILE_OPEN: once_cell::sync::Lazy<std::sync::Mutex<Option<(String, String)>>> = 
+    once_cell::sync::Lazy::new(|| std::sync::Mutex::new(None));
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Capture file argument before any window is created.
-    if let Some(path) = context_menu::extract_file_arg_from_argv() {
-        log::info!("run - file argument detected: {}", path);
-        *PENDING_FILE_OPEN.lock().unwrap() = Some(path);
+    // Capture file argument and mode before any window is created.
+    let args: Vec<String> = std::env::args().collect();
+    let mut file_path: Option<String> = None;
+    let mut mode: String = String::new();
+    for arg in args.iter().skip(1) {
+        if arg.starts_with("--mode=") {
+            mode = arg.replace("--mode=", "");
+        } else if !arg.starts_with('-') {
+            let path = std::path::Path::new(arg);
+            if path.exists() && path.is_file() {
+                file_path = Some(arg.clone());
+            }
+        }
+    }
+    if let Some(path) = file_path {
+        log::info!("run - file argument detected: {}, mode: {}", path, mode);
+        *PENDING_FILE_OPEN.lock().unwrap() = Some((path, mode));
     }
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
@@ -139,15 +154,6 @@ pub fn run() {
                     }
                     crate::subsystem::record::events::emit_cameras_ready();
                 });
-                // use objc2::msg_send;
-                // use objc2::runtime::AnyObject;
-                // for (_label, win) in app.webview_windows() {
-                //     let _ = win.with_webview(|webview| unsafe {
-                //         let ns_window: *mut AnyObject = webview.ns_window().cast();
-                //         let style: i64 = 1; // NSScrollerStyleLegacy
-                //         let _: () = msg_send![ns_window, setScrollerStyle: style];
-                //     });
-                // }
             }
             TrayManager::setup(app)?;
             crate::subsystem::record::service::init_mouse_tracker(app.handle().clone());

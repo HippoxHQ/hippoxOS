@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-globals */
 import { decode } from "@msgpack/msgpack";
 self.onmessage = (e: MessageEvent<ArrayBuffer>) => {
     try {

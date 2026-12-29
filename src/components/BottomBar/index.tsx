@@ -145,7 +145,6 @@ if (typeof document !== "undefined") {
 }
 const BottomBar: React.FC<BottomBarProps> = ({ t }) => {
   const isZh = t("i18n") === "zh";
-  const [hippoxVersion, setHippoxVersion] = useState<string>("");
   const [appVersion, setAppVersion] = useState<string>("");
   const [modelPopupVisible, setModelPopupVisible] = useState(false);
   const [notificationCenterVisible, setNotificationCenterVisible] = useState(false);
@@ -198,21 +197,6 @@ const BottomBar: React.FC<BottomBarProps> = ({ t }) => {
       setStatusDot("offline");
     }
   };
-  // Load version on mount
-  useEffect(() => {
-    const loadVersion = async () => {
-      try {
-        const result = await basisCommands.getHippoxVersions();
-        const version = result?.["hippox"];
-        if (version && version !== "unknown") {
-          setHippoxVersion(`v${version}`);
-        }
-      } catch (error) {
-        console.error("Failed to fetch hippox version:", error);
-      }
-    };
-    loadVersion();
-  }, []);
   // Load application version (from the backend crate's cargo.toml) on mount.
   useEffect(() => {
     const loadAppVersion = async () => {
@@ -344,19 +328,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ t }) => {
         </div>
         <div className="bottom-bar-right">
           <SystemResourceMonitor t={t} />
-          {!hippoxVersion ? (
-            <span className="version-info">{t("common.loading")}</span>
-          ) : (
-            <span className="version-info">
-              {t("bottomBar.engine")} {hippoxVersion}
-              {appVersion && (
-                <>
-                  <span className="version-divider">|</span>
-                  {appVersion}
-                </>
-              )}
-            </span>
-          )}
+          <span className="version-info">{appVersion && <>{appVersion}</>}</span>
           <button
             ref={scheduledTasksButtonRef}
             className={`bottom-bar-btn ${scheduledTasksVisible ? "bottom-bar-active" : ""}`}

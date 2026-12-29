@@ -117,7 +117,6 @@ const PAGE_TYPES = {
   AUDIO_EDITOR: "audioEditor",
   SANDBOX_3D: "sandbox3d",
   BLOCKCHAIN: "blockchain",
-  // New subsystem pages
   IMAGE_EDITOR: "imageEditor",
   PIXEL_EDITOR: "pixelEditor",
   DATABASE_CLIENT: "databaseClient",
@@ -161,7 +160,6 @@ function cleanupPageResources(pageKey: PageType): void {
         window.__chartDataCache = null;
         break;
       case PAGE_TYPES.MAP_CHAT:
-        // Cleanup map instance
         if (window.__mapInstance) {
           try {
             window.__mapInstance.destroy?.();
@@ -170,7 +168,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.CODE_EDITOR:
-        // Cleanup code editor instance
         if (window.__codeEditorInstance) {
           try {
             window.__codeEditorInstance.destroy?.();
@@ -179,7 +176,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.VIDEO_EDITOR:
-        // Cleanup video editor instance
         if (window.__videoEditorInstance) {
           try {
             window.__videoEditorInstance.destroy?.();
@@ -188,7 +184,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.AUDIO_EDITOR:
-        // Cleanup audio editor instance
         if (window.__audioEditorInstance) {
           try {
             window.__audioEditorInstance.destroy?.();
@@ -197,7 +192,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.SANDBOX_3D:
-        // Cleanup sandbox3d instance
         if (window.__sandbox3dInstance) {
           try {
             window.__sandbox3dInstance.destroy?.();
@@ -206,7 +200,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.BLOCKCHAIN:
-        // Cleanup blockchain instance
         if (window.__blockchainInstance) {
           try {
             window.__blockchainInstance.destroy?.();
@@ -215,7 +208,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.GENERAL_CHAT:
-        // Cleanup general chat instance
         if (window.__generalChatInstance) {
           try {
             window.__generalChatInstance.destroy?.();
@@ -224,7 +216,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.IMAGE_EDITOR:
-        // Cleanup image editor instance
         if (window.__imageEditorInstance) {
           try {
             window.__imageEditorInstance.destroy?.();
@@ -233,7 +224,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.PIXEL_EDITOR:
-        // Cleanup pixel editor instance
         if (window.__pixelEditorInstance) {
           try {
             window.__pixelEditorInstance.destroy?.();
@@ -242,7 +232,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.DATABASE_CLIENT:
-        // Cleanup database client instance
         if (window.__databaseClientInstance) {
           try {
             window.__databaseClientInstance.destroy?.();
@@ -251,7 +240,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.DOCKER_CLIENT:
-        // Cleanup docker client instance
         if (window.__dockerClientInstance) {
           try {
             window.__dockerClientInstance.destroy?.();
@@ -260,7 +248,6 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       case PAGE_TYPES.API_CLIENT:
-        // Cleanup api client instance
         if (window.__apiClientInstance) {
           try {
             window.__apiClientInstance.destroy?.();
@@ -285,16 +272,12 @@ function cleanupPageResources(pageKey: PageType): void {
         }
         break;
       default:
-        // Generic cleanup for other pages
         break;
     }
   } catch (error) {
     console.error(`[CLEANUP] Error cleaning up ${pageKey}:`, error);
   }
 }
-/**
- * Force destroy a page and clean up all its resources
- */
 export const forceDestroyPage = (pageKey: string): void => {
   if (window.__pageCleanupInProgress?.[pageKey]) {
     return;
@@ -302,7 +285,6 @@ export const forceDestroyPage = (pageKey: string): void => {
   if (window.__pageCleanupInProgress) {
     window.__pageCleanupInProgress[pageKey] = true;
   }
-  // First, run the specific cleanup for this page type
   if (SUBSYSTEM_PAGES.includes(pageKey as PageType)) {
     cleanupPageResources(pageKey as PageType);
   }
@@ -316,7 +298,6 @@ export const forceDestroyPage = (pageKey: string): void => {
   resources.destroyStartTime = Date.now();
   resources.isDestroying = true;
   try {
-    // Close all WebSocket connections
     if (resources.wsConnections && resources.wsConnections.length > 0) {
       resources.wsConnections.forEach((ws, index) => {
         try {
@@ -331,7 +312,6 @@ export const forceDestroyPage = (pageKey: string): void => {
       });
       resources.wsConnections = [];
     }
-    // Clear all timers
     if (resources.timers && resources.timers.length > 0) {
       resources.timers.forEach((timer) => {
         try {
@@ -346,7 +326,6 @@ export const forceDestroyPage = (pageKey: string): void => {
       });
       resources.timers = [];
     }
-    // Remove all event listeners
     if (resources.eventListeners && resources.eventListeners.length > 0) {
       resources.eventListeners.forEach(({ target, event, handler }) => {
         try {
@@ -355,7 +334,6 @@ export const forceDestroyPage = (pageKey: string): void => {
       });
       resources.eventListeners = [];
     }
-    // Destroy all destroyable instances
     if (resources.destroyableInstances && resources.destroyableInstances.length > 0) {
       resources.destroyableInstances.forEach((instance) => {
         try {
@@ -366,7 +344,6 @@ export const forceDestroyPage = (pageKey: string): void => {
       });
       resources.destroyableInstances = [];
     }
-    // Execute all cleanup callbacks
     if (resources.cleanupCallbacks && resources.cleanupCallbacks.length > 0) {
       resources.cleanupCallbacks.forEach((callback) => {
         try {
@@ -375,7 +352,6 @@ export const forceDestroyPage = (pageKey: string): void => {
       });
       resources.cleanupCallbacks = [];
     }
-    // Dispatch destroy events
     try {
       window.dispatchEvent(new CustomEvent(`__page_destroy_${pageKey}`));
       window.dispatchEvent(new CustomEvent("__page_destroy", { detail: { pageKey } }));
@@ -390,9 +366,6 @@ export const forceDestroyPage = (pageKey: string): void => {
     window.__pageSwitchLock = false;
   }
 };
-/**
- * Register page resources for cleanup tracking
- */
 export const registerPageResources = (
   pageKey: string,
   resources: {
@@ -551,7 +524,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       }
       onMenuClick(target.panel);
       setPendingSession({ subsystem: normalizedSubsystem, sessionId });
-      // Dispatch sidebar selected event to highlight the subsystem
       window.dispatchEvent(
         new CustomEvent("SIDEBAR_SELECTED", {
           detail: { subsystem: normalizedSubsystem },
@@ -564,9 +536,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       window.removeEventListener(APP_WINDOW_EVENTS.SEARCH_RESULT, handleSearchResult as EventListener);
     };
   }, [onMenuClick]);
-  /**
-   * Listen for the NLE_IMPORT_AICV event and switch to NLE subsystem with aicv file path.
-   */
   useEffect(() => {
     const cleanup = onNleImportAicv(({ filePath }) => {
       if (!filePath) return;
@@ -580,10 +549,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
     });
     return cleanup;
   }, [onMenuClick, currentSessionId]);
-  /**
-   * Clear the pending session once the active panel no longer matches the
-   * pending subsystem, so it is not re-applied on later remounts.
-   */
   useEffect(() => {
     if (!pendingSession) return;
     const target = getSubsystemEventInfo(pendingSession.subsystem);
@@ -591,10 +556,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       setPendingSession(null);
     }
   }, [currentContentPanel, pendingSession]);
-  /**
-   * Clear the pending file once the active panel no longer matches the
-   * pending subsystem, so it is not re-applied on later remounts.
-   */
   useEffect(() => {
     if (!pendingFile) return;
     const target = getSubsystemEventInfo(pendingFile.subsystem);
@@ -602,22 +563,15 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       setPendingFile(null);
     }
   }, [currentContentPanel, pendingFile]);
-  /**
-   * Handle page switching with immediate cleanup
-   * Destroys previous page and all its resources immediately
-   */
   const performPageSwitch = useCallback((prevPage: ContentPanelView | null, currentPage: ContentPanelView | null) => {
     window.__pageSwitchLock = true;
-    // 1. Clean up the previous page immediately
     if (prevPage) {
       const prevPageKey = prevPage as string;
       forceDestroyPage(prevPageKey);
     }
-    // 2. If previous page was a subsystem page, force cleanup global resources
     if (prevPage && SUBSYSTEM_PAGES.includes(prevPage as PageType)) {
       cleanupPageResources(prevPage as PageType);
     }
-    // 3. Destroy any other pages that are not the current one
     const allPageKeys = Object.keys(window.__pageResources || {});
     const currentPageKey = currentPage || PAGE_TYPES.GENERAL_CHAT;
     allPageKeys.forEach((pageKey) => {
@@ -629,15 +583,11 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
         }, 0);
       }
     });
-    // 4. Clean up general chat if it's not the current page
     if (prevPage !== PAGE_TYPES.GENERAL_CHAT && currentPage !== PAGE_TYPES.GENERAL_CHAT) {
       forceDestroyPage(PAGE_TYPES.GENERAL_CHAT);
     }
     window.__pageSwitchLock = false;
   }, []);
-  /**
-   * Monitor page changes and trigger cleanup
-   */
   useEffect(() => {
     if (isFirstRenderRef.current) {
       isFirstRenderRef.current = false;
@@ -649,31 +599,18 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
     if (prevPage === currentPage) {
       return;
     }
-    // Perform page switch with immediate cleanup
     performPageSwitch(prevPage, currentPage);
     prevContentPanelRef.current = currentPage;
   }, [currentContentPanel, performPageSwitch]);
-  /**
-   * Toggle function panel maximize state
-   */
   const toggleFunctionPanelMaximize = useCallback(() => {
     setIsFunctionPanelMaximized((prev) => !prev);
   }, []);
-  /**
-   * Save function panel width to localStorage
-   */
   const saveFunctionPanelWidth = useCallback((w: number) => {
     localStorage.setItem("hippox-function-panel-width", w.toString());
   }, []);
-  /**
-   * Save function panel collapsed state to localStorage
-   */
   const saveFunctionPanelCollapsed = useCallback((collapsed: boolean) => {
     localStorage.setItem("hippox-function-panel-collapsed", collapsed.toString());
   }, []);
-  /**
-   * Toggle function panel collapse state
-   */
   const toggleFunctionPanelCollapse = useCallback(() => {
     setFunctionPanelCollapsed((prev) => {
       const newState = !prev;
@@ -691,9 +628,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       return newState;
     });
   }, [saveFunctionPanelCollapsed, isFunctionPanelMaximized, prevMaximizedState]);
-  /**
-   * Handle function panel resize mouse down
-   */
   const handleFunctionPanelResizeMouseDown = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
@@ -706,9 +640,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
     },
     [functionPanelWidth],
   );
-  /**
-   * Function panel resize mouse move and up handlers
-   */
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
       if (!isDraggingFunctionPanel.current) return;
@@ -734,9 +665,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       window.removeEventListener("mouseup", onMouseUp);
     };
   }, [functionPanelWidth, saveFunctionPanelWidth, functionPanelPosition]);
-  /**
-   * Handle maximize toggle from window event
-   */
   useEffect(() => {
     const handleToggleMaximize = () => {
       setIsFunctionPanelMaximized((prev) => !prev);
@@ -746,9 +674,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       window.removeEventListener("toggle-function-panel-maximize", handleToggleMaximize);
     };
   }, []);
-  /**
-   * Restore function panel state from localStorage
-   */
   useEffect(() => {
     const saved = localStorage.getItem("hippox-function-panel-width");
     if (saved) {
@@ -760,9 +685,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       setFunctionPanelCollapsed(savedCollapsed === "true");
     }
   }, []);
-  /**
-   * Handle session switch - minimize function panel
-   */
   useEffect(() => {
     const handleSessionSwitch = () => {
       if (isFunctionPanelMaximized) {
@@ -775,32 +697,20 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       window.removeEventListener("session-created", handleSessionSwitch);
     };
   }, [isFunctionPanelMaximized]);
-  /**
-   * Minimize function panel when content panel changes
-   */
   useEffect(() => {
     if (isFunctionPanelMaximized) {
       setIsFunctionPanelMaximized(false);
     }
   }, [currentContentPanel]);
-  /**
-   * Clear the aicv file path once the active panel no longer matches the video editor.
-   */
   useEffect(() => {
     if (currentContentPanel !== "videoEditor") {
       setAicvFilePath(null);
     }
   }, [currentContentPanel]);
-  /**
-   * Handle file click - preview file and open function panel
-   */
   const handleFileClick = (file: UploadFile) => {
     onFilePreview(file);
     functionPanel.openPreview(file);
   };
-  /**
-   * Render engine configuration panel based on subview
-   */
   const renderEngineConfig = () => {
     switch (engineSubView) {
       case "engine_database":
@@ -815,7 +725,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
         return null;
     }
   };
-  // Styles
   const styles = {
     mainLayout: {
       display: "flex" as const,
@@ -869,9 +778,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       </div>
     );
   };
-  /**
-   * resolve the pending session id for a given subsystem.
-   */
   const getPendingSessionId = (...subsystems: string[]): string | null => {
     if (!pendingSession) return null;
     if (subsystems.includes(pendingSession.subsystem)) {
@@ -879,9 +785,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
     }
     return null;
   };
-  /**
-   * resolve the pending file path for a given subsystem.
-   */
   const getPendingFilePath = (...subsystems: string[]): string | null => {
     if (!pendingFile) return null;
     if (subsystems.includes(pendingFile.subsystem)) {
@@ -889,9 +792,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
     }
     return null;
   };
-  /**
-   * Render the main layout content
-   */
   const renderMainLayout = () => {
     const isChatPage = !currentContentPanel || currentContentPanel === "generalChat";
     const isMapPage = currentContentPanel === "mapChat";
@@ -960,26 +860,20 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
     } else if (isBlockchain) {
       contentElement = renderSubsystemPage(PAGE_TYPES.BLOCKCHAIN, <BlockchainPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("blockchain")} />);
     } else if (isImageEditor) {
-      // Render the image editor page
-      contentElement = renderSubsystemPage(PAGE_TYPES.IMAGE_EDITOR, <ImageEditorPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("imageEditor", "imageeditor")} />);
+      contentElement = renderSubsystemPage(PAGE_TYPES.IMAGE_EDITOR, <ImageEditorPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("imageEditor", "imageeditor")} initFilePath={getPendingFilePath("imageEditor", "imageeditor")} />);
     } else if (isPixelEditor) {
-      // Render the pixel editor page
       contentElement = renderSubsystemPage(PAGE_TYPES.PIXEL_EDITOR, <PixelEditorPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("pixelEditor", "pixeleditor")} />);
     } else if (isDatabaseClient) {
-      // Render the database client page
       contentElement = renderSubsystemPage(PAGE_TYPES.DATABASE_CLIENT, <DataBaseClientPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("databaseClient", "databaseclient")} />);
     } else if (isDockerClient) {
-      // Render the docker client page
       contentElement = renderSubsystemPage(PAGE_TYPES.DOCKER_CLIENT, <DockerClientPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("dockerClient", "dockerclient")} />);
     } else if (isApiClient) {
-      // Render the API client page
       contentElement = renderSubsystemPage(PAGE_TYPES.API_CLIENT, <ApiClientPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("apiClient", "apiclient")} />);
     } else if (isInfiniteCanvas) {
-      contentElement = renderSubsystemPage(PAGE_TYPES.STORY_CANVAS, <InfiniteCanvasPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("infinitecanvas")} />);
+      contentElement = renderSubsystemPage(PAGE_TYPES.STORY_CANVAS, <InfiniteCanvasPage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("infinitecanvas")} initFilePath={getPendingFilePath("infinitecanvas")} />);
     } else if (isOffice) {
       contentElement = renderSubsystemPage(PAGE_TYPES.OFFICE, <OfficePage t={t} theme={theme === "dark" ? "dark" : "light"} i18n={language === "zh" ? "zh-cn" : "en"} initSessionId={getPendingSessionId("office")} />);
     } else {
-      // Other non-subsystem panels
       switch (currentContentPanel) {
         case "taskQueue":
           contentElement = <TaskQueuePanel t={t} />;
@@ -1015,9 +909,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
           contentElement = null;
       }
     }
-    /**
-     * Render the resize handle between content and function panel
-     */
     const renderResizeHandle = () => (
       <div
         className="resize-handle resize-handle-vertical"
@@ -1033,24 +924,18 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
         {isFuncPanelResizeHover && <div style={styles.functionPanelResizeHandleLine} className="function-panel-handle-line" />}
       </div>
     );
-    /**
-     * Render the function panel component
-     */
     const renderFunctionPanelComponent = (collapsed: boolean) => <FunctionPanel controller={functionPanel} theme={theme} i18n={language === "zh" ? "zh-cn" : "en"} t={t} currentSessionId={currentSessionId} onSendSkillMessage={onSendSkillMessage} width={isFunctionPanelMaximized ? "100%" : functionPanelWidth} isCollapsed={collapsed} onToggleCollapse={toggleFunctionPanelCollapse} functionPanelPosition={functionPanelPosition} isMaximized={isFunctionPanelMaximized} onToggleMaximize={toggleFunctionPanelMaximize} />;
-    // If function panel is not open, render only content
     if (!functionPanel.isOpen) {
       if (isFunctionPanelMaximized) {
         setIsFunctionPanelMaximized(false);
       }
       return <div style={styles.contentArea}>{contentElement}</div>;
     }
-    // If function panel is maximized, render only function panel
     if (isFunctionPanelMaximized) {
       return <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>{renderFunctionPanelComponent(functionPanelCollapsed)}</div>;
     }
     const functionPanelElement = renderFunctionPanelComponent(functionPanelCollapsed);
     const resizeHandle = functionPanelCollapsed ? null : renderResizeHandle();
-    // Render based on function panel position
     if (functionPanelPosition === "left") {
       return (
         <>
@@ -1069,9 +954,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
       );
     }
   };
-  /**
-   * Cleanup all page resources on unmount
-   */
   useEffect(() => {
     return () => {
       const allPageKeys = Object.keys(window.__pageResources || {});
@@ -1126,9 +1008,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
     },
     [drawerWidth],
   );
-  /**
-   * Global mouse move and up handlers for drawer resizing.
-   */
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
       if (!isResizingDrawer.current) return;
@@ -1214,10 +1093,8 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
         {!sidebarCollapsed && <Sidebar collapsed={sidebarCollapsed} onResetSession={onResetSession} onClearLogs={onClearLogs} onMenuClick={onMenuClick} onNewSession={onNewSession} currentSessionId={currentSessionId} onSwitchSession={onSwitchSession} t={t} />}
         <div style={{ flex: 1, position: "relative", overflow: "hidden", display: "flex" }}>
           {renderMainLayout()}
-          {/* Drawer overlay for the menu panel, confined to the main content area */}
           {isDrawerOpen && (
             <>
-              {/* Backdrop with a click handler to close the drawer */}
               <div
                 className="app-drawer-backdrop"
                 style={{
@@ -1226,12 +1103,10 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  // backgroundColor: "rgba(0, 0, 0, 0.28)",
                   zIndex: 280,
                 }}
                 onClick={closeDrawer}
               />
-              {/* Drawer panel, anchored to the left edge of the main content area */}
               <div
                 className="app-drawer"
                 style={{
@@ -1252,25 +1127,6 @@ export function AppContent({ theme, onToggleTheme, language, onToggleLanguage, t
                 }}
               >
                 <MenuPanel currentView={menuPanelView} settingsSubView={settingsSubView} engineSubView={engineSubView} onClose={closeDrawer} onSaveConfig={onSaveConfig} t={t} theme={theme} language={language} onThemeChange={onToggleTheme} onLanguageChange={onToggleLanguage} isInitializing={false} currentSessionId={currentSessionId} onSwitchSession={onSwitchSession} initialEngineConfig={initialEngineConfig} onCloseSkillsManager={onCloseContentPanel} onSendSkillMessage={onSendSkillMessage} layoutSwapMode={layoutSwapMode} onLayoutSwapModeChange={onLayoutSwapModeChange} functionPanelPosition={functionPanelPosition} onFunctionPanelPositionChange={onFunctionPanelPositionChange} onFileClick={handleFileClick} />
-                {/* Resize handle for the drawer, positioned on the right edge */}
-                {/* <div
-                  className="menu-panel-resize-handle"
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    right: -3,
-                    width: "6px",
-                    height: "100%",
-                    cursor: "col-resize",
-                    background: "transparent",
-                    zIndex: 1001,
-                  }}
-                  onMouseDown={handleDrawerResizeMouseDown}
-                  onMouseEnter={() => setIsMenuResizeHover(true)}
-                  onMouseLeave={() => setIsMenuResizeHover(false)}
-                >
-                  {isMenuResizeHover && <div style={styles.handleLine} className="handle-line" />}
-                </div> */}
               </div>
             </>
           )}

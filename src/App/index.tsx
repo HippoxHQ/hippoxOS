@@ -32,14 +32,14 @@ const AUDIO_EXTS = ["mp3", "wav", "aac", "flac", "ogg", "m4a", "wma"];
 // Image file extensions: opened in the video editor (as image material).
 const IMAGE_EXTS = ["jpg", "jpeg", "png", "webp", "bmp", "gif", "svg", "tiff", "ico"];
 /**
- * Resolve a file path to the target subsystem id.
+ * Resolve a file path to the target subsystem id based on extension.
  */
 function resolveSubsystemForFile(filePath: string): string | null {
   const ext = (filePath.split(".").pop() || "").toLowerCase();
   if (VIDEO_EXTS.includes(ext)) return "video";
   if (AUDIO_EXTS.includes(ext)) return "audioEditor";
-  // Images are opened in the video editor as image material.
-  if (IMAGE_EXTS.includes(ext)) return "video";
+  if (IMAGE_EXTS.includes(ext)) return "imageEditor";
+  if (ext === "aicv") return "infiniteCanvas";
   return null;
 }
 function App() {
@@ -103,15 +103,31 @@ function App() {
     let cancelled = false;
     (async () => {
       try {
-        const filePath = await invoke<string | null>("cmd_take_pending_file_open");
-        if (cancelled || !filePath) return;
-        console.log("[App] pending file-open path:", filePath);
+        const result = await invoke<[string, string] | null>("cmd_take_pending_file_open");
+        if (cancelled || !result) return;
+        const [filePath, mode] = result;
+        console.log("[App] pending file-open path:", filePath, "mode:", mode);
+        if (mode === "infiniteCanvas") {
+          dispatchOpenSubsystem("infinitecanvas", null, filePath);
+          return;
+        }
+        if (mode === "video") {
+          dispatchOpenSubsystem("video", null, filePath);
+          return;
+        }
+        if (mode === "audioEditor") {
+          dispatchOpenSubsystem("audioEditor", null, filePath);
+          return;
+        }
+        if (mode === "imageEditor") {
+          dispatchOpenSubsystem("imageEditor", null, filePath);
+          return;
+        }
         const subsystem = resolveSubsystemForFile(filePath);
         if (!subsystem) {
           console.warn("[App] unsupported file type for shell open:", filePath);
           return;
         }
-        // Dispatch OPEN_SUBSYSTEM with filePath so the target page opens it.
         dispatchOpenSubsystem(subsystem, null, filePath);
       } catch (err) {
         console.error("[App] cmd_take_pending_file_open failed:", err);
@@ -138,10 +154,8 @@ function App() {
     const handleSearchSwitchSession = (e: CustomEvent) => {
       const { sessionId, title, highlightMessageId, subsystem } = e.detail;
       if (!sessionId) return;
-      // Use the subsystem map from AppWindowEventManager
       const target = getSubsystemEventInfo(subsystem || "general");
       if (!target) {
-        // Fallback: use general session switch
         handleSwitchSession(sessionId);
         return;
       }
@@ -184,7 +198,6 @@ function App() {
       switchContentArea("scheduledTasks");
       return;
     }
-    // Added "blockchain" and new subsystem pages to the content panel whitelist
     if (view === "skillsManager" || view === "scheduledTasks" || view === "userProfile" || view === "codeEditorChat" || view === "chartChat" || view === "mapChat" || view === "videoEditor" || view === "audioEditor" || view === "sandbox3d" || view === "blockchain" || view === "imageEditor" || view === "pixelEditor" || view === "databaseClient" || view === "dockerClient" || view === "apiClient" || view === "infiniteCanvas" || view === "office") {
       switchContentArea(view);
       return;

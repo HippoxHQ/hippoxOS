@@ -1,6 +1,5 @@
 use crate::{
-    commands::{get_system_update_download_dir, HIPPOXOS_GITHUB_API_URL, HIPPOXOS_GITHUB_MIRROR_API_URL, HIPPOXOS_GITHUB_MIRROR_RELEASES_URL, HIPPOXOS_GITHUB_RELEASES_URL},
-    commons::{get_app_version, HttpClient},
+    commands::get_system_update_download_dir, commons::{HttpClient, get_app_version}, constant::{HIPPOXOS_GITHUB_API_URL, HIPPOXOS_GITHUB_MIRROR_API_URL, HIPPOXOS_GITHUB_RELEASES_URL},
 };
 use serde::{Deserialize, Serialize};
 use std::fs::File;

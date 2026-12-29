@@ -1,6 +1,7 @@
 use super::paths::{get_app_root_dir, get_skills_market_dir};
-use crate::commands::{get_favorites_config_path, load_favorites_config, save_favorites_config, SKILLS_MARKET_MIRROR_URL, SKILLS_MARKET_REPO_URL};
+use crate::commands::{get_favorites_config_path, load_favorites_config, save_favorites_config};
 use crate::commons::{hidden_cmd, FileUtils};
+use crate::constant::{SKILLS_MARKET_MIRROR_URL, SKILLS_MARKET_REPO_URL};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -129,7 +130,7 @@ fn clone_or_pull_repo(market_dir: &Path, config: &MarketConfig) -> Result<bool, 
             }
         }
     }
-    // Fallback: Try mirror URL
+    // Try mirror URL
     let mirror_url = SKILLS_MARKET_MIRROR_URL;
     log::debug!("Attempting to use mirror repo: {}", mirror_url);
     if !git_dir.exists() {

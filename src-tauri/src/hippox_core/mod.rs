@@ -1,9 +1,11 @@
 pub mod callback;
 pub mod chat;
+pub mod commands;
 pub mod statistics;
 use crate::commands::{get_hippox_instance, ModelConfig, APP_CONFIG, HIPPOX_INSTANCES};
 pub use callback::*;
 pub use chat::*;
+pub use commands::*;
 use hippox::{build_audio_config, build_image_config, build_video_config, AudioLLMConfig, AudioModelProvider, ChatModelProvider, Hippox, HippoxConfig, IdentityInformation, ImageLLMConfig, ImageModelProvider, VideoLLMConfig, VideoModelProvider};
 use serde::{Deserialize, Serialize};
 pub use statistics::*;
