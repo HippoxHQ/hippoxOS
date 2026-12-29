@@ -5050,7 +5050,9 @@ dependencies = [
 
 [[package]]
 name = "imagex"
-version = "0.1.4"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b14f7bc641dc6ffdbcc31b761e7063cf02dfdfde5634f185ded6bc92daf7d5f"
 dependencies = [
  "bytemuck",
  "image-webp",

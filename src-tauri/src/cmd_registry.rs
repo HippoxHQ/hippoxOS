@@ -373,6 +373,10 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         commands::cmd_get_file_diff,
         commands::cmd_open_explorer,
         commands::cmd_open_terminal,
+        // open material preview window
+        commands::cmd_open_material_preview,
+        commands::cmd_close_material_preview,
+        commands::cmd_get_material_preview_data,
         // ================================================ Session ================================================
         // Chat
         hippox_core::cmd_is_hippox_initialized,
@@ -835,10 +839,6 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_update_material_metadata,
         subsystem::cmd_open_material_directory,
         subsystem::cmd_open_material_folder,
-        // open material preview window
-        subsystem::cmd_open_material_preview,
-        subsystem::cmd_close_material_preview,
-        subsystem::cmd_get_material_preview_data,
         //  Video Tracks
         subsystem::cmd_close_gaps_all,
         subsystem::cmd_close_gaps_track,
@@ -1466,6 +1466,7 @@ pub fn register_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Clone + Send 
         subsystem::cmd_imageeditor_get_generate_image_statistics,
         subsystem::cmd_imageeditor_rebuild_generate_image_statistics,
         subsystem::cmd_imageeditor_warm_session_cache,
+        subsystem::cmd_get_imageeditor_image_statistics,
         // =========== Registry Commands =============
         commands::cmd_take_pending_file_open
     ]

@@ -177,6 +177,12 @@ export const statisticsCommands = {
     return await invoke<GenerateVideoStatistics>("cmd_get_infinitecanvas_video_statistics");
   },
   /**
+   * Read the Image Editor generate image statistics ledger.
+   */
+  getImageEditorImageStatistics: async (): Promise<GenerateImageStatistics> => {
+    return await invoke<GenerateImageStatistics>("cmd_get_imageeditor_image_statistics");
+  },
+  /**
    * Fetch every subsystem's statistics ledger in parallel.
    */
   getSubsystemStatistics: async (): Promise<SubsystemStatisticsMap> => {
@@ -204,7 +210,7 @@ export const statisticsCommands = {
    * Includes both the Generate module and the Infinite Canvas module.
    */
   getMediaGenerationStatistics: async (): Promise<MediaGenerationStatistics> => {
-    const [image, audio, video, canvasImage, canvasAudio, canvasVideo] = await Promise.all([
+    const [image, audio, video, canvasImage, canvasAudio, canvasVideo, imageEditorImage] = await Promise.all([
       statisticsCommands.getImageStatistics().catch((e) => {
         console.warn("Failed to load image statistics:", e);
         return null;
@@ -229,16 +235,20 @@ export const statisticsCommands = {
         console.warn("Failed to load Infinite Canvas video statistics:", e);
         return null;
       }),
+      statisticsCommands.getImageEditorImageStatistics().catch((e) => {
+        console.warn("Failed to load Image Editor image statistics:", e);
+        return null;
+      }),
     ]);
     // Merge Generate module and Infinite Canvas records.
     const mergedImage: GenerateImageStatistics | null =
-      image || canvasImage
+      image || canvasImage || imageEditorImage
         ? {
             version: 1,
             modality: "image",
-            total_output_tokens: (image?.total_output_tokens ?? 0) + (canvasImage?.total_output_tokens ?? 0),
-            total_task_count: (image?.total_task_count ?? 0) + (canvasImage?.total_task_count ?? 0),
-            records: [...(image?.records ?? []), ...(canvasImage?.records ?? [])],
+            total_output_tokens: (image?.total_output_tokens ?? 0) + (canvasImage?.total_output_tokens ?? 0) + (imageEditorImage?.total_output_tokens ?? 0),
+            total_task_count: (image?.total_task_count ?? 0) + (canvasImage?.total_task_count ?? 0) + (imageEditorImage?.total_task_count ?? 0),
+            records: [...(image?.records ?? []), ...(canvasImage?.records ?? []), ...(imageEditorImage?.records ?? [])],
           }
         : null;
     const mergedAudio: GenerateAudioStatistics | null =

@@ -137,7 +137,7 @@ pub fn run() {
                     } else {
                         log::warn!("macOS camera permission not granted");
                     }
-                    crate::subsystem::screen_record::service::emit_cameras_ready();
+                    crate::subsystem::record::events::emit_cameras_ready();
                 });
                 // use objc2::msg_send;
                 // use objc2::runtime::AnyObject;
@@ -150,7 +150,7 @@ pub fn run() {
                 // }
             }
             TrayManager::setup(app)?;
-            crate::subsystem::screen_record::service::init_mouse_tracker(app.handle().clone());
+            crate::subsystem::record::service::init_mouse_tracker(app.handle().clone());
             // ========== Register context menu (Windows / Linux; macOS no-op) ==========
             log::info!("[lib] calling register_context_menu");
             match context_menu::register_context_menu() {

@@ -74,7 +74,7 @@
 use crate::commands::{get_blockchain_history_statistics, get_codeeditor_history_statistics, get_finance_history_statistics, get_general_history_statistics, get_map_history_statistics, get_sandbox3d_history_statistics};
 use crate::commons::FileUtils;
 use crate::subsystem::nle::NLEEditMode;
-use crate::subsystem::{get_apiclient_history_statistics, get_databaseclient_history_statistics, get_dockerclient_history_statistics, get_imageeditor_history_statistics, get_infinitecanvas_history_statistics, get_office_history_statistics, get_pixeleditor_history_statistics, get_video_editing_system_history_statistics, InfiniteCanvasAudioTaskStatistics, InfiniteCanvasImageTaskStatistics, InfiniteCanvasVideoTaskStatistics, SubSystemEnum};
+use crate::subsystem::{get_apiclient_history_statistics, get_databaseclient_history_statistics, get_dockerclient_history_statistics, get_imageeditor_generate_image_task_statistics, get_imageeditor_history_statistics, get_infinitecanvas_history_statistics, get_office_history_statistics, get_pixeleditor_history_statistics, get_video_editing_system_history_statistics, ImageEditorGenerateImageStatistics, InfiniteCanvasAudioTaskStatistics, InfiniteCanvasImageTaskStatistics, InfiniteCanvasVideoTaskStatistics, SubSystemEnum};
 use once_cell::sync::OnceCell;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
@@ -371,6 +371,20 @@ pub struct InfiniteCanvasVideoTaskRecord {
     pub created_at: u64,
     pub completed_at: u64,
 }
+/// Load Image Editor generate image statistics from disk.
+pub fn load_imageeditor_image_statistics() -> ImageEditorGenerateImageStatistics {
+    let path = get_imageeditor_generate_image_task_statistics();
+    if !path.exists() {
+        return ImageEditorGenerateImageStatistics { version: default_version(), modality: "image".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() };
+    }
+    match FileUtils::read_file_to_string(&path) {
+        Ok(content) => match serde_json::from_str::<ImageEditorGenerateImageStatistics>(&content) {
+            Ok(stats) => stats,
+            Err(_) => ImageEditorGenerateImageStatistics { version: default_version(), modality: "image".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
+        },
+        Err(_) => ImageEditorGenerateImageStatistics { version: default_version(), modality: "image".to_string(), total_output_tokens: 0, total_task_count: 0, records: Vec::new() },
+    }
+}
 /// Load Infinite Canvas image task statistics from disk.
 pub fn load_infinitecanvas_image_statistics() -> InfiniteCanvasImageTaskStatistics {
     let path = crate::subsystem::get_infinitecanvas_image_task_statistics_path();
@@ -447,6 +461,29 @@ fn merge_infinitecanvas_video_into_chat_statistics(chat_stats: &mut ChatStatisti
         chat_stats.total_output_tokens = chat_stats.total_output_tokens.saturating_add(record.output_tokens);
         chat_stats.total_task_count = chat_stats.total_task_count.saturating_add(1);
         chat_stats.records.insert(0, ChatStatisticsRecord { task_id: record.task_id, session_id: record.session_id, subsystem: SubSystemEnum::InfiniteCanvas, role: "video".to_string(), source: ChatSource::Chat, provider: record.provider, model: record.model.unwrap_or_default(), content: record.prompt, workflow_mode: String::new(), nle_edit_mode: None, input_tokens: 0, output_tokens: record.output_tokens, created_at: record.created_at });
+    }
+}
+/// Merge Image Editor generate image statistics into a ChatStatistics.
+fn merge_imageeditor_generate_image_statistics(chat_stats: &mut ChatStatistics) {
+    let path = get_imageeditor_generate_image_task_statistics();
+    if !path.exists() {
+        return;
+    }
+    let content = match FileUtils::read_file_to_string(&path) {
+        Ok(c) => c,
+        Err(_) => return,
+    };
+    let gen_stats: ImageEditorGenerateImageStatistics = match serde_json::from_str(&content) {
+        Ok(s) => s,
+        Err(_) => return,
+    };
+    for record in gen_stats.records {
+        if chat_stats.records.iter().any(|r| r.task_id == record.task_id) {
+            continue;
+        }
+        chat_stats.total_output_tokens = chat_stats.total_output_tokens.saturating_add(record.output_tokens);
+        chat_stats.total_task_count = chat_stats.total_task_count.saturating_add(1);
+        chat_stats.records.insert(0, ChatStatisticsRecord { task_id: record.task_id, session_id: record.session_id, subsystem: SubSystemEnum::ImageEditor, role: "image_generation".to_string(), source: ChatSource::Chat, provider: record.provider, model: record.model.unwrap_or_default(), content: record.prompt, workflow_mode: String::new(), nle_edit_mode: None, input_tokens: 0, output_tokens: record.output_tokens, created_at: record.created_at });
     }
 }
 // Cache manager (memory is the source of truth)
@@ -756,25 +793,25 @@ pub fn cmd_get_statistics() -> Result<ChatStatistics, String> {
 #[command]
 pub fn cmd_get_statistics_by_subsystem(subsystem: String) -> Result<ChatStatistics, String> {
     log::debug!("cmd_get_statistics_by_subsystem - START: subsystem={}", subsystem);
-    match subsystem.to_lowercase().as_str() {
-        "audio" => {
+    let subsystem_enum = SubSystemEnum::from_str(&subsystem)?;
+    match subsystem_enum {
+        SubSystemEnum::Audio => {
             let mut stats = statistics_cache().statistics_snapshot_for_nle(NLEEditMode::Audio);
             merge_infinitecanvas_audio_into_chat_statistics(&mut stats);
             Ok(stats)
         }
-        "video" => {
+        SubSystemEnum::Video => {
             let mut stats = statistics_cache().statistics_snapshot_for_nle(NLEEditMode::Video);
             merge_infinitecanvas_video_into_chat_statistics(&mut stats);
             Ok(stats)
         }
-        "imageeditor" => {
-            let subsystem_enum = SubSystemEnum::from_str(&subsystem)?;
+        SubSystemEnum::ImageEditor => {
             let mut stats = statistics_cache().statistics_snapshot_for(subsystem_enum);
             merge_infinitecanvas_image_into_chat_statistics(&mut stats);
+            merge_imageeditor_generate_image_statistics(&mut stats);
             Ok(stats)
         }
         _ => {
-            let subsystem_enum = SubSystemEnum::from_str(&subsystem)?;
             Ok(statistics_cache().statistics_snapshot_for(subsystem_enum))
         }
     }

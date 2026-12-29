@@ -323,7 +323,7 @@ pub fn build_pcm_input_stream(device: &rodio::cpal::Device, target_buf: &'static
 }
 /// Ensure the audio-level service is running.
 pub fn ensure_audio_level_service() -> Result<(), String> {
-    let cell = crate::subsystem::screen_record::types::AUDIO_LEVEL_SERVICE.get_or_init(|| {
+    let cell = crate::subsystem::record::types::AUDIO_LEVEL_SERVICE.get_or_init(|| {
         Mutex::new(crate::subsystem::AudioLevelService {
             _mic_stream: None,
             _system_stream: None,
